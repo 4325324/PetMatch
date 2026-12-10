@@ -1,0 +1,10 @@
+# Python: archivos generados automáticamente
+__pycache__/
+*.py[cod]
+
+# Entornos locales y credenciales
+.venv/
+venv/
+.env
+.env.*
+!.env.example
