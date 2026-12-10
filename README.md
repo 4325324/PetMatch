@@ -1,0 +1,36 @@
+# PetMatch Expert
+
+Sistema experto académico de recomendación de razas caninas según el estilo de vida del futuro dueño. Interfaz en español, con descripciones originales de la fuente cuando estén en otro idioma.
+
+## Ejecutar
+No abrir index.html mediante file://: los módulos ES requieren HTTP. Desde la carpeta clonada, ejecutar:
+```sh
+python -m http.server 8000
+```
+Abrir http://localhost:8000. Alternativamente, en GitHub: Settings → Pages → Deploy from a branch → main / (root) → Save. No se necesita clave de API, npm, backend ni entrenamiento.
+
+## Cinco paneles
+1. Perfil con nueve criterios.
+2. Recomendaciones ordenadas por dictamen, afinidad y cobertura.
+3. Universo canino con búsqueda, filtro, fichas y créditos fotográficos.
+4. Comparación de hasta tres razas mediante barras y puntuación.
+5. Motor experto con hechos, reglas, conclusión y simulador de tiempo de ejercicio.
+
+## Datos
+[Dog API v2](https://dogapi.dog/docs/api-v2), endpoint https://dogapi.dog/api/v2/breeds. Se consultan páginas de 100 registros, se deduplican por ID y se normalizan los atributos. Se almacena una copia local con fecha después de una descarga completa; si falla sin caché, no se inventan razas. Las imágenes dependen de la red; se muestran atribuciones y licencias que proporciona la API. Los créditos de las fuentes originales se mantienen. No se envía el cuestionario a la API; el perfil se guarda localmente en el navegador.
+
+## Conocimiento y razonamiento
+R01–R09 evalúan ejercicio, actividad, vivienda, entrenamiento, niños, otros perros, tamaño, ladridos y aseo. R10 detecta necesidades importantes sin cubrir, R11 evalúa suficiencia de datos, R12 emite un dictamen mediante hechos derivados. Los pesos son decisiones de diseño heurísticas, no una escala clínica validada. Afinidad = 100 × suma ponderada de coincidencias conocidas / suma de pesos conocidos. Cobertura = pesos conocidos / aplicables. La recomendación firme requiere al menos 80% de cobertura, datos críticos presentes y necesidades críticas cubiertas; el ejercicio requerido debe cubrirse completamente. Tamaño por máximo de peso disponible: <10 kg pequeño, 10–25 mediano, >25 grande (convención del proyecto). El indicador de entrenamiento no garantiza facilidad general de cuidado. Las reglas de convivencia son tendencias y no sustituyen una valoración individual. Una casa no garantiza ejercicio ni espacio adecuado. No se infieren rasgos faltantes.
+
+## Pruebas
+```sh
+node tests/engine.test.mjs
+```
+22 casos iniciales con fixtures sintéticos. No son pruebas con perros reales ni una certificación veterinaria. Verificar también con navegador: estado de conexión, número de razas, créditos, cambio de perfil, filtros, selección de tres razas, simulador y recarga con caché. La llamada en vivo desde el entorno de desarrollo no pudo completarse por resolución DNS; el usuario reportó recibir JSON desde su navegador. Queda pendiente prueba completa en navegador y publicación en GitHub Pages.
+
+## Referencias
+- Dog API: https://dogapi.dog/docs/api-v2
+- Fuentes específicas y licencias suministradas por cada raza.
+- AKC, catálogo de razas: https://www.akc.org/dog-breeds/
+
+Proyecto educativo. Las recomendaciones orientan, no garantizan conducta ni aptitud; valorar al animal individual y consultar a profesionales antes de adoptar.
