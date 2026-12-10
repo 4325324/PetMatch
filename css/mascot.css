@@ -3,3 +3,64 @@
 .guide-card{padding:12px 14px 15px;text-align:center;border-radius:22px;background:linear-gradient(150deg,var(--paper),var(--sage))!important;isolation:isolate}.guide-card:after{display:none}.guide-tag{display:flex;justify-content:center;align-items:center;gap:6px;font-size:9px;letter-spacing:1.2px;font-weight:800;color:var(--sub)}.guide-card .guide-dot{width:7px;height:7px;border-radius:50%;background:#6c9e4b;box-shadow:0 0 0 3px #8bb66425}.guide-pet{display:block;width:100%;border:0;background:none;cursor:pointer;padding:0;transition:none!important}.guide-pet:hover{transform:none;filter:none}.guide-pet #guideArt{display:block;width:100%;max-width:186px;margin:auto}.guide-card #guideMessage{font-weight:700;color:var(--ink);font-size:13px;line-height:1.4;min-height:37px;margin:0 0 6px}.guide-card small{font-size:10px;color:var(--sub)}.pet-guide-svg{display:block;width:100%;height:auto;overflow:visible}.pg-tail{transform-box:fill-box;transform-origin:right bottom;animation:pg-wag 1.25s ease-in-out infinite}.pg-breath{transform-box:fill-box;transform-origin:center bottom;animation:pg-breath 3.8s ease-in-out infinite}.pg-head{transform-box:fill-box;transform-origin:center bottom;animation:pg-head 7s ease-in-out infinite}.pg-eyes{transform-box:fill-box;transform-origin:center;animation:pg-blink 5.7s infinite}.pg-ear{transform-box:fill-box;transform-origin:center top;animation:pg-ear 7s ease-in-out infinite}.pg-ear.right{animation-delay:-.12s}.pg-tongue{transform-box:fill-box;transform-origin:center top;animation:pg-pant 1.4s ease-in-out infinite}.pg-paw{transform-box:fill-box;transform-origin:center top}.guide-pet:hover .pg-tail,.is-happy .pg-tail{animation-duration:.36s}.is-happy .pet-guide-svg{animation:pg-hop .72s ease-in-out}.is-happy .pg-paw{animation:pg-wave .85s ease-in-out}.hero-guide{position:absolute;z-index:2;width:53%;bottom:12%;left:30%;pointer-events:none;filter:drop-shadow(0 6px 8px #52633b25)}.hero-guide .pet-guide-svg{transform:rotate(-3deg)}.living-hero-art .world-note{z-index:3;bottom:1%}.living-hero-art .lw-dog{display:none}.living-hero-art .world-canvas{transform:translate(-6%,5%) scale(.92);transform-origin:center}.living-hero-art .world-note{right:0}
 @keyframes pg-wag{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}@keyframes pg-breath{50%{transform:scaleY(1.025) scaleX(1.008)}}@keyframes pg-head{0%,60%,100%{transform:rotate(0)}75%,85%{transform:rotate(5deg)}}@keyframes pg-blink{0%,40%,44%,100%{transform:scaleY(1)}42%{transform:scaleY(.06)}}@keyframes pg-ear{0%,65%,100%{transform:rotate(0)}80%{transform:rotate(-4deg)}}@keyframes pg-pant{50%{transform:scaleY(1.07)}}@keyframes pg-hop{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-9px) rotate(-3deg)}65%{transform:translateY(-3px) rotate(3deg)}}@keyframes pg-wave{0%,100%{transform:rotate(0)}30%,65%{transform:rotate(-19deg) translateY(-5px)}45%{transform:rotate(-11deg) translateY(-5px)}}
 @media(max-width:760px){.guide-card{display:none!important}.hero-guide{width:52%}}@media(prefers-reduced-motion:reduce){.pet-guide-svg,.pet-guide-svg *{animation:none!important}}
+
+/* PetMatch living companion: the travel area is reserved, never on top of controls. */
+.pg-closed-eyes,.pg-cheeks{display:none}
+#guideArt{position:relative;aspect-ratio:340/330;overflow:hidden;isolation:isolate;touch-action:pan-y}
+#guideArt .guide-seated{position:absolute;inset:0;display:block;transform-origin:50% 92%}
+#guideArt .guide-runner{position:absolute;inset:12% 0;display:none;align-items:center;justify-content:center}
+#guideArt .guide-seated .pet-guide-svg{height:100%;width:100%}
+#guideArt .pet-run-svg,.guide-lane .pet-run-svg{width:100%;height:auto;display:block}
+#guideArt[data-phase="leave"] .guide-seated,#guideArt[data-phase="run"] .guide-seated,#guideArt[data-phase="peek"] .guide-seated,#guideArt[data-phase="return"] .guide-seated,#guideArt[data-phase="arrive"] .guide-seated{visibility:hidden}
+#guideArt[data-phase="leave"] .guide-runner{display:flex;animation:pg-leave .38s cubic-bezier(.35,0,.8,.7) both}
+#guideArt[data-phase="arrive"] .guide-runner{display:flex;animation:pg-arrive .42s ease-out both}
+#guideArt[data-phase="home"] .guide-seated{animation:pg-sit .36s ease-out both}
+#guideArt.is-petted .guide-seated{animation:pg-snuggle .75s ease-in-out both}
+.is-petted .pg-eyes{visibility:hidden}
+.is-petted .pg-closed-eyes,.is-petted .pg-cheeks{display:block}
+.is-petted .pg-head{animation:pg-enjoy 1.05s ease-in-out infinite}
+.is-petted .pg-ear{animation:pg-ear .65s ease-in-out infinite}
+.is-petted .pg-tail{animation-duration:.25s}
+.is-petted .pg-paw{animation:pg-paw-happy 1.15s ease-in-out infinite}
+.guide-hearts{position:absolute;inset:0;pointer-events:none;display:none}
+.is-petted .guide-hearts{display:block}
+.guide-hearts i{position:absolute;bottom:28%;left:24%;width:9px;height:9px;background:#df9087;transform:rotate(-45deg);opacity:0;animation:pg-heart 1.5s ease-out infinite}
+.guide-hearts i:before,.guide-hearts i:after{content:"";position:absolute;width:100%;height:100%;border-radius:50%;background:inherit}
+.guide-hearts i:before{top:-50%;left:0}.guide-hearts i:after{left:50%;top:0}
+.guide-hearts i:nth-child(2){left:68%;bottom:24%;animation-delay:.25s;background:#d8a26f}
+.guide-hearts i:nth-child(3){left:46%;bottom:30%;animation-delay:.48s;width:7px;height:7px}
+.pr-body{transform-origin:50% 75%;animation:pr-gallop .32s ease-in-out infinite}
+.pr-leg{transform-box:fill-box;transform-origin:50% 13%;animation:pr-stride .32s ease-in-out infinite}
+.pr-back-far,.pr-front-near{animation-delay:-.16s}
+.pr-tail{transform-box:fill-box;transform-origin:right bottom;animation:pr-tail .32s ease-in-out infinite}
+.pr-ear{transform-box:fill-box;transform-origin:center top;animation:pr-ear .32s ease-in-out infinite}
+.pr-head{transform-box:fill-box;transform-origin:left bottom;animation:pr-head .32s ease-in-out infinite}
+.pr-shadow{transform-origin:50% 90%;animation:pr-shadow .32s ease-in-out infinite}
+.guide-lane{display:none}
+@media(min-width:1101px){
+ .living .view>.sectionhead{position:relative;padding-right:clamp(124px,13vw,205px);min-height:76px}
+ .living .view>.sectionhead>.guide-lane{display:block;position:absolute;right:0;top:0;bottom:0;width:clamp(120px,12.5vw,195px);overflow:hidden;pointer-events:none;isolation:isolate}
+ .guide-lane-run{position:absolute;display:none;left:0;bottom:0;width:88px;transform-origin:center}
+ .guide-lane-peek{position:absolute;display:none;right:0;bottom:-17px;width:81px}
+ .guide-lane[data-phase="run"] .guide-lane-run{display:block;animation:pg-cross 1s linear both}
+ .guide-lane[data-phase="peek"] .guide-lane-peek{display:block;animation:pg-peek 1.45s ease-in-out both}
+ .guide-lane[data-phase="peek"] .pg-head{animation:pg-enjoy 1.15s ease-in-out both}
+ .guide-lane[data-phase="return"] .guide-lane-run{display:block;animation:pg-cross-back 1s linear both}
+}
+@keyframes pg-leave{from{transform:translateX(0)}to{transform:translateX(108%)}}
+@keyframes pg-arrive{from{transform:translateX(105%) scaleX(-1)}to{transform:translateX(0) scaleX(-1)}}
+@keyframes pg-sit{0%{transform:translateY(-5%) scaleY(1.04)}60%{transform:scaleY(.96) scaleX(1.025)}100%{transform:none}}
+@keyframes pg-cross{from{left:-90px}to{left:100%}}
+@keyframes pg-cross-back{from{left:100%;transform:scaleX(-1)}to{left:-90px;transform:scaleX(-1)}}
+@keyframes pg-peek{0%,100%{transform:translateX(105%) rotate(-10deg)}22%,75%{transform:translateX(2%) rotate(-6deg)}50%{transform:translateX(-9%) rotate(-2deg)}}
+@keyframes pg-snuggle{0%,100%{transform:none}38%{transform:translateY(3%) scaleY(.96) scaleX(1.02)}70%{transform:translateY(-1%) rotate(-2deg)}}
+@keyframes pg-enjoy{0%,100%{transform:rotate(0)}45%,70%{transform:rotate(-8deg) translateY(3px)}}
+@keyframes pg-paw-happy{0%,100%{transform:none}35%{transform:rotate(-10deg) translateY(-3px)}}
+@keyframes pg-heart{0%{opacity:0;transform:translateY(0) rotate(-45deg) scale(.6)}25%{opacity:.95}100%{opacity:0;transform:translateY(-54px) rotate(-45deg) scale(1.12)}}
+@keyframes pr-gallop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes pr-stride{0%,100%{transform:rotate(-30deg)}50%{transform:rotate(29deg)}}
+@keyframes pr-tail{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}}
+@keyframes pr-ear{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(16deg)}}
+@keyframes pr-head{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-3deg)}}
+@keyframes pr-shadow{50%{transform:scaleX(.91);opacity:.65}}
+@media(prefers-reduced-motion:reduce){#guideArt *, .guide-lane *{animation:none!important}.guide-hearts{display:none!important}}
