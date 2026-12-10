@@ -63,5 +63,23 @@ tests.push(
  ["conclusión permanece al final",()=>evaluate({...p,climate:"hot",training:"little"},b).rules.at(-1).id==="R12"]
 );
 
+
+tests.push(
+ ["pelo escaso coincide",()=>evaluate({...p,shedding:"low"},change({shedding:1})).facts.find(f=>f.id==="R17").status==="match"],
+ ["pelo abundante penaliza",()=>evaluate({...p,shedding:"low"},change({shedding:5})).score<100],
+ ["babeo escaso coincide",()=>evaluate({...p,drooling:"low"},change({drooling:1})).facts.find(f=>f.id==="R18").status==="match"],
+ ["babeo desconocido no se inventa",()=>evaluate({...p,drooling:"low"},b).facts.find(f=>f.id==="R18").value===null],
+ ["visitas frecuentes favorecen sociabilidad",()=>evaluate({...p,visitors:"often"},change({good_with_strangers:5})).facts.find(f=>f.id==="R19").status==="match"],
+ ["visitas y baja sociabilidad penalizan",()=>evaluate({...p,visitors:"often"},change({good_with_strangers:1})).score<100],
+ ["preferencias neutras conservan puntaje",()=>evaluate({...p,shedding:"any",drooling:"any",visitors:"any"},b).score===100],
+ ["orden cambia por caída de pelo",()=>rank({...p,shedding:"low"},[{...change({shedding:5}),id:"a"},{...change({shedding:1}),id:"b"}])[0].breed.id==="b"],
+ ["preferencias inválidas rechazadas",()=>{try{validateProfile({...p,shedding:"invalid"});return false}catch{return true}}],
+ ["altura se conserva",()=>normalize({id:"a",attributes:{name:"A",male_height:{min:20,max:25},female_height:{min:18,max:22}}}).height.max===25],
+ ["dato ausente bloquea compatible pleno",()=>evaluate(p,change({barking:null})).status!=="Compatible"],
+ ["intervalo contiene puntuación conocida",()=>{const r=evaluate(p,change({barking:null}));return r.scoreMin<r.score&&r.score<=r.scoreMax}],
+ ["intervalo exacto con cobertura plena",()=>{const r=evaluate(p,b);return r.scoreMin===r.score&&r.scoreMax===r.score}],
+ ["ausencia total no se presenta como dato",()=>{const r=evaluate(p,{...b,size:null,traits:{}});return r.score===null&&r.scoreMin===0&&r.scoreMax===100}]
+);
+
 for(const [name,fn] of tests){assert.ok(fn(),name);console.log("OK",name)}
 console.log(tests.length+" pruebas superadas; fixtures sintéticos, no validación veterinaria.");
