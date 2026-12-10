@@ -1,4 +1,4 @@
-import {MX_STATES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=4";
+import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=5";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -45,6 +45,8 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   for(const option of mode.options)option.disabled=false;
   if(mode.selectedOptions[0]?.disabled)mode.value="adoption";
   const p=getProfile();$("listingCoexistField").hidden=mode.value!=="adoption"||country.value!=="mx"||!p.kids&&!p.dogs;coexist.disabled=$("listingCoexistField").hidden;
+  const cityOptions=country.value==="mx"?MX_CITIES.filter(c=>!state.value||c.state===state.value).map(c=>c.name).sort((a,b)=>a.localeCompare(b,"es")):[];
+  const cityList=$("listingCityOptions");if(cityList)cityList.innerHTML=cityOptions.map(name=>'<option value="'+esc(name)+'"></option>').join("");
   city.required=false;submit.textContent=mode.value==="sale"?"Buscar perros en venta":"Buscar adopciones";
  }
 
@@ -58,7 +60,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  function lead(d,zone,assessment){
  const u=safe(d.url);if(!u)return "";
  const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").slice(0,3).join(" · "):"";
- return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?zone:"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
+ return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
  }
  function display(){
  if(!last)return;
