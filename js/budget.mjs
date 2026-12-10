@@ -35,7 +35,7 @@ function mount(){
  const $=id=>document.getElementById(id),form=$("budgetForm"),select=$("foodOffer"),status=$("priceStatus"),out=$("budgetResult");
  if(!form)return;
  const mxn=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
- let offers=[],loaded=false,contextId="",contextStage="";
+ let offers=[],loaded=false,contextId="",contextStage="",liveOfferContext=null;
  const updateStore=mountStores();
 
  const breedSelect=$("budgetBreed"),stageSelect=$("budgetStage");const currentBreed=()=>catalog.find(b=>b.id===breedSelect.value);
@@ -69,7 +69,7 @@ function mount(){
    }
    const photo=document.createElement("div");photo.className="food-photo";card.append(photo);if(!picture(photo,o.thumbnail,"food-product-img","Imagen de "+o.title))text(photo,"span","Imagen no disponible");
    const seller=document.createElement("div");seller.className="food-seller";card.append(seller);picture(seller,o.source_icon,"seller-icon","");text(seller,"strong",o.store);
-   const verdict=classifyOffer(o,currentBreed(),stageSelect.value);const badge=text(card,"span",verdict.status==="candidate"?"✓ Recomendado por perfil":"Por verificar");badge.className="food-fit "+(verdict.status==="candidate"?"food-fit-match":"food-fit-review");text(card,"h4",o.title);text(card,"p",typeof o.description==="string"&&o.description.trim()?o.description.slice(0,650):"Descripción del vendedor no disponible. Consulta la ficha original.");
+   const verdict=classifyOffer(o,currentBreed(),stageSelect.value);const badge=text(card,"span",verdict.status==="candidate"?"Coincide con tamaño y etapa":"Por verificar");badge.className="food-fit "+(verdict.status==="candidate"?"food-fit-match":"food-fit-review");text(card,"h4",o.title);text(card,"p",typeof o.description==="string"&&o.description.trim()?o.description.slice(0,650):"Descripción del vendedor no disponible. Consulta la ficha original.");
    text(card,"small",verdict.reason);
    const price=text(card,"strong",mxn.format(o.price));price.className="food-price";
    const pack=text(card,"p",o.unitPrice===null?"Peso: no disponible":"Bolsa: "+o.kg+" kg · "+mxn.format(o.unitPrice)+"/kg");pack.className="food-pack";
@@ -93,6 +93,7 @@ function mount(){
  function contextChanged(){
   $("liveStatus").textContent="Consulta ofertas según la raza y etapa seleccionadas; los precios se muestran al recibir resultados."
   const id=breedSelect.value,stage=stageSelect.value;
+  if(liveOfferContext&&(liveOfferContext.id!==id||liveOfferContext.stage!==stage)){offers=[];liveOfferContext=null;}
   if(id!==contextId||stage!==contextStage){for(const k of keys.filter(k=>k!=="limit"))form.elements[k].value="";contextId=id;contextStage=stage;$("offerMeta").replaceChildren();save()}
   if(currentBreed())document.dispatchEvent(new Event("petmatch:breed-selected"));else $("chosenBreedSummary").replaceChildren();const box=$("breedCare");box.replaceChildren();if(currentBreed())for(const note of careNotes(currentBreed(),stage))text(box,"p",note);
   const wasLoaded=loaded;apply({offers});loaded=wasLoaded;recalc();
@@ -101,20 +102,20 @@ function mount(){
  chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;if(!stageSelect.value)stageSelect.value="adult";contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",contextChanged);
  form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";updateStore(null);$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";updateStore(null);$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
- $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");apply(JSON.parse(await f.text()));$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
+ $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");liveOfferContext=null;apply(JSON.parse(await f.text()));$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
  $("liveSearch").addEventListener("click",async()=>{
   const btn=$("liveSearch"),msg=$("liveStatus"),b=currentBreed(),stage=stageSelect.value;
   if(!b||!stage){msg.textContent="Primero selecciona raza y etapa de vida.";return}
   const startId=b.id,startStage=stage,chain=$("liveChain").value,brand=$("liveQuery").value.trim();
   const query=buildFoodQuery(b,stage,brand,chain);
-  btn.disabled=true;msg.textContent="Consultando ofertas publicadas en México…";
+  btn.disabled=true;liveOfferContext={id:startId,stage:startStage};apply({offers:[]});msg.textContent="Consultando ofertas publicadas en México…";
   try{
    const r=await fetch("./api/prices",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"prices"},body:JSON.stringify({query}),signal:AbortSignal.timeout(35000)});
    let result;try{result=await r.json()}catch{throw Error("Para consultar precios, inicia PetMatch con python tools/serve.py y configura la clave SerpApi.") }
    if(!r.ok)throw Error(result.error||"Consulta no disponible.");
    if(currentBreed()?.id!==startId||stageSelect.value!==startStage||$("liveChain").value!==chain||$("liveQuery").value.trim()!==brand){msg.textContent="Cambió la raza o etapa durante la consulta. Vuelve a buscar.";return}
    const rows=matchingOffers(result,b,stage,chain);
-   if(!rows.length){msg.textContent="Sin ofertas para esta búsqueda. Prueba otra tienda o marca; las anteriores siguen como referencia.";return}
+   if(!rows.length){apply({offers:[]});msg.textContent="No se encontraron alimentos para esta búsqueda. Prueba otra tienda o marca.";return}
    apply({offers:rows});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas utilizables recibidas ahora. Verifica las etiquetas y existencias.";
   }catch(e){msg.textContent=e.name==="TimeoutError"?"La consulta tardó demasiado. Intenta más tarde.":e.message; }
   finally{btn.disabled=false}
