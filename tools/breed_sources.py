@@ -2,6 +2,8 @@
 import json
 import os
 import re
+import time
+from collections import deque
 import unicodedata
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
@@ -11,6 +13,8 @@ PROVIDERS = {
     "dog": ("THE_DOG_API_KEY", "https://api.thedogapi.com/v1/breeds/search", "q", "x-api-key"),
     "ninjas": ("API_NINJAS_KEY", "https://api.api-ninjas.com/v1/dogs", "name", "X-Api-Key"),
 }
+NINJAS_REQUESTS = deque()
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -34,6 +38,13 @@ def lookup_breed(provider, name, getter=read_json):
     key = os.environ.get(env, "").strip()
     if not key:
         return {"status": "no_key"}
+    if provider == "ninjas":
+        now = time.monotonic()
+        while NINJAS_REQUESTS and now - NINJAS_REQUESTS[0] >= 3600:
+            NINJAS_REQUESTS.popleft()
+        if len(NINJAS_REQUESTS) >= 100:
+            return {"status": "quota"}
+        NINJAS_REQUESTS.append(now)
     try:
         result = getter(url + "?" + urlencode({parameter: name}), header, key)
         rows = result if isinstance(result, list) else []
@@ -49,5 +60,6 @@ def lookup_breed(provider, name, getter=read_json):
     except Exception:
         return {"status": "unavailable"}
 
-def lookup_all(name):
-    return {p: lookup_breed(p, name) for p in PROVIDERS}
+def lookup_all(name, providers=None):
+    selected = list(PROVIDERS) if providers is None else providers
+    return {p: lookup_breed(p, name) for p in selected}
