@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from update_prices import shopping
 from breed_sources import key_status, lookup_all
 from listing_sources import search_publications
+from build_knowledge import ensure_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
 KEY = os.environ.get("SERPAPI_KEY", "").strip()
@@ -30,7 +31,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def allowed_static(self):
         p = urlsplit(self.path).path
-        return p in ("/", "/index.html", "/data/prices.json") or (
+        return p in ("/", "/index.html", "/data/prices.json", "/data/knowledge.json", "/data/open-registry.json") or (
             p.startswith(("/js/", "/css/", "/tests/")) and
             "%" not in p and ".." not in p and "\\" not in p and
             Path(p).suffix in (".mjs", ".js", ".css", ".html")
@@ -169,6 +170,7 @@ class Handler(SimpleHTTPRequestHandler):
             breed_lock.release()
 
 if __name__ == "__main__":
+    ensure_snapshot()
     print("PetMatch local: http://127.0.0.1:8000")
     print("Búsquedas de precios: " + ("clave configurada" if KEY else "sin clave; disponible búsqueda manual"))
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
