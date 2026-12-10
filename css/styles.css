@@ -41,3 +41,31 @@ aside nav{gap:9px}.nav{border:1px solid transparent}.nav:not(.active):hover{back
 .food-price{font-size:1.5rem;font-weight:800;margin-top:auto}
 .food-card small{font-size:.8rem;line-height:1.4}
 .food-card button{width:100%;margin-top:8px}
+
+/* Catálogo visual: productos en primer plano, herramientas secundarias plegadas. */
+#budgetPanel{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:24px}
+#budgetPanel[hidden]{display:none}
+#budgetPanel .chosen-breed{border:0;margin:8px 0 12px;padding:0}
+#budgetPanel .chosen-breed h3{font-size:clamp(25px,3vw,36px);line-height:1.12}
+#budgetPanel .food-care,#budgetPanel .food-budget,#budgetPanel .food-location{margin:14px 0;border:1px solid var(--line);border-radius:12px;padding:12px}
+#budgetPanel summary{cursor:pointer;font-weight:700}
+.food-search{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin:16px 0}
+.food-search .field{padding:9px;background:transparent;border:0;gap:6px}
+.food-search #liveStatus{grid-column:1/-1;margin:0}
+#budgetPanel input:not([type=range]),#budgetPanel select{width:100%;background:var(--paper);color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.food-filter{display:flex;align-items:center;gap:12px;font-size:13px;margin:8px 0}
+.food-list h4{font-size:22px;margin:12px 0}
+.food-catalog{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px}
+.food-catalog>p{font-size:12px;color:var(--sub);margin:0 0 4px}
+.food-card{background:var(--paper);padding:14px;border:1px solid var(--line);box-shadow:0 5px 16px #0000000a;border-radius:16px;gap:9px}
+.food-photo{height:190px}
+.food-product-img{max-height:178px}
+.food-fit{display:inline-flex;align-items:center;padding:5px 9px;border-radius:6px;font-size:11px;font-weight:800;line-height:1.3}
+.food-fit-match{background:#dcefdc;color:#1c5b32}
+.food-fit-review{background:#ffebbd;color:#7a4d00}
+.food-card h4{font-size:16px;line-height:1.3}
+.food-card p{font-size:13px}
+.food-card .food-price{font-size:25px;line-height:1.2;margin-top:5px}
+.food-pack{font-weight:700}
+.food-card .secondary{margin-top:auto}
+@media(max-width:760px){.food-search{grid-template-columns:1fr}.food-filter{display:block}#budgetPanel{padding:15px}}
