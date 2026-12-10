@@ -69,10 +69,10 @@ function mount(){
   const box=$("breedCare");box.replaceChildren();if(currentBreed())for(const note of careNotes(currentBreed(),stage))text(box,"p",note);
   const wasLoaded=loaded;apply({offers});loaded=wasLoaded;recalc();
  }
- refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;contextChanged()};
+ refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
  chooseBreed=id=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;contextChanged();$("budgetPanel").scrollIntoView({block:"start"})};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",contextChanged);
- form.addEventListener("input",()=>{save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
+ form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
  $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");apply(JSON.parse(await f.text()));$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
  fetch("./data/prices.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{if(!loaded)apply(data)}).catch(()=>{if(!loaded)apply(null)});refreshContext();recalc();
 }
