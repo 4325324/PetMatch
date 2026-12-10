@@ -58,7 +58,7 @@ function mount(){
  function drawOffers(){
   const table=$("offerCompare");table.replaceChildren();
   const q=$("offerQuery").value.trim().toLowerCase();
-  const filtered=offers.filter(o=>(o.title+" "+o.store).toLowerCase().includes(q));
+  const filtered=currentBreed()&&stageSelect.value?offers.filter(o=>(o.title+" "+o.store).toLowerCase().includes(q)):[];
   const sorted=matchingOffers({offers:filtered},currentBreed(),stageSelect.value).map(o=>({...o,unitPrice:Number.isFinite(o.kg)&&o.kg>0?o.price/o.kg:null,stale:Date.now()-Date.parse(o.checked_at)>7*86400000})).sort((a,b)=>Number(classifyOffer(b,currentBreed(),stageSelect.value).status==="candidate")-Number(classifyOffer(a,currentBreed(),stageSelect.value).status==="candidate")||(a.unitPrice??Infinity)-(b.unitPrice??Infinity)||a.price-b.price);
   if(!sorted.length){text(table,"p","No hay alimentos publicados para esta selección. Consulta ofertas o importa un catálogo; no se muestran productos inventados.");return}
   text(table,"p","Primero se muestran coincidencias de tamaño y etapa anunciados; después, opciones por verificar. Dentro de cada grupo se ordena por precio/kg. No equivale a calidad nutricional. Envío no incluido.");
@@ -94,11 +94,11 @@ function mount(){
   $("liveStatus").textContent="Consulta ofertas según la raza y etapa seleccionadas; los precios se muestran al recibir resultados."
   const id=breedSelect.value,stage=stageSelect.value;
   if(id!==contextId||stage!==contextStage){for(const k of keys.filter(k=>k!=="limit"))form.elements[k].value="";contextId=id;contextStage=stage;$("offerMeta").replaceChildren();save()}
-  const summary=$("chosenBreedSummary");if(summary&&currentBreed()&&summary.dataset.breed!==id){summary.replaceChildren();text(summary,"h3",currentBreed().name);summary.dataset.breed=id;}const box=$("breedCare");box.replaceChildren();if(currentBreed())for(const note of careNotes(currentBreed(),stage))text(box,"p",note);
+  if(currentBreed())document.dispatchEvent(new Event("petmatch:breed-selected"));else $("chosenBreedSummary").replaceChildren();const box=$("breedCare");box.replaceChildren();if(currentBreed())for(const note of careNotes(currentBreed(),stage))text(box,"p",note);
   const wasLoaded=loaded;apply({offers});loaded=wasLoaded;recalc();
  }
  refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
- chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;if(!stageSelect.value)stageSelect.value="adult";contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled)$("liveSearch").click()};
+ chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;if(!stageSelect.value)stageSelect.value="adult";contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",contextChanged);
  form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";updateStore(null);$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";updateStore(null);$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
  $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");apply(JSON.parse(await f.text()));$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
