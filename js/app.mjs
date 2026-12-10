@@ -9,7 +9,7 @@ import {mountWorld} from "./world.mjs?v=4";
 import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=1";
-import {partitionCoverage,coverageGaps} from "./coverage-gate.mjs?v=1";
+import {partitionCoverage,coverageGaps,auditBreed} from "./coverage-gate.mjs?v=2";
 import {mountListings} from "./listings.mjs?v=4";
 let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
@@ -147,6 +147,8 @@ function updateCoverage(){
  const gaps=coverageGaps(pending);$("sourceGaps").textContent=gaps.length?"Datos por confirmar: "+gaps.map(g=>g.label+" ("+g.count+")").join(" · "):n?"Todos los criterios de este perfil tienen información.":"";
  $("coverageRows").innerHTML=pending.sort((a,b)=>a.breed.name.localeCompare(b.breed.name)).map(r=>'<tr><td>'+esc(r.breed.name)+'</td><td>'+esc(r.facts.filter(f=>f.value===null).map(f=>f.label).join(", "))+'</td><td><button class="secondary" data-detail="'+esc(r.breed.id)+'">Ver fuentes</button></td></tr>').join("");
  $("coverageDetails").hidden=!pending.length;
+ const rich=breeds.map(auditBreed),activeIds=new Set(complete.map(r=>r.breed.id));$("richAudit").textContent=rich.filter(r=>r.coreComplete).length+"/"+n+" con 12 campos base del motor · "+rich.filter(r=>r.richComplete).length+"/"+n+" con los 23 campos de ficha · "+rich.filter((r,i)=>r.richComplete&&activeIds.has(breeds[i].id)).length+" también completas para tu perfil. Presencia y formato de datos; no certificación veterinaria de cada valor.";
+ $("richRows").innerHTML=rich.slice().sort((a,b)=>b.known-a.known||a.name.localeCompare(b.name)).map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+r.known+'/'+r.total+'</td><td>'+esc(r.missing.join(", ")||"Sin campos faltantes en esta auditoría")+'</td></tr>').join("");
 }
 
 
