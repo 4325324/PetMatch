@@ -50,11 +50,17 @@ def search_publications(breed, place, country, mode, key):
              "pt": ("cachorro criador venda preço", "cão adoção abrigo"),
              "fr": ("chien élevage vente prix", "chien adoption refuge"),
              "de": ("Hund Züchter Verkauf Preis", "Hund Adoption Tierheim")}
-    phrase = terms[lang][0 if mode == "sale" else 1]
+    phrase = terms[lang][0 if mode in ("sale", "breeders", "fcm") else 1]
+    if mode in ("breeders", "shelters"):
+        phrase = {"es": ("criadero de perros", "refugio adopción perros"), "en": ("dog breeder", "dog rescue shelter"), "pt": ("criador de cães", "abrigo de cães"), "fr": ("élevage canin", "refuge chiens"), "de": ("Hundezüchter", "Tierheim Hunde")}[lang][0 if mode == "breeders" else 1]
+    if mode == "fcm":
+        phrase = "criadero camada site:fcm.mx"
     params = {"engine": "google", "q": " ".join(x for x in (breed, phrase, place, country_name) if x),
               "hl": lang, "api_key": key}
     if country != "world":
         params["gl"] = country
+    if mode in ("breeders", "shelters"):
+        params.update({"engine":"google_maps","type":"search"})
     req = Request("https://serpapi.com/search.json?" + urlencode(params),
                   headers={"User-Agent": "PetMatchExpert/1.0", "Accept": "application/json"})
     with urlopen(req, timeout=20) as response:
@@ -64,4 +70,35 @@ def search_publications(breed, place, country, mode, key):
     data = json.loads(raw)
     if not isinstance(data, dict) or data.get("error"):
         raise ValueError("Proveedor no disponible")
-    return {"results": normalize_results(data), "checked_at": datetime.now(timezone.utc).isoformat()}
+    results = normalize_places(data) if mode in ("breeders", "shelters") else normalize_results(data)
+    return {"results": results, "checked_at": datetime.now(timezone.utc).isoformat()}
+
+def normalize_places(data):
+    """Map listings are contact leads, not confirmed inventory or breed matches."""
+    rows, seen = [], set()
+    items = data.get("local_results", [])
+    if not isinstance(items, list):
+        items = []
+    for item in items[:30]:
+        if not isinstance(item, dict):
+            continue
+        title, address = clean(item.get("title"), 180), clean(item.get("address"), 300)
+        category = clean(item.get("type"), 120)
+        desc = clean(item.get("description"), 350)
+        identity = clean(item.get("place_id"), 180)
+        dedup = identity or (title, address)
+        if not title or not address or dedup in seen:
+            continue
+        seen.add(dedup)
+        params = {"api": 1, "query": title + " " + address}
+        if identity:
+            params["query_place_id"] = identity
+        rating = item.get("rating")
+        reviews = item.get("reviews")
+        rows.append({"title":title,"address":address,"category":category,
+                     "description":desc,"phone":clean(item.get("phone"),60),
+                     "website":safe_url(item.get("website")),"url":"https://www.google.com/maps/search/?"+urlencode(params),
+                     "rating":rating if type(rating) in (int,float) and 0 <= rating <= 5 else None,
+                     "reviews":reviews if type(reviews) is int and reviews >= 0 else None,
+                     "source":"Google Maps / SerpApi"})
+    return rows
