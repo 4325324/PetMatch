@@ -50,6 +50,34 @@ def search_publications(breed, place, country, mode, key, city="", state="", sta
         raise ValueError("Proveedor no disponible")
     return {"results": normalize_results(data), "next_start": next_offset(data, start), "checked_at": datetime.now(timezone.utc).isoformat()}
 
+
+def search_publication_pages(breed, place, country, mode, key, city="", state="", start=0, aliases=(), pages=1, fetch_page=None):
+    """Follow provider pagination with a bounded request budget; preserve partial results."""
+    fetch_page = fetch_page or search_publications
+    rows, seen, errors = [], set(), []
+    offset = start
+    successes = 0
+    for _ in range(max(1, min(3, pages))):
+        try:
+            data = fetch_page(breed, place, country, mode, key, city, state, offset, aliases)
+        except Exception:
+            if not successes:
+                raise
+            errors.append(mode)
+            break
+        successes += 1
+        for row in data["results"]:
+            url = row.get("url")
+            if url and url not in seen:
+                seen.add(url)
+                rows.append(row)
+        nxt = data.get("next_start")
+        if type(nxt) is not int or not offset < nxt <= 200:
+            offset = None
+            break
+        offset = nxt
+    return {"results":rows,"next_start":offset,"errors":errors,"checked_at":datetime.now(timezone.utc).isoformat()}
+
 def next_offset(data, start):
     # Parse only the offset, never follow a supplied URL or forward secrets.
     for key in ("serpapi_pagination", "pagination"):
