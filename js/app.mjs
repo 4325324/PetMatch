@@ -1,4 +1,4 @@
-import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=3";
+import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=4";
 import {originES,descriptionES} from "./es.mjs?v=6";
 import {evaluate,rank,validateProfile} from "./engine.mjs?v=5";
 import {loadCatalog,readCache} from "./api.mjs?v=5";
