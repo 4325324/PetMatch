@@ -33,7 +33,7 @@ export function locationEvidence(text,{city="",state="",country="mx"}={}){
  const regions=country==="mx"?MX_STATES:country==="us"?US_STATES:[];
  const wrongState=!!state&&regions.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&present(s))&&!present(state);
  const wrongCity=!!city&&!cityOk&&Object.keys(cityMap).some(c=>hasTerm(text,c));
- const knownConflict=wrongState||wrongCity;
+ const knownConflict=wrongState||wrongCity||!!(state&&city&&inferredState&&normalizeText(state)!==normalizeText(inferredState));
  const regionEvidence=regions.some(s=>present(s));
  const countryText=country==="mx"?String(text).replace(/\bNew Mexico\b/gi,""):country==="us"?String(text).replace(/\bBaja California(?: Sur)?\b/gi,""):text;
  const foreignMexico=country==="us"&&any(String(text).replace(/\bNew Mexico\b/gi,""),["México","Mexico","Baja California","Baja California Sur"])&&!any(text,countryNames.us);
@@ -61,9 +61,10 @@ export function assessListing(d,filters){
  const titleSale=any(d.title,["en venta","a la venta","se vende","se venden","venta","vendo","for sale","venda","à vendre","verkauf"]);
  const accessories=any(d.title,["peluche","disfraz","figura","llavero","camiseta","taza","juguete","toy figurine","plush","accesorios","croquetas","collar para","ropa para","dog food","stuffed animal","figurine","keychain","puppy training","adiestramiento","servicio de monta","stud service","dog supplies"]);
  const opposite=mode==="sale"&&(adoption&&!sale||titleAdoption&&!titleSale)||mode==="adoption"&&(sale&&!adoption||titleSale&&!titleAdoption)||mode==="breeders"&&shelters&&!breeders||mode==="shelters"&&breeders&&!shelters;
- const homePage=(()=>{try{const u=new URL(d.url);return u.pathname==="/"&&!u.search}catch{return false}})();
+ const homePage=/^https?:\/\/[^/?#]+\/?(?:#.*)?$/i.test(String(d.url??""));
+ const notSale=mode==="sale"&&any(text,["no está en venta","no están en venta","no se vende","no se venden","not for sale","no puppies available","sin cachorros disponibles","sold out","agotado","todos vendidos"]);
  const shippingOnly=mode==="sale"&&any(text,["envíos a","envío a","shipping to","delivery to","enviamos a","entrega en"])&&!!city&&!hasTerm(d.title,city);
- if(opposite||location.conflict||educational||accessories||homePage||shippingOnly||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
+ if(opposite||location.conflict||educational||accessories||homePage||notSale||shippingOnly||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
  const reasons=[];
  if(!location.match)reasons.push("Ubicación exacta no comprobada");
  if(!breedMatch&&!maps)reasons.push("Raza no identificada en la publicación");
