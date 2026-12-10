@@ -24,3 +24,20 @@ aside nav{gap:9px}.nav{border:1px solid transparent}.nav:not(.active):hover{back
 .fit-hero{margin:20px 0 28px;display:grid;grid-template-columns:minmax(120px,.8fr) 1.2fr;grid-template-rows:1fr auto;overflow:hidden;border-radius:25px;background:linear-gradient(135deg,var(--sage),var(--paper));border:1px solid var(--line);box-shadow:0 7px 0 var(--line),var(--shadow)}.fit-hero .photo{grid-column:1;grid-row:1;height:100%;min-height:200px;aspect-ratio:auto}.fit-hero .photo-credit{grid-column:1;grid-row:2}.fit-copy{grid-column:2;grid-row:1 / span 2;padding:26px;align-self:center}.fit-copy h3{font-family:Georgia,serif;font-size:clamp(25px,3vw,44px);line-height:1.1;margin:12px 0;font-weight:500}.fit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px}.fit-tile{display:flex;align-items:flex-start;gap:12px;padding:17px;background:var(--bg);border-radius:19px;border:1px solid var(--line);box-shadow:0 4px 0 var(--line)}.fit-tile.match{background:var(--sage)}.fit-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:13px;background:var(--paper);font-weight:800;color:var(--green);box-shadow:0 4px 0 var(--line)}.fit-tile.mismatch .fit-icon,.fit-tile.partial .fit-icon{color:#9b551e;background:#fae2c5}.fit-tile small{color:var(--sub);font-size:11px}.fit-tile h4{margin:3px 0;font-size:16px}.fit-tile p{font-size:13px;margin:4px 0;color:var(--sub)}.simulator{padding:23px;border:1px solid var(--line);box-shadow:0 5px 0 var(--line)}
 @media(max-width:1100px){.hero{padding:30px;min-height:325px}.heroart{min-height:260px}.float{font-size:11px;padding:10px}.hero h1{font-size:clamp(35px,4.8vw,55px)}}@media(max-width:760px){.hero{padding:25px;min-height:270px}.heroart{min-height:190px}.hero h1{font-size:35px}.hero p{font-size:13px}.view{padding:19px}.fit-grid{grid-template-columns:1fr}.fit-copy{padding:15px}.fit-hero .photo{min-height:155px}.metrics div{padding:12px}.metrics strong{font-size:27px}.orb-one{width:23px;height:23px}.orb-two{width:12px;height:12px}.hero-credit{bottom:-12px}.profile-grid{gap:11px}}@media(max-width:420px){.heroart{display:none}.fit-hero{display:block}.fit-hero .photo{aspect-ratio:4/3}.fit-copy{padding:17px}}
 @media(prefers-reduced-motion:reduce){.heroart,.breed,.compare-item,.breed:hover,.compare-item:hover{transform:none!important}.primary:after{display:none}.gauge{--fill:var(--p)}}
+
+/* Catálogo de alimentos vinculado a la elección de raza */
+.chosen-breed{display:flex;align-items:center;gap:20px;margin:16px 0;padding:16px;border:1px solid currentColor;border-radius:18px}
+.chosen-breed>img,.chosen-breed>figure{width:140px;flex:0 0 140px;max-width:35%;margin:0;border-radius:14px;overflow:hidden}
+.chosen-breed img{max-width:100%;object-fit:cover;border-radius:12px}
+.chosen-breed h3{margin:6px 0}
+.food-catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:16px}
+.food-catalog>p{grid-column:1/-1}
+.food-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:16px;border:1px solid rgba(128,128,128,.35);border-radius:18px;box-shadow:0 4px 12px #0000000a;min-width:0;overflow-wrap:anywhere}
+.food-card h4,.food-card p{margin:0}
+.food-photo{height:160px;width:100%;display:grid;place-items:center;background:#fff;border-radius:12px;color:#444;text-align:center}
+.food-product-img{max-width:100%;max-height:150px;object-fit:contain}
+.food-seller{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.seller-icon{width:28px;height:28px;object-fit:contain;border-radius:4px;background:white}
+.food-price{font-size:1.5rem;font-weight:800;margin-top:auto}
+.food-card small{font-size:.8rem;line-height:1.4}
+.food-card button{width:100%;margin-top:8px}
