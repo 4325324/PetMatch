@@ -10,7 +10,7 @@ import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=1";
 import {partitionCoverage,coverageGaps,auditBreed} from "./coverage-gate.mjs?v=2";
-import {mountListings} from "./listings.mjs?v=4";
+import {mountListings} from "./listings.mjs?v=5";
 let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
 let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null,guide=null;
