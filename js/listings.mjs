@@ -82,7 +82,8 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
 
  results.classList.toggle("is-empty",!unique.length);
  results.innerHTML=unique.length?unique.map(x=>x.body).join(""):'<div class="listing-empty"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="20" r="12"/><path d="m29 29 10 10M16 20h8"/></svg><h3>No se encontraron '+esc(noun)+'</h3><p>'+esc(last.breed)+(zone?" · "+esc(zone):"")+'</p><p class="muted">'+(hasMore?"Puedes consultar más resultados o ampliar la zona.":"Prueba otra ciudad o amplía la zona de búsqueda.")+'</p></div>';
- status.textContent=unique.length?unique.length+" "+noun+" · "+zone:"";
+ const sales=unique.filter(x=>x.kind==="sale").length,adoptions=unique.length-sales;
+ status.textContent=unique.length?(last.mode==="both"?sales+" de venta · "+adoptions+" de adopción":unique.length+" "+noun)+" · "+zone:"";
  $("listingNotice").hidden=!unique.length;
  $("listingNotice").textContent="Confirma ubicación, fecha y disponibilidad en la publicación original.";
  next.hidden=!hasMore;next.textContent="Ver más anuncios";
@@ -97,8 +98,10 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   const input=append?{...last,page,start:nextStart??0}:{breed,aliases,city:city.value.trim(),state:selectedState(),start:0,country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value!=="sale"&&!coexist.disabled&&coexist.checked,profile:p};
   const useCatalog=input.mode!=="sale"&&input.country==="mx";
   const combined=input.mode==="both";
-  status.textContent="Buscando publicaciones…";
-  const timeout=setTimeout(()=>abort.abort(),combined?55000:35000);
+  const nationwide=input.country==="mx"&&!input.state&&!input.city;
+  const expanded=nationwide&&!append;
+  status.textContent=expanded?"Buscando publicaciones en todo México…":"Buscando publicaciones…";
+  const timeout=setTimeout(()=>abort.abort(),expanded?75000:combined?55000:35000);
   try{
    const jobs=[];
    if(!append||(combined?!!nextOffsets&&Object.keys(nextOffsets).length>0:nextStart!==null))jobs.push({kind:"web",promise:(async()=>{
@@ -117,7 +120,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
     const item=settled[k],kind=jobs[k].kind;
     if(item.status!=="fulfilled"){errors.push(item.reason?.message||"Fuente no disponible");if(kind==="catalog")catalogMore=false;continue;}
     success++;const data=item.value;
-    if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));if(Array.isArray(data.errors)&&data.errors.length)errors.push("Una búsqueda web no respondió");}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;}
+    if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push("Una búsqueda web no respondió");}
     else{incoming.push(...data.data.map(d=>({...d,_catalog:true})));catalogMore=data.paginacion?.hay_mas===true&&data.data.length>0;catalogPage++;newTotal=data.paginacion?.total??null;}
    }
    if(!success)throw Error(errors[0]||"No se pudieron consultar las fuentes.");
