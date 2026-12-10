@@ -1,0 +1,2518 @@
+{
+  "schema": 1,
+  "source": "Open Dog Registry",
+  "url": "https://github.com/chase-manning/open-dog-registry/blob/main/data/v1.json",
+  "blob": "05448d588920be075686f984c9234c1ea62654b7",
+  "license": "MIT",
+  "limitations": "Published ratings, no per-field primary references; noncritical supplementary traits only. Not veterinary validation.",
+  "rows": [
+    {
+      "id": "chihuahua",
+      "name": "Chihuahua",
+      "traits": {
+        "barking": 5,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 2
+      }
+    },
+    {
+      "id": "siberian-husky",
+      "name": "Siberian Husky",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "yorkshire-terrier",
+      "name": "Yorkshire Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 5,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "french-bulldog",
+      "name": "French Bulldog",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "german-shepherd",
+      "name": "German Shepherd",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "labrador-retriever",
+      "name": "Labrador Retriever",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "dachshund",
+      "name": "Dachshund",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "golden-retriever",
+      "name": "Golden Retriever",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "beagle",
+      "name": "Beagle",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "bulldog",
+      "name": "Bulldog",
+      "traits": {
+        "barking": 2,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "miniature-poodle",
+      "name": "Miniature Poodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "australian-shepherd",
+      "name": "Australian Shepherd",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "great-dane",
+      "name": "Great Dane",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 4,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "german-shorthaired-pointer",
+      "name": "German Shorthaired Pointer",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "shetland-sheepdog",
+      "name": "Shetland Sheepdog",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 2
+      }
+    },
+    {
+      "id": "standard-poodle",
+      "name": "Standard Poodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "shih-tzu",
+      "name": "Shih Tzu",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "rottweiler",
+      "name": "Rottweiler",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "staffordshire-bull-terrier",
+      "name": "Staffordshire Bull Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "belgian-malinois",
+      "name": "Belgian Malinois",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "samoyed",
+      "name": "Samoyed",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "pembroke-welsh-corgi",
+      "name": "Pembroke Welsh Corgi",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "newfoundland",
+      "name": "Newfoundland",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 5,
+        "playfulness": 3,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "doberman-pinscher",
+      "name": "Doberman Pinscher",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 4,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "bichon-frise",
+      "name": "Bichon Frise",
+      "traits": {
+        "barking": 3,
+        "grooming": 5,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "maltese",
+      "name": "Maltese",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "miniature-schnauzer",
+      "name": "Miniature Schnauzer",
+      "traits": {
+        "barking": 5,
+        "grooming": 4,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "west-highland-white-terrier",
+      "name": "West Highland White Terrier",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "cocker-spaniel",
+      "name": "Cocker Spaniel",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "pug",
+      "name": "Pug",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "boston-terrier",
+      "name": "Boston Terrier",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "bernese-mountain-dog",
+      "name": "Bernese Mountain Dog",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 5,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "pomeranian",
+      "name": "Pomeranian",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "weimaraner",
+      "name": "Weimaraner",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "english-springer-spaniel",
+      "name": "English Springer Spaniel",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "dalmatian",
+      "name": "Dalmatian",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "cavalier-king-charles-spaniel",
+      "name": "King Charles Spaniel",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "border-collie",
+      "name": "Border Collie",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "boxer",
+      "name": "Boxer",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "standard-schnauzer",
+      "name": "Standard Schnauzer",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 1,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "akita",
+      "name": "Akita",
+      "traits": {
+        "barking": 2,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 2
+      }
+    },
+    {
+      "id": "russell-terrier",
+      "name": "Russell Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "dogue-de-bordeaux",
+      "name": "Dogue de Bordeaux",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 4,
+        "drooling": 5,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "miniature-pinscher",
+      "name": "Miniature Pinscher",
+      "traits": {
+        "barking": 5,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "nova-scotia-duck-tolling-retriever",
+      "name": "Toller",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 2
+      }
+    },
+    {
+      "id": "bullmastiff",
+      "name": "Bullmastiff",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "giant-schnauzer",
+      "name": "Giant Schnauzer",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "airedale-terrier",
+      "name": "Airedale Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "english-cocker-spaniel",
+      "name": "English Cocker Spaniel",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "mastiff",
+      "name": "Mastiff",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 4,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "english-setter",
+      "name": "English Setter",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "shiba-inu",
+      "name": "Shiba Inu",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "toy-poodle",
+      "name": "Toy Poodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "american-eskimo",
+      "name": "American Eskimo",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "brittany",
+      "name": "Brittany",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "cardigan-welsh-corgi",
+      "name": "Cardigan Welsh Corgi",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "belgian-tervuren",
+      "name": "Belgian Tervuren",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "bloodhound",
+      "name": "Bloodhound",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 5,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "anatolian-shepherd",
+      "name": "Anatolian Shepherd",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "german-wirehaired-pointer",
+      "name": "German Wirehaired Pointer",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "belgian-sheepdog",
+      "name": "Belgian Sheepdog",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "gordon-setter",
+      "name": "Gordon Setter",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 4,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "italian-greyhound",
+      "name": "Italian Greyhound",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "border-terrier",
+      "name": "Border Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "flat-coated-retriever",
+      "name": "Flat-Coated Retriever",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "chinese-crested",
+      "name": "Chinese Crested",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "portuguese-water-dog",
+      "name": "Portuguese Water Dog",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "greyhound",
+      "name": "Greyhound",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "old-english-sheepdog",
+      "name": "Old English Sheepdog",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "st-bernard",
+      "name": "St. Bernard",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 5,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "papillon",
+      "name": "Papillon",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "whippet",
+      "name": "Whippet",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "american-bulldog",
+      "name": "American Bulldog",
+      "traits": {
+        "barking": 2,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 1,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "rhodesian-ridgeback",
+      "name": "Rhodesian Ridgeback",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "american-staffordshire-terrier",
+      "name": "AmStaff",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "scottish-terrier",
+      "name": "Scottish Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "wire-fox-terrier",
+      "name": "Wire Fox Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "vizsla",
+      "name": "Vizsla",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "pekingese",
+      "name": "Pekingese",
+      "traits": {
+        "barking": 1,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "great-pyrenees",
+      "name": "Great Pyrenees",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "alaskan-malamute",
+      "name": "Alaskan Malamute",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "havanese",
+      "name": "Havanese",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "chinese-shar-pei",
+      "name": "Chinese Shar-Pei",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "afghan-hound",
+      "name": "Afghan Hound",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "basset-hound",
+      "name": "Basset Hound",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 4,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "australian-cattle-dog",
+      "name": "Australian Cattle Dog",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "soft-coated-wheaten-terrier",
+      "name": "Soft Coated Wheaten Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "lhasa-apso",
+      "name": "Lhasa Apso",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "chesapeake-bay-retriever",
+      "name": "Chesapeake Bay Retriever",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "pointer",
+      "name": "Pointer",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "collie",
+      "name": "Collie",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "bull-terrier",
+      "name": "Bull Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "irish-wolfhound",
+      "name": "Irish Wolfhound",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "irish-setter",
+      "name": "Irish Setter",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "cane-corso",
+      "name": "Cane Corso",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "chow-chow",
+      "name": "Chow Chow",
+      "traits": {
+        "barking": 1,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 2
+      }
+    },
+    {
+      "id": "cairn-terrier",
+      "name": "Cairn Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "basenji",
+      "name": "Basenji",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "irish-water-spaniel",
+      "name": "Irish Water Spaniel",
+      "traits": {
+        "barking": 1,
+        "grooming": 3,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "polish-lowland-sheepdog",
+      "name": "Polish Lowland Sheepdog",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "norwich-terrier",
+      "name": "Norwich Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "german-pinscher",
+      "name": "German Pinscher",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "ibizan-hound",
+      "name": "Ibizan Hound",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "presa-canario",
+      "name": "Presa Canario",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 4,
+        "playfulness": 1,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "saluki",
+      "name": "Saluki",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "boerboel",
+      "name": "Boerboel",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "bearded-collie",
+      "name": "Bearded Collie",
+      "traits": {
+        "barking": 5,
+        "grooming": 4,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "puli",
+      "name": "Puli",
+      "traits": {
+        "barking": 3,
+        "grooming": 5,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "lakeland-terrier",
+      "name": "Lakeland Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "smooth-fox-terrier",
+      "name": "Smooth Fox Terrier",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "mexican-hairless-dog",
+      "name": "Mexican hairless dog",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "welsh-springer-spaniel",
+      "name": "Welsh Springer Spaniel",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "borzoi",
+      "name": "Borzoi",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "greater-swiss-mountain-dog",
+      "name": "Greater Swiss Mountain Dog",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "briard",
+      "name": "Briard",
+      "traits": {
+        "barking": 1,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "dutch-shepherd",
+      "name": "Dutch Shepherd",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "wirehaired-pointing-griffon",
+      "name": "Wirehaired Pointing Griffon",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "petit-basset-griffon-vendéen",
+      "name": "Petit Basset Griffon",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "lagotto-romagnolo",
+      "name": "Lagotto Romagnolo",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "treeing-walker-coonhound",
+      "name": "Treeing Walker Coonhound",
+      "traits": {
+        "barking": 4,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "tibetan-terrier",
+      "name": "Tibetan Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "irish-terrier",
+      "name": "Irish Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "standard-manchester-terrier",
+      "name": "Standard Manchester Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "finnish-spitz",
+      "name": "Finnish Spitz",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "american-foxhound",
+      "name": "American Foxhound",
+      "traits": {
+        "barking": 5,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "neapolitan-mastiff",
+      "name": "Neapolitan Mastiff",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 5,
+        "playfulness": 2,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "bedlington-terrier",
+      "name": "Bedlington Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "parson-russell-terrier",
+      "name": "Parson Russell Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "spinone-italiano",
+      "name": "Spinone Italiano",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "miniature-american-shepherd",
+      "name": "Miniature American Shepherd",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "finnish-lapphund",
+      "name": "Finnish Lapphund",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "norwegian-elkhound",
+      "name": "Norwegian Elkhound",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "toy-manchester-terrier",
+      "name": "Toy Manchester Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "silky-terrier",
+      "name": "Silky Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "keeshond",
+      "name": "Keeshond",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "welsh-terrier",
+      "name": "Welsh Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "leonberger",
+      "name": "Leonberger",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 4,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "affenpinscher",
+      "name": "Affenpinscher",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "coton-de-tulear",
+      "name": "Coton de Tulear",
+      "traits": {
+        "barking": 1,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "beauceron",
+      "name": "Beauceron",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 4,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 2
+      }
+    },
+    {
+      "id": "irish-red-and-white-setter",
+      "name": "Irish Red and White Setter",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "black-and-tan-coonhound",
+      "name": "Black and Tan Coonhound",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "catahoula-leopard-dog",
+      "name": "Catahoula Leopard Dog",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "miniature-bull-terrier",
+      "name": "Miniature Bull Terrier",
+      "traits": {
+        "barking": 5,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "bouvier-des-flandres",
+      "name": "Bouvier des Flandres",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "spanish-water-dog",
+      "name": "Spanish Water Dog",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "kuvasz",
+      "name": "Kuvasz",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "australian-terrier",
+      "name": "Australian Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "japanese-chin",
+      "name": "Japanese Chin",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "redbone-coonhound",
+      "name": "Redbone Coonhound",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "american-hairless-terrier",
+      "name": "American Hairless Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "australian-kelpie",
+      "name": "Australian Kelpie",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "dogo-argentino",
+      "name": "Dogo Argentino",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 4,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "scottish-deerhound",
+      "name": "Scottish Deerhound",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "tibetan-spaniel",
+      "name": "Tibetan Spaniel",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "toy-fox-terrier",
+      "name": "Toy Fox Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "brussels-griffon",
+      "name": "Brussels Griffon",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "rat-terrier",
+      "name": "Rat Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "schipperke",
+      "name": "Schipperke",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "curly-coated-retriever",
+      "name": "Curly-Coated Retriever",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "kerry-blue-terrier",
+      "name": "Kerry Blue Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "norfolk-terrier",
+      "name": "Norfolk Terrier",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "pyrenean-mastiff",
+      "name": "Pyrenean Mastiff",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 4,
+        "drooling": 5,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "english-toy-spaniel",
+      "name": "English Toy Spaniel",
+      "traits": {
+        "barking": 2,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "dandie-dinmont-terrier",
+      "name": "Dandie Dinmont Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "clumber-spaniel",
+      "name": "Clumber Spaniel",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 4,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "volpino-italiano",
+      "name": "Volpino Italiano",
+      "traits": {
+        "barking": 1,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "komondor",
+      "name": "Komondor",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "american-leopard-hound",
+      "name": "American Leopard Hound",
+      "traits": {
+        "barking": 5,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "lapponian-herder",
+      "name": "Lapponian Herder",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "lancashire-heeler",
+      "name": "Lancashire Heeler",
+      "traits": {
+        "barking": 4,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "plott-hound",
+      "name": "Plott Hound",
+      "traits": {
+        "barking": 4,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "german-spitz",
+      "name": "German Spitz",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "alaskan-klee-kai",
+      "name": "Alaskan Klee Kai",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "bluetick-coonhound",
+      "name": "Bluetick Coonhound",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "portuguese-podengo-pequeno",
+      "name": "Portuguese Podengo Pequeno",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "australian-stumpy-tail-cattle-dog",
+      "name": "Stumpy",
+      "traits": {
+        "barking": 1,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "skye-terrier",
+      "name": "Skye Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "teddy-roosevelt-terrier",
+      "name": "Teddy Roosevelt Terrier",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "tosa",
+      "name": "Tosa",
+      "traits": {
+        "barking": 3,
+        "grooming": 1,
+        "shedding": 2,
+        "drooling": 3,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "azawakh",
+      "name": "Azawakh",
+      "traits": {
+        "barking": 1,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 3,
+        "good_with_strangers": 1
+      }
+    },
+    {
+      "id": "puggle",
+      "name": "Puggle",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "chiweenie",
+      "name": "Chiweenie",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "labradoodle",
+      "name": "Labradoodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "goldendoodle",
+      "name": "Goldendoodle",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "cockapoo",
+      "name": "Cockapoo",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "maltipoo",
+      "name": "Maltipoo",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "pomsky",
+      "name": "Pomsky",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "yorkipoo",
+      "name": "Yorkipoo",
+      "traits": {
+        "barking": 4,
+        "grooming": 5,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "schnoodle",
+      "name": "Schnoodle",
+      "traits": {
+        "barking": 5,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "cavapoo",
+      "name": "Cavapoo",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "morkie",
+      "name": "Morkie",
+      "traits": {
+        "barking": 4,
+        "grooming": 5,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "aussiedoodle",
+      "name": "Aussiedoodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "chorkie",
+      "name": "Chorkie",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "pitsky",
+      "name": "Pitsky",
+      "traits": {
+        "barking": 4,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "goldador",
+      "name": "Goldador",
+      "traits": {
+        "barking": 2,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "bernedoodle",
+      "name": "Bernedoodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "shorkie",
+      "name": "Shorkie",
+      "traits": {
+        "barking": 4,
+        "grooming": 5,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "boxador",
+      "name": "Boxador",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 3,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "bullmatian",
+      "name": "Bullmatian",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 4,
+        "drooling": 3,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "doxiepoo",
+      "name": "Doxiepoo",
+      "traits": {
+        "barking": 5,
+        "grooming": 3,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "corgipoo",
+      "name": "Corgipoo",
+      "traits": {
+        "barking": 4,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "sheepadoodle",
+      "name": "Sheepadoodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 5,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "cheagle",
+      "name": "Cheagle",
+      "traits": {
+        "barking": 5,
+        "grooming": 2,
+        "shedding": 3,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 3
+      }
+    },
+    {
+      "id": "springador",
+      "name": "Springador",
+      "traits": {
+        "barking": 3,
+        "grooming": 2,
+        "shedding": 4,
+        "drooling": 3,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "shihpoo",
+      "name": "Shihpoo",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 1,
+        "drooling": 1,
+        "playfulness": 4,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "bordoodle",
+      "name": "Bordoodle",
+      "traits": {
+        "barking": 4,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 1,
+        "playfulness": 5,
+        "good_with_strangers": 5
+      }
+    },
+    {
+      "id": "cockalier",
+      "name": "Cockalier",
+      "traits": {
+        "barking": 3,
+        "grooming": 3,
+        "shedding": 3,
+        "drooling": 2,
+        "playfulness": 3,
+        "good_with_strangers": 4
+      }
+    },
+    {
+      "id": "cavachon",
+      "name": "Cavachon",
+      "traits": {
+        "barking": 3,
+        "grooming": 4,
+        "shedding": 2,
+        "drooling": 2,
+        "playfulness": 4,
+        "good_with_strangers": 5
+      }
+    }
+  ]
+}
