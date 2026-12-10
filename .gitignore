@@ -8,3 +8,7 @@ venv/
 .env
 .env.*
 !.env.example
+
+# Snapshot público local generado en el equipo
+/data/knowledge.json
+/data/*.tmp
