@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from update_prices import shopping
 from breed_sources import key_status, lookup_all
-from listing_sources import search_publications
+from listing_sources import search_publications, search_publication_pages
+from concurrent.futures import ThreadPoolExecutor
 from build_knowledge import ensure_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -140,28 +141,38 @@ class Handler(SimpleHTTPRequestHandler):
             if time.monotonic() - last_request < 2:
                 return self.respond(429, {"error": "Espera unos segundos antes de buscar."})
             last_request = time.monotonic()
+            nationwide = country == "mx" and not city.strip() and not state.strip() and not place.strip()
+            def query_kind(kind, offset):
+                pages = 3 if nationwide and offset == 0 else 1
+                return search_publication_pages(breed.strip(), place.strip(), country, kind, KEY, city.strip(), state.strip(), offset, [a.strip() for a in aliases], pages=pages)
             if mode != "both":
                 try:
-                    result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip(), start, [a.strip() for a in aliases])
+                    result = query_kind(mode, start)
                 except Exception:
                     return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
+                last_request = time.monotonic()
                 return self.respond(200, result)
             results, next_offsets, errors = [], {}, []
-            for kind in ("sale","adoption"):
-                if kind not in offsets:
-                    continue
-                try:
-                    data = search_publications(breed.strip(), place.strip(), country, kind, KEY, city.strip(), state.strip(), offsets[kind], [a.strip() for a in aliases])
-                    results.extend({**row, "_mode":kind} for row in data["results"])
-                    nxt = data.get("next_start")
-                    if type(nxt) is int and offsets[kind] < nxt <= 200:
-                        next_offsets[kind] = nxt
-                except Exception:
-                    errors.append(kind)
+            successes = 0
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                jobs = {kind:pool.submit(query_kind,kind,offsets[kind]) for kind in ("sale","adoption") if kind in offsets}
+                for kind, job in jobs.items():
+                    try:
+                        data = job.result()
+                        successes += 1
+                        results.extend({**row, "_mode":kind} for row in data["results"])
+                        nxt = data.get("next_start")
+                        if type(nxt) is int and offsets[kind] < nxt <= 200:
+                            next_offsets[kind] = nxt
+                        if data.get("errors"):
+                            errors.append(kind)
+                    except Exception:
+                        errors.append(kind)
             last_request = time.monotonic()
-            if len(errors) == len(offsets):
+            if not successes:
                 return self.respond(502, {"error": "No se pudieron consultar las publicaciones; revisa conexión, clave y cuota."})
             return self.respond(200, {"results":results,"next_offsets":next_offsets,"errors":errors})
+
         finally:
             search_lock.release()
 
