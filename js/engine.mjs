@@ -3,7 +3,7 @@ function validateProfile(p){
  const allowed={home:["apartment","house"],experience:["beginner","experienced"],size:["any","small","medium","large"],noise:["any","low","medium"],grooming:["any","low"]};
  for(const [k,values] of Object.entries(allowed))if(!values.includes(p[k]))throw new TypeError("Preferencia no válida: "+k);
  if(!Number.isFinite(p.minutes)||p.minutes<0||p.minutes>180||!Number.isInteger(p.activity)||p.activity<1||p.activity>5||typeof p.kids!=="boolean"||typeof p.dogs!=="boolean")throw new TypeError("Perfil no válido");
- const optional={alone:["unknown","under2","2to4","4to8","over8"],companion:["any","calm","playful","social","independent"],climate:["unknown","hot","mild","cold"],training:["unknown","little","daily","frequent"]};
+ const optional={alone:["unknown","under2","2to4","4to8","over8"],companion:["any","calm","playful","social","independent"],climate:["unknown","hot","mild","cold"],training:["unknown","little","daily","frequent"],shedding:["any","low"],drooling:["any","low"],visitors:["any","often"]};
  for(const [k,values] of Object.entries(optional))if(p[k]!==undefined&&!values.includes(p[k]))throw new TypeError("Preferencia no válida: "+k);
  return p;
 }
@@ -49,12 +49,15 @@ function evaluate(profile, breed) {
   if(profile.size!=="any") criterion("R07","Tamaño preferido",10,["small","medium","large"].includes(breed.size)?Number(breed.size===profile.size):null,["small","medium","large"].includes(breed.size)?"Tamaño estimado por peso: "+({small:"pequeño",medium:"mediano",large:"grande"}[breed.size])+".":"Peso insuficiente para estimar tamaño.");
   if(profile.noise!=="any") rated("R08","Tolerancia a ladridos",10,t.barking,n=>profile.noise==="low"?(5-n)/4:Math.min(1,(6-n)/3),n=>"Tendencia a ladrar: "+n+"/5.");
   if(profile.grooming==="low") rated("R09","Mantenimiento del pelaje",10,t.grooming,n=>(5-n)/4,n=>"Necesidades de aseo: "+n+"/5.");
-  if(temperamentGroups[profile.companion]){
+  if(Object.hasOwn(temperamentGroups,profile.companion)){
     const tags=Array.isArray(t.temperament)?t.temperament.filter(x=>typeof x==="string").map(x=>x.trim().toLowerCase()):[];
     const matches=temperamentGroups[profile.companion].filter(x=>tags.includes(x));
     // No inferir ausencia de un rasgo sólo porque no aparece en la lista publicada.
     criterion("R13","Tipo de compañero",10,matches.length?1:null,matches.length?"Temperamento registrado: "+matches.map(x=>temperamentES[x]).join(", ")+". Coincide con tu preferencia.":"No se confirma el temperamento "+temperamentLabels[profile.companion]+" en los rasgos publicados; conoce al perro individualmente.");
   }
+  if(profile.shedding==="low")rated("R17","Caída de pelo",10,t.shedding,n=>(5-n)/4,n=>"Caída de pelo registrada: "+n+"/5. No equivale a riesgo de alergia.");
+  if(profile.drooling==="low")rated("R18","Babeo",8,t.drooling,n=>(5-n)/4,n=>"Tendencia al babeo: "+n+"/5.");
+  if(profile.visitors==="often")rated("R19","Convivencia con visitas",12,t.good_with_strangers,n=>(n-1)/4,n=>"Tendencia de convivencia con desconocidos: "+n+"/5; no garantiza seguridad.");
   const advice=profileAdvice(profile);
   for(const a of advice)rules.push({id:a.id,label:a.label,conclusion:a.detail,status:"advice",source:a.url});
   const total=facts.reduce((s,f)=>s+f.weight,0), known=facts.filter(f=>f.value!==null), kw=known.reduce((s,f)=>s+f.weight,0);
