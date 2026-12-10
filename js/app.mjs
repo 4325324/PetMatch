@@ -15,7 +15,7 @@ function profile(){const d=new FormData(form);return {home:d.get("home"),activit
 function saveProfile(){try{localStorage.setItem("petmatch-profile",JSON.stringify(profile()))}catch{}}
 function restore(){try{const p=JSON.parse(localStorage.getItem("petmatch-profile"));if(p)for(const [k,v] of Object.entries(validateProfile(p))){const el=form.elements.namedItem(k);if(el){if(el.type==="checkbox")el.checked=!!v;else if(el.type==="range"&&Number.isFinite(v))el.value=v;else if([...el.options].some(o=>o.value===String(v)))el.value=v}}if(localStorage.getItem("petmatch-theme")==="dark")document.body.classList.add("dark")}catch{}}
 function toast(msg){$("toast").textContent=msg;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").textContent="",2800)}
-function go(tab){if(!["perfil","afinidad","razas","comparar","inferir"].includes(tab))return;active=tab;guide?.setTab(tab);document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!==tab);document.querySelectorAll(".nav").forEach(n=>{n.classList.toggle("active",n.dataset.tab===tab);if(n.dataset.tab===tab)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current")});render();scheduleCarousel();$(tab).scrollIntoView({block:"start",behavior:"instant"})}
+function go(tab){if(!["perfil","afinidad","razas","comparar","inferir"].includes(tab))return;active=tab;document.body.dataset.activeTab=tab;guide?.setTab(tab);document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!==tab);document.querySelectorAll(".nav").forEach(n=>{n.classList.toggle("active",n.dataset.tab===tab);if(n.dataset.tab===tab)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current")});render();scheduleCarousel();$(tab).scrollIntoView({block:"start",behavior:"instant"})}
 function image(b){const i=b.images.find(i=>safeUrl(i?.medium||i?.url||i?.thumb)),url=safeUrl(i?.medium||i?.url||i?.thumb);const a=i?.attribution;const credit=a?esc(a.author||"Autor no indicado")+" · "+esc(a.license||"Licencia no indicada"):"Crédito no disponible";const link=safeUrl(a?.source_url),lic=safeUrl(a?.license_url);return '<div class="photo"><span class="fallback" aria-hidden="true">🐾</span>'+(url?'<img loading="lazy" alt="'+esc(b.name)+'" src="'+esc(url)+'">':"")+'</div>'+(url?'<div class="photo-credit">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+credit+'</a>':credit)+(lic?' · <a href="'+esc(lic)+'" target="_blank" rel="noopener">Licencia</a>':"")+'</div>':"")}
 document.addEventListener("error",e=>{if(e.target instanceof HTMLImageElement)e.target.hidden=true},true);
 function gauge(score){return '<div class="gauge" style="--p:'+(score??0)+'"><span>'+(score===null?"—":score+"%")+'</span></div>'}
@@ -24,18 +24,16 @@ function card(b,r){return '<article class="breed">'+image(b)+'<div class="breedb
 function empty(){return loading?'<div class="notice" role="status">Estamos preparando el catálogo de razas…</div>':'<div class="notice">No pudimos cargar las razas. Comprueba tu conexión y pulsa Actualizar.</div>'}
 let carouselPaused=false,carouselVisible=true,carouselTimer=null;
 const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
-let forceMotion=false;try{forceMotion=localStorage.getItem("petmatch-cover-motion")==="on"}catch{}
+const forceMotion=true;
 const featuredRows=()=>ranked.filter(r=>r.status==="Compatible"||r.status==="Compatibilidad moderada").slice(0,8);
 function scheduleCarousel(){
  clearTimeout(carouselTimer);
  const stage=$("matchStage");
  const focused=document.activeElement;
- const interacting=stage.contains(focused)&&focused.matches(":focus-visible")&&!focused.matches("[data-play],[data-motion]");
+ const interacting=stage.contains(focused)&&focused.matches(":focus-visible");
  if(active!=="afinidad"||carouselPaused||!carouselVisible||document.hidden||stage.hidden||interacting||!$("budgetPanel").hidden||$("detail").open||featuredRows().length<2)return;
  carouselTimer=setTimeout(()=>{
-  const keepPlayFocus=stage.contains(document.activeElement)&&document.activeElement.matches("[data-play]");
   featuredIndex++;featured("forward");
-  if(keepPlayFocus)stage.querySelector("[data-play]")?.focus({preventScroll:true});
   scheduleCarousel();
  },3000);
 }
@@ -49,27 +47,42 @@ function featured(direction=""){
  const credit=esc(a?.author||"Autor no indicado")+" · "+esc(a?.license||"Licencia no indicada");
  return '<div class="stage-side '+(offset<0?"previous":"next")+'" data-breed="'+esc(dog.id)+'" data-slot="'+offset+'"><button type="button" class="stage-side-select" data-feature="'+i+'" aria-label="Ver '+esc(dog.name)+'"><span class="stage-side-photo"><span aria-hidden="true">🐾</span>'+(url?'<img alt="" src="'+esc(url)+'">':"")+'</span><strong>'+esc(dog.name)+'</strong></button>'+(url?'<small class="stage-side-credit">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+credit+'</a>':credit)+(lic?' · <a href="'+esc(lic)+'" target="_blank" rel="noopener">Licencia</a>':'')+'</small>':'')+'</div>'};
  const count=top.length;
- stage.innerHTML='<div class="stage-title"><span class="eyebrow">DESCUBRE TUS AFINIDADES</span><span class="stage-position">'+(featuredIndex+1)+' / '+count+'</span></div><div class="stage-deck" data-direction="'+esc(direction)+'">'+side(-1)+'<article class="stage-center" data-breed="'+esc(b.id)+'" data-slot="0"><div class="stage-photo">'+image(b)+'</div><div class="stage-content"><span class="eyebrow">'+(r.status==="Compatible"?"UNA RAZA QUE PODRÍA ENCAJAR CONTIGO":"CONOCE ESTA POSIBILIDAD")+'</span><h3>'+esc(b.name)+'</h3><div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(r.coverage<1?"Información parcial":"Según tus preferencias")+'</div></div></div>'+(r.warnings.length?'<p class="warning">'+esc(r.warnings[0])+'</p>':'')+'<div class="stage-actions"><button class="primary" data-reason="'+esc(b.id)+'">Descubrir nuestra afinidad →</button><button class="primary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button></div></div></article>'+side(1)+'</div><div class="stage-controls"><button class="secondary stage-arrow" data-step="-1" aria-label="Raza anterior" '+(count<2?"disabled":"")+'>←</button><div class="stage-dots">'+top.map((v,i)=>'<button type="button" data-feature="'+i+'" aria-label="Ver '+esc(v.breed.name)+'" aria-pressed="'+(i===featuredIndex)+'"></button>').join("")+'</div><button class="secondary stage-arrow" data-step="1" aria-label="Raza siguiente" '+(count<2?"disabled":"")+'>→</button><button class="secondary stage-play" data-play="true" '+(count<2?"disabled":"")+' aria-pressed="'+carouselPaused+'">'+(carouselPaused?"▶ Reproducir":"Ⅱ Pausar")+'</button>'+(reduceMotion.matches?'<button class="secondary stage-play" data-motion="true" aria-pressed="'+forceMotion+'">'+(forceMotion?"Desactivar animación":"Activar animación fluida")+'</button>':'')+'</div>';
+ stage.innerHTML='<div class="stage-title"><span class="eyebrow">DESCUBRE TUS AFINIDADES</span><span class="stage-position">'+(featuredIndex+1)+' / '+count+'</span></div><div class="stage-deck" data-direction="'+esc(direction)+'">'+side(-1)+'<article class="stage-center" data-breed="'+esc(b.id)+'" data-slot="0"><div class="stage-photo">'+image(b)+'</div><div class="stage-content"><span class="eyebrow">'+(r.status==="Compatible"?"UNA RAZA QUE PODRÍA ENCAJAR CONTIGO":"CONOCE ESTA POSIBILIDAD")+'</span><h3>'+esc(b.name)+'</h3><div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(r.coverage<1?"Información parcial":"Según tus preferencias")+'</div></div></div>'+(r.warnings.length?'<p class="warning">'+esc(r.warnings[0])+'</p>':'')+'<div class="stage-actions"><button class="primary" data-reason="'+esc(b.id)+'">Descubrir nuestra afinidad →</button><button class="primary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button></div></div></article>'+side(1)+'</div>';
  if(before.length)animateCarousel(stage,before,direction);
 }
 function renderChosen(){const chosen=lookup($("budgetBreed").value);if(!chosen)return;$("chosenBreedSummary").innerHTML='<div><span class="eyebrow">ALIMENTOS PARA</span><h3>'+esc(chosen.name)+'</h3><p>Productos según su tamaño y etapa de vida.</p></div>';}
 function recommendations(){ranked=rank(profile(),breeds);const good=ranked.filter(r=>r.status==="Compatible").length;$("matchSummary").textContent=breeds.length?good?good+" razas compatibles de "+breeds.length+" evaluadas. La afinidad es orientativa.":"No encontramos una raza plenamente compatible con tus preferencias actuales. Revisa las alternativas y sus necesidades antes de decidir.":"Aún no hay razas para evaluar.";featured();renderChosen();const highlighted=new Set(featuredRows().map(r=>r.breed.id)),remaining=ranked.filter(r=>!highlighted.has(r.breed.id));$("matches").innerHTML=remaining.length?remaining.slice(0,matchLimit).map(r=>card(r.breed,r)).join(""):ranked.length?"":empty();$("moreMatches").hidden=remaining.length<=matchLimit;$("moreMatchesHeading").hidden=!remaining.length&&!!ranked.length;scheduleCarousel()}
 const matchStage=$("matchStage");
+matchStage.tabIndex=0;matchStage.setAttribute("aria-label","Carrusel de razas. Flechas del teclado para cambiar; espacio para pausar o reanudar.");
 $("closeFoodCatalog").addEventListener("click",()=>{$("budgetPanel").hidden=true;matchStage.scrollIntoView({block:"center",behavior:reduceMotion.matches?"instant":"smooth"});scheduleCarousel()});
-matchStage.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.motion!==undefined){forceMotion=!forceMotion;try{localStorage.setItem("petmatch-cover-motion",forceMotion?"on":"off")}catch{}featured();scheduleCarousel();return}
- if(d.play!==undefined){carouselPaused=!carouselPaused;b.setAttribute("aria-pressed",String(carouselPaused));b.textContent=carouselPaused?"▶ Reproducir":"Ⅱ Pausar";scheduleCarousel();return}
- if(d.feature===undefined&&d.step===undefined)return;
- if(matchStage.classList.contains("carousel-moving"))return;
- const old=featuredIndex,step=d.step!==undefined?Number(d.step):d.feature!==undefined?Number(d.feature)===((old-1+featuredRows().length)%featuredRows().length)?-1:1:1;
- featuredIndex=d.feature!==undefined?Number(d.feature):old+step;featured(step<0?"backward":"forward");
- const focus=matchStage.querySelector(d.step!==undefined?'[data-step="'+d.step+'"]':'.stage-dots [aria-pressed="true"]');focus?.focus({preventScroll:true});scheduleCarousel()
+function advanceFeatured(step,target){
+ const count=featuredRows().length;
+ if(count<2||matchStage.classList.contains("carousel-moving"))return;
+ featuredIndex=target===undefined?featuredIndex+step:target;
+ featured(step<0?"backward":"forward");scheduleCarousel();
+}
+matchStage.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-feature]");if(!b)return;
+ const count=featuredRows().length,index=Number(b.dataset.feature);
+ if(!count||index===featuredIndex)return;
+ const step=index===(featuredIndex-1+count)%count?-1:1;
+ advanceFeatured(step,index);
+ if(b.matches(":focus-visible"))matchStage.focus({preventScroll:true});
 });
+matchStage.addEventListener("keydown",e=>{
+ if(e.target!==matchStage)return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();advanceFeatured(e.key==="ArrowLeft"?-1:1);matchStage.focus({preventScroll:true})}
+ if(e.key===" "){e.preventDefault();carouselPaused=!carouselPaused;if(!carouselPaused)matchStage.blur();scheduleCarousel()}
+});
+let swipeStart=null;
+matchStage.addEventListener("touchstart",e=>{const t=e.changedTouches[0];swipeStart={x:t.clientX,y:t.clientY}},{passive:true});
+matchStage.addEventListener("touchend",e=>{if(!swipeStart)return;const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)advanceFeatured(dx<0?1:-1)},{passive:true});
+matchStage.addEventListener("touchcancel",()=>{swipeStart=null},{passive:true});
 matchStage.addEventListener("focusin",scheduleCarousel);
 matchStage.addEventListener("focusout",()=>setTimeout(scheduleCarousel,0));
 document.addEventListener("visibilitychange",scheduleCarousel);
 $("detail").addEventListener("close",scheduleCarousel);
-reduceMotion.addEventListener?.("change",()=>{if(active==="afinidad")featured();scheduleCarousel()});
+reduceMotion.addEventListener?.("change",scheduleCarousel);
 if(typeof IntersectionObserver!=="undefined")new IntersectionObserver(entries=>{carouselVisible=entries[0].isIntersecting;scheduleCarousel()},{threshold:.15}).observe(matchStage);
 
 function catalog(){const q=plain($("search").value),s=$("sizeFilter").value;const found=breeds.filter(b=>plain([b.name,...b.aliases].join(" ")).includes(q)&&(s==="any"||s===b.size));$("catalogSummary").textContent=found.length+" razas encontradas";$("catalog").innerHTML=found.length?found.slice(0,catalogLimit).map(b=>card(b)).join(""):breeds.length?'<div class="notice">No hay coincidencias. Cambia los filtros.</div>':empty();$("moreCatalog").hidden=found.length<=catalogLimit}
