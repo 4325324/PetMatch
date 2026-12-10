@@ -126,3 +126,11 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .match-filters{margin:10px 0 16px}
 .match-filters label{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:650}
 @media(max-width:550px){.criterion-values{grid-template-columns:1fr}.comparison-table{min-width:420px}}
+
+/* Descripciones compactas: legibles en ambos temas, sin modificar la animación. */
+.living .stage-brief{font-size:13px;line-height:1.55;color:var(--sub);margin:0;max-width:52ch}
+.stage-quick-facts{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;font-size:11px;color:var(--sub)}
+.stage-quick-facts>span+span{border-left:1px solid var(--line);padding-left:12px}
+.living .stage-detail-link{background:transparent;border:0;padding:2px 0;color:var(--green);font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:3px;box-shadow:none}
+.living .stage-detail-link:hover{transform:none;text-decoration:none}
+.living .breed-brief{font-size:13px;line-height:1.55;color:var(--sub);margin:0}
