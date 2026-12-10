@@ -37,8 +37,8 @@ def normalize_results(data):
                      "thumbnail": safe_url(item.get("thumbnail")) or safe_url(item.get("serpapi_thumbnail")), "date": clean(item.get("date"), 80)})
     return rows
 
-def search_publications(breed, place, country, mode, key, city="", state="", start=0):
-    params = publication_params(breed, place, country, mode, key, city, state, start)
+def search_publications(breed, place, country, mode, key, city="", state="", start=0, aliases=()):
+    params = publication_params(breed, place, country, mode, key, city, state, start, aliases)
     req = Request("https://serpapi.com/search.json?" + urlencode(params),
                   headers={"User-Agent": "PetMatchExpert/1.0", "Accept": "application/json"})
     with urlopen(req, timeout=20) as response:
@@ -68,7 +68,7 @@ def next_offset(data, start):
                 pass
     return None
 
-def publication_params(breed, place, country, mode, key, city="", state="", start=0):
+def publication_params(breed, place, country, mode, key, city="", state="", start=0, aliases=()):
     countries = {"mx": ("es", "México"), "us": ("en", "United States"),
                  "ca": ("en", "Canada"), "es": ("es", "España"),
                  "ar": ("es", "Argentina"), "co": ("es", "Colombia"),
@@ -79,21 +79,23 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
     lang, country_name = countries[country]
     if mode not in ("sale", "adoption"):
         raise ValueError("Solo anuncios de venta o adopción")
-    terms = {"es": ('(cachorros OR perros) ("en venta" OR "se vende" OR "camada disponible" OR "cachorros disponibles") -veterinaria -peluche -croquetas',
+    terms = {"es": ('(cachorros OR perros) ("en venta" OR "se vende" OR "camada disponible" OR "cachorros disponibles") -peluche -croquetas',
                     '(perros OR cachorros) ("en adopción" OR "adopción responsable")'),
-             "en": ('(puppies OR dogs) ("for sale" OR "puppies available" OR "available puppies") -veterinarian -plush -kibble',
+             "en": ('(puppies OR dogs) ("for sale" OR "puppies available" OR "available puppies")n -plush -kibble',
                     '(dogs OR puppies) ("for adoption" OR "available for adoption")'),
-             "pt": ('(cães OR filhotes) ("à venda" OR "filhotes disponíveis" OR "venda") -veterinário -pelúcia',
+             "pt": ('(cães OR filhotes) ("à venda" OR "filhotes disponíveis" OR "venda") -pelúcia',
                     '(cães OR filhotes) ("adoção" OR "adotar")'),
-             "fr": ('(chiots OR chiens) ("à vendre" OR "chiots disponibles" OR "vente") -vétérinaire -peluche',
+             "fr": ('(chiots OR chiens) ("à vendre" OR "chiots disponibles" OR "vente") -peluche',
                     '(chiens OR chiots) ("à adopter" OR "adoption")'),
-             "de": ('(Welpen OR Hunde) ("zu verkaufen" OR "Welpen verfügbar" OR "Verkauf") -Tierarzt -Plüschtier',
+             "de": ('(Welpen OR Hunde) ("zu verkaufen" OR "Welpen verfügbar" OR "Verkauf") -Plüschtier',
                     '(Hunde OR Welpen) ("Vermittlung" OR "zur Adoption")')}
     phrase = terms[lang][0 if mode == "sale" else 1]
     # Breed terms and location are user/catalog text, not arbitrary search operators.
     clean_term = lambda x: re.sub(r'[^\w\s.,()\-]', " ", x).strip()
     region = ", ".join(clean_term(x) for x in (city,state) if x.strip()) or clean_term(place)
-    query = " ".join(x for x in ('"' + clean_term(breed) + '"', phrase, region, country_name) if x)
+    names = list(dict.fromkeys(clean_term(n) for n in (breed, *aliases) if clean_term(n)))
+    breed_query = "(" + " OR ".join('"' + n + '"' for n in names) + ")"
+    query = " ".join(x for x in (breed_query, phrase, region, country_name) if x)
     params = {"engine": "google", "device":"desktop", "q":query, "hl":lang, "api_key":key, "start":start}
     if country != "world":
         params["gl"] = country
