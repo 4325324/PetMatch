@@ -1,4 +1,4 @@
-import {MX_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=1";
+import {MX_STATES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=2";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -25,74 +25,75 @@ export function breedEvidence(breed,reported){
 }
 export function mountListings({getProfile,breedImage,breedDescription,getAliases,onClose}){
  const form=$("listingForm"),select=$("listingBreed"),country=$("listingCountry"),mode=$("listingMode"),state=$("listingState"),city=$("listingCity"),status=$("listingStatus"),results=$("listingResults"),next=$("listingNext"),submit=$("listingSearch");
- const panel=$("listingPanel"),summary=$("listingChosen"),uncertain=$("listingUncertain"),coexist=$("listingCoexist");
+ const panel=$("listingPanel"),summary=$("listingChosen"),coexist=$("listingCoexist");
  let rows=[],page=1,revision=0,controller=null,signature="",last=null,raw=[],hasMore=false,sourceTotal=null;
  const isMaps=()=>["breeders","shelters"].includes(mode.value);
  const selectedRow=()=>rows.find(r=>String(r.breed.id)===select.value);
  function renderSummary(){const r=selectedRow();if(!r){summary.replaceChildren();return;}const b=r.breed;summary.innerHTML='<div class="listing-breed-image">'+breedImage(b)+'</div><div><span class="eyebrow">TU RAZA ELEGIDA</span><h3>'+esc(b.name)+'</h3><b>'+esc(r.status)+(r.score===null?"":" · "+esc(r.score)+"% sobre criterios conocidos")+'</b><p class="muted">Cobertura del perfil: '+Math.round(r.coverage*100)+'%. La afinidad no garantiza el comportamiento individual.</p><p>'+esc(breedDescription(b))+'</p></div>';}
- function invalidate(){revision++;controller?.abort();controller=null;submit.disabled=false;next.hidden=true;results.replaceChildren();$("listingUncertainField").hidden=true;uncertain.checked=false;status.textContent="Elige el tipo de búsqueda y la zona donde quieres encontrar a tu compañero.";last=null;page=1;raw=[];hasMore=false;sourceTotal=null;}
+ function invalidate(){revision++;controller?.abort();controller=null;submit.disabled=false;next.hidden=true;results.replaceChildren();results.classList.remove("is-empty");$("listingNotice").hidden=true;status.textContent="";last=null;page=1;raw=[];hasMore=false;sourceTotal=null;}
  function options(ranked){
   rows=ranked;
   const current=select.value,html='<option value="">Selecciona una raza</option>'+ranked.map(r=>'<option value="'+esc(r.breed.id)+'">'+esc(r.breed.name)+'</option>').join("");
   if(html!==signature){signature=html;select.innerHTML=html;select.value=ranked.some(r=>String(r.breed.id)===current)?current:"";if(!select.value&&!panel.hidden){panel.hidden=true;invalidate();}}
   if(!panel.hidden)renderSummary();
  }
- let previousCountry=country.value;
+ let previousCountry=null;
  function updateFields(){
-  if(country.value!==previousCountry){state.value="";city.value="";previousCountry=country.value;}
-  $("listingStateField").hidden=country.value!=="mx";state.disabled=country.value!=="mx";
+  if(country.value!==previousCountry){state.innerHTML='<option value="">Todo el país</option>'+(country.value==="mx"?MX_STATES:country.value==="us"?US_STATES:[]).map(x=>'<option>'+esc(x)+'</option>').join("");state.value="";city.value="";previousCountry=country.value;}
+  $("listingStateField").hidden=!["mx","us"].includes(country.value);state.disabled=$("listingStateField").hidden;
   for(const option of mode.options)option.disabled=(["catalog","fcm"].includes(option.value)&&country.value!=="mx")||(["breeders","shelters"].includes(option.value)&&country.value==="world");
   if(mode.selectedOptions[0]?.disabled)mode.value="adoption";
-  $("listingCoexistField").hidden=mode.value!=="catalog";coexist.disabled=mode.value!=="catalog";
+  const p=getProfile();$("listingCoexistField").hidden=mode.value!=="catalog"||!p.kids&&!p.dogs;coexist.disabled=$("listingCoexistField").hidden;
   city.required=isMaps()&&!state.value;
-  $("listingModeHint").textContent=mode.value==="catalog"?"Fichas de perros individuales en adopción.":isMaps()?"Lugares de contacto: se comprueba la dirección publicada y la categoría, no su inventario.":mode.value==="fcm"?"Publicaciones del directorio mexicano de criadores.":"Publicaciones web: se filtran por raza, tipo y ubicación mencionados.";
+  $("listingDirectory").hidden=mode.value!=="fcm";submit.textContent=isMaps()?"Buscar lugares":mode.value==="sale"?"Buscar perros en venta":mode.value==="fcm"?"Buscar criadores":"Buscar adopciones";
  }
- state.innerHTML='<option value="">Todo el país / sin estado</option>'+MX_STATES.map(x=>'<option>'+esc(x)+'</option>').join("");
- function photo(src,label){const u=safe(src);return '<div class="listing-media"><span class="listing-no-photo">Foto no disponible en la fuente</span>'+(u?'<img loading="lazy" referrerpolicy="no-referrer" alt="'+esc(label)+'" src="'+esc(u)+'"><span class="listing-photo-label">'+esc(label)+'</span>':"")+'</div>';}
+
+ function photo(src,label){const u=safe(src);return u?'<div class="listing-media"><img loading="lazy" referrerpolicy="no-referrer" alt="'+esc(label)+'" src="'+esc(u)+'"><span class="listing-photo-label">'+esc(label)+'</span></div>':"";}
  function placeCard(d){
  const u=safe(d.url);if(!u||!d.address)return "";
  const phone=typeof d.phone==="string"?d.phone:"",tel=phone.replace(/[^+0-9]/g,"");
- const rating=typeof d.rating==="number"?d.rating.toFixed(1)+"/5"+(Number.isInteger(d.reviews)?" · "+d.reviews+" reseñas":""):"Sin valoración informada";
- return '<article class="listing-card listing-lead">'+photo(d.thumbnail,'Vista del lugar · Google Maps')+'<div class="listing-content"><span class="eyebrow">Lugar de contacto · Google Maps</span><h4>'+esc(d.title)+'</h4><p>'+esc(d.category||"Categoría no informada")+' · '+esc(rating)+'</p><p><b>Dirección:</b> '+esc(d.address)+'</p><p><b>Teléfono:</b> '+esc(phone||"No publicado")+'</p><p>'+esc(d.description)+'</p><b>Precio y disponibilidad: consultar</b><p class="muted">La raza buscada no implica que el lugar tenga ejemplares disponibles.</p><div class="listing-links">'+link(u,"Ver ubicación en mapa")+' '+link(d.website,"Sitio del lugar")+(tel.length>=7? ' <a href="tel:'+esc(tel)+'">Llamar</a>':"")+'</div></div></article>';
+ const rating=typeof d.rating==="number"?d.rating.toFixed(1)+"/5"+(Number.isInteger(d.reviews)?" · "+d.reviews+" reseñas":""):"";
+ return '<article class="listing-card">'+photo(d.thumbnail,"Foto del lugar · Google Maps")+'<div class="listing-content"><span class="listing-source">'+esc(d.category||"Google Maps")+'</span><h4>'+esc(d.title)+'</h4><p>'+esc(d.address)+'</p>'+(rating?'<p class="muted">'+esc(rating)+'</p>':"")+(phone?'<p>'+esc(phone)+'</p>':"")+'<div class="listing-links">'+link(u,"Ver en mapa")+' '+link(d.website,"Sitio web")+(tel.length>=7?' <a href="tel:'+esc(tel)+'">Llamar</a>':"")+'</div></div></article>';
  }
  function card(d,p,breed){
-  const u=safe(d.url);if(!u||d.especie!=="perro")return "";
-  const media=photo(d.foto_url,"Foto publicada · Lomitos"),loc=[d.refugio?.ciudad,d.refugio?.estado].filter(Boolean).join(", ");
-  const facts=[d.edad,d.sexo,d.tamano,d.energia?"Energía "+d.energia:null].filter(Boolean).join(" · ");
-  const notes=individualNotes(p,d);
-  return '<article class="listing-card">'+media+'<div class="listing-content"><span class="eyebrow">Adopción · Lomitos</span><h4>'+esc(d.nombre||"Perro en adopción")+'</h4><p>'+esc(breedEvidence(breed,d.raza))+'</p><p>'+esc(facts||"Características no informadas")+'</p><p>'+esc(loc||"Ubicación no informada")+' · '+esc(d.refugio?.nombre||"Refugio no informado")+'</p><b>Cuota: consultar con el refugio</b><p>'+esc((d.descripcion||"").slice(0,220))+'</p>'+notes.map(n=>'<p class="muted">'+esc(n.label)+': '+esc(n.status)+'</p>').join("")+'<div class="listing-links">'+link(u,"Ver ficha original")+' '+link(d.solicitud_url,"Solicitar adopción")+'</div></div></article>';
+ const u=safe(d.url);if(!u||d.especie!=="perro")return "";
+ const loc=[d.refugio?.ciudad,d.refugio?.estado].filter(Boolean).join(", "),facts=[d.raza,d.edad,d.sexo,d.tamano].filter(Boolean).join(" · ");
+ const notes=individualNotes(p,d).filter(n=>n.status!=="No informada"&&n.status!=="No informado");
+ return '<article class="listing-card">'+photo(d.foto_url,"Foto · Lomitos")+'<div class="listing-content"><span class="listing-source">Adopción · Lomitos</span><h4>'+esc(d.nombre||"Perro en adopción")+'</h4>'+(facts?'<p>'+esc(facts)+'</p>':"")+(loc?'<p>'+esc(loc)+'</p>':"")+(d.refugio?.nombre?'<p class="muted">'+esc(d.refugio.nombre)+'</p>':"")+'<b>Cuota: consultar</b>'+notes.map(n=>'<p class="muted">'+esc(n.label)+': '+esc(n.status)+'</p>').join("")+'<div class="listing-links">'+link(u,"Ver perro")+' '+link(d.solicitud_url,"Solicitar adopción")+'</div></div></article>';
  }
  function lead(d){
-  const u=safe(d.url);if(!u)return "";
-  const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").join(" · "):"";
-  return '<article class="listing-card listing-lead">'+photo(d.thumbnail,'Miniatura de la publicación · Google')+'<div class="listing-content"><span class="eyebrow">Resultado web · Sin verificar</span><h4>'+esc(d.title)+'</h4><p>'+esc(d.source)+(d.date?' · '+esc(d.date):'')+'</p><p>'+esc(d.snippet)+'</p><b>'+esc(prices?"Menciones de precio: "+prices:"Precio no publicado en el resultado")+'</b><p class="muted">Verifica que sea el precio del animal, moneda, ubicación, condiciones y disponibilidad.</p>'+link(u,"Abrir publicación original")+'</div></article>';
+ const u=safe(d.url);if(!u)return "";
+ const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").slice(0,3).join(" · "):"";
+ return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
  }
  function display(){
-  if(!last)return;
-  const local=last.mode==="catalog",places=["breeders","shelters"].includes(last.mode),known=[],maybe=[];
-  let omitted=0;
-  for(const d of raw){const assessment=local?adoptionAssessment(d,last):assessListing(d,last);
-   if(assessment.level==="exclude"){omitted++;continue;}
-   const body=local?card(d,last.profile,last.breed):places?placeCard(d):lead(d);
-   if(!body){omitted++;continue;}
-   if(assessment.level==="match")known.push(body);else maybe.push('<div class="listing-uncertain-card"><p class="listing-evidence">'+esc(assessment.reasons.join(" · "))+'</p>'+body+'</div>');
-  }
-  results.innerHTML=known.join("")+(uncertain.checked?maybe.join(""):"");
-  if(!results.innerHTML)results.innerHTML='<p class="muted">No encontramos coincidencias con evidencia suficiente para estos filtros. Amplía la zona o activa resultados por confirmar.</p>';
-  status.textContent=(local?"Lomitos":places?"Google Maps / SerpApi":"Google / SerpApi")+" · "+known.length+" coincidencias de búsqueda · "+maybe.length+" por confirmar · "+omitted+" descartadas."+(sourceTotal!==null?" Total declarado por Lomitos: "+sourceTotal+".":"")+" No confirma inventario ni precio.";
-  $("listingUncertainField").hidden=!maybe.length;
-  next.hidden=!hasMore;
+ if(!last)return;
+ const local=last.mode==="catalog",places=["breeders","shelters"].includes(last.mode),known=[];
+ for(const d of raw){const assessment=local?adoptionAssessment(d,last):assessListing(d,last);
+ if(assessment.level!=="match")continue;
+ const body=local?card(d,last.profile,last.breed):places?placeCard(d):lead(d);
+ if(body)known.push(body);
  }
+ const noun={sale:"publicaciones de venta",adoption:"publicaciones de adopción",catalog:"perros en adopción",breeders:"criaderos",shelters:"refugios",fcm:"criadores"}[last.mode]||"resultados";
+ const zone=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");
+ results.classList.toggle("is-empty",!known.length);
+ results.innerHTML=known.length?known.join(""):'<div class="listing-empty"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="20" r="12"/><path d="m29 29 10 10M16 20h8"/></svg><h3>No se encontraron '+esc(noun)+'</h3><p>'+esc(last.breed)+(zone?" · "+esc(zone):"")+'</p><p class="muted">'+(hasMore?"Puedes consultar más resultados o ampliar la zona.":"Prueba otra ciudad o amplía la zona de búsqueda.")+'</p></div>';
+ status.textContent=known.length?known.length+" "+noun+" · "+zone:"";
+ $("listingNotice").hidden=!known.length;
+ $("listingNotice").textContent=local?"Confirma las condiciones de adopción con el refugio.":places?"Consulta directamente si tienen la raza disponible.":"Confirma disponibilidad y precio en la publicación original.";
+ next.hidden=!hasMore;
+ }
+ results.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.closest(".listing-media")?.remove();},true);
  async function search(append=false){
   if(!append){invalidate();page=1;}
   if(append&&!last)return;
   const chosen=selectedRow();if(!chosen){status.textContent="Primero selecciona una raza de tus recomendaciones.";return;}
   const ticket=++revision,abort=new AbortController();controller=abort;submit.disabled=true;next.hidden=true;
   const p=getProfile(),breed=chosen.breed.name,aliases=getAliases(chosen.breed);
-  const input=append?{...last,page}:{breed,aliases,city:city.value.trim(),state:state.disabled?"":state.value.trim(),country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value==="catalog"&&coexist.checked,profile:p};
+  const input=append?{...last,page}:{breed,aliases,city:city.value.trim(),state:state.disabled?"":state.value.trim(),country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value==="catalog"&&!coexist.disabled&&coexist.checked,profile:p};
   const local=input.mode==="catalog",places=["breeders","shelters"].includes(input.mode);
   if(places&&!input.city&&!input.state){status.textContent="Indica una ciudad o estado para localizar lugares.";submit.disabled=false;controller=null;return;}
-  status.textContent=local?"Consultando adopciones…":places?"Localizando lugares en Google Maps (1 consulta de SerpApi)…":"Buscando publicaciones (1 consulta de SerpApi)…";
+  status.textContent="Buscando "+(local?"perros en adopción":places?"lugares":"publicaciones")+"…";
   const timeout=setTimeout(()=>abort.abort(),28000);
   try{
    let response,data,incoming;
@@ -115,9 +116,9 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  form.addEventListener("submit",e=>{e.preventDefault();search()});
  next.addEventListener("click",()=>{if(last){page++;search(true)}});
  form.addEventListener("input",()=>{updateFields();invalidate()});
- uncertain.addEventListener("change",display);
+
  function close(notify=true){panel.hidden=true;invalidate();if(notify)onClose?.();}
  $("listingClose").addEventListener("click",close);updateFields();
- return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);uncertain.checked=false;invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});$("listingMode").focus({preventScroll:true});}}};
+ return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});$("listingMode").focus({preventScroll:true});}}};
 
 }
