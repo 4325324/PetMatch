@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from update_prices import shopping
 from breed_sources import key_status, lookup_all
+from listing_sources import search_publications
 
 ROOT = Path(__file__).resolve().parent.parent
 KEY = os.environ.get("SERPAPI_KEY", "").strip()
@@ -64,6 +65,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         global last_request
         path = urlsplit(self.path).path
+        if path == "/api/listings":
+            return self.listings()
         if path == "/api/breed-sources":
             return self.breed_sources()
         if path != "/api/prices":
@@ -93,6 +96,40 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 return self.respond(502, {"error": "No se pudo consultar el proveedor; revisa conexión, clave y cuota."})
             return self.respond(200, {"offers": offers})
+        finally:
+            search_lock.release()
+
+    def listings(self):
+        global last_request
+        if self.headers.get("Origin") not in ORIGINS or self.headers.get("X-PetMatch") != "listings":
+            return self.respond(403, {"error": "Consulta local no autorizada"})
+        if not KEY:
+            return self.respond(503, {"error": "Configura SERPAPI_KEY para buscar publicaciones."})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 2048:
+                raise ValueError()
+            data = json.loads(self.rfile.read(size))
+            if not isinstance(data, dict):
+                raise ValueError()
+            breed, place, country, mode = [data.get(k) for k in ("breed", "place", "country", "mode")]
+            if not isinstance(breed, str) or not 0 <= len(breed.strip()) <= 100 or not isinstance(place, str) or len(place) > 100:
+                raise ValueError()
+            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption"):
+                raise ValueError()
+        except (ValueError, TypeError):
+            return self.respond(400, {"error": "Consulta inválida."})
+        if not search_lock.acquire(blocking=False):
+            return self.respond(429, {"error": "Ya hay una consulta de SerpApi en curso."})
+        try:
+            if time.monotonic() - last_request < 2:
+                return self.respond(429, {"error": "Espera unos segundos antes de buscar."})
+            last_request = time.monotonic()
+            try:
+                result = search_publications(breed.strip(), place.strip(), country, mode, KEY)
+            except Exception:
+                return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
+            return self.respond(200, result)
         finally:
             search_lock.release()
 
