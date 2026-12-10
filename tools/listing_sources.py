@@ -81,7 +81,7 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
         raise ValueError("Solo anuncios de venta o adopción")
     terms = {"es": ('(cachorros OR perros) ("en venta" OR "se vende" OR "camada disponible" OR "cachorros disponibles") -peluche -croquetas',
                     '(perros OR cachorros) ("en adopción" OR "adopción responsable")'),
-             "en": ('(puppies OR dogs) ("for sale" OR "puppies available" OR "available puppies")n -plush -kibble',
+             "en": ('(puppies OR dogs) ("for sale" OR "puppies available" OR "available puppies") -plush -kibble',
                     '(dogs OR puppies) ("for adoption" OR "available for adoption")'),
              "pt": ('(cães OR filhotes) ("à venda" OR "filhotes disponíveis" OR "venda") -pelúcia',
                     '(cães OR filhotes) ("adoção" OR "adotar")'),
