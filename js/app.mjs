@@ -1,4 +1,4 @@
-import {rangeLabel,exerciseLabel,ratingLabel,evidence,adjustment,breedRows,criterionValues} from "./presentation.mjs?v=1";
+import {rangeLabel,exerciseLabel,ratingLabel,evidence,adjustment,breedRows,criterionValues} from "./presentation.mjs?v=2";
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
 import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=7";
 import {originES,descriptionES} from "./es.mjs?v=6";
