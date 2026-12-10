@@ -47,7 +47,9 @@ def shopping(query, key, fresh=False):
             continue
         rows.append({"title": title, "store": store, "price": amount, "currency": "MXN", "kg": package_kg(title),
                      "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "SerpApi / Google Shopping México",
-                     "url": item.get("product_link") or item.get("link") or "", "thumbnail": item.get("thumbnail") or "", "query": query, "price_label": label})
+                     "url": item.get("product_link") or item.get("link") or "", "thumbnail": item.get("thumbnail") or "", "source_icon": item.get("source_icon") or "",
+                     "description": item.get("snippet") if isinstance(item.get("snippet"), str) else "",
+                     "query": query, "price_label": label})
     return rows
 
 def petfood(code):
