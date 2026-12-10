@@ -1,7 +1,7 @@
 """Public listing discovery. No invented availability, breed or price."""
 import json
 import re
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit, parse_qs
 from urllib.request import Request, urlopen
 from datetime import datetime, timezone
 
@@ -22,7 +22,7 @@ def price_mentions(text):
 
 def normalize_results(data):
     rows, seen = [], set()
-    for item in data.get("organic_results", [])[:30]:
+    for item in (data.get("organic_results") or [])[:30]:
         if not isinstance(item, dict):
             continue
         url = safe_url(item.get("link"))
@@ -34,10 +34,41 @@ def normalize_results(data):
         rows.append({"title": title, "url": url, "snippet": snippet,
                      "source": urlsplit(url).hostname,
                      "price_mentions": price_mentions(title + " " + snippet),
-                     "thumbnail": safe_url(item.get("thumbnail")), "date": clean(item.get("date"), 80)})
+                     "thumbnail": safe_url(item.get("thumbnail")) or safe_url(item.get("serpapi_thumbnail")), "date": clean(item.get("date"), 80)})
     return rows
 
-def search_publications(breed, place, country, mode, key, city="", state=""):
+def search_publications(breed, place, country, mode, key, city="", state="", start=0):
+    params = publication_params(breed, place, country, mode, key, city, state, start)
+    req = Request("https://serpapi.com/search.json?" + urlencode(params),
+                  headers={"User-Agent": "PetMatchExpert/1.0", "Accept": "application/json"})
+    with urlopen(req, timeout=20) as response:
+        raw = response.read(4000001)
+    if len(raw) > 4000000:
+        raise ValueError("Respuesta demasiado grande")
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("error"):
+        raise ValueError("Proveedor no disponible")
+    return {"results": normalize_results(data), "next_start": next_offset(data, start), "checked_at": datetime.now(timezone.utc).isoformat()}
+
+def next_offset(data, start):
+    # Parse only the offset, never follow a supplied URL or forward secrets.
+    for key in ("serpapi_pagination", "pagination"):
+        p = data.get(key)
+        if not isinstance(p, dict):
+            continue
+        for value in (p.get("next"), p.get("next_link")):
+            if not isinstance(value, str):
+                continue
+            try:
+                values = parse_qs(urlsplit(value).query).get("start", [])
+                n = int(values[0]) if len(values) == 1 else -1
+                if start < n <= 200:
+                    return n
+            except (ValueError, TypeError):
+                pass
+    return None
+
+def publication_params(breed, place, country, mode, key, city="", state="", start=0):
     countries = {"mx": ("es", "México"), "us": ("en", "United States"),
                  "ca": ("en", "Canada"), "es": ("es", "España"),
                  "ar": ("es", "Argentina"), "co": ("es", "Colombia"),
@@ -46,37 +77,29 @@ def search_publications(breed, place, country, mode, key, city="", state=""):
                  "br": ("pt", "Brasil"), "fr": ("fr", "France"),
                  "de": ("de", "Deutschland"), "world": ("en", "")}
     lang, country_name = countries[country]
-    terms = {"es": ("perro cachorro venta criadero precio", "perro adopción refugio"),
-             "en": ("dog puppy breeder sale price", "dog adoption rescue shelter"),
-             "pt": ("cachorro criador venda preço", "cão adoção abrigo"),
-             "fr": ("chien élevage vente prix", "chien adoption refuge"),
-             "de": ("Hund Züchter Verkauf Preis", "Hund Adoption Tierheim")}
-    phrase = terms[lang][0 if mode in ("sale", "breeders", "fcm") else 1]
-    if mode in ("breeders", "shelters"):
-        phrase = {"es": ("criadero de perros", "refugio adopción perros"), "en": ("dog breeder", "dog rescue shelter"), "pt": ("criador de cães", "abrigo de cães"), "fr": ("élevage canin", "refuge chiens"), "de": ("Hundezüchter", "Tierheim Hunde")}[lang][0 if mode == "breeders" else 1]
-    if mode == "fcm":
-        phrase = "criadero camada site:fcm.mx"
-    params = {"engine": "google", "q": " ".join(x for x in (breed, phrase, place, country_name) if x),
-              "hl": lang, "api_key": key}
+    if mode not in ("sale", "adoption"):
+        raise ValueError("Solo anuncios de venta o adopción")
+    terms = {"es": ('(cachorros OR perros) ("en venta" OR "se vende" OR "camada disponible" OR "cachorros disponibles") -veterinaria -peluche -croquetas',
+                    '(perros OR cachorros) ("en adopción" OR "adopción responsable")'),
+             "en": ('(puppies OR dogs) ("for sale" OR "puppies available" OR "available puppies") -veterinarian -plush -kibble',
+                    '(dogs OR puppies) ("for adoption" OR "available for adoption")'),
+             "pt": ('(cães OR filhotes) ("à venda" OR "filhotes disponíveis" OR "venda") -veterinário -pelúcia',
+                    '(cães OR filhotes) ("adoção" OR "adotar")'),
+             "fr": ('(chiots OR chiens) ("à vendre" OR "chiots disponibles" OR "vente") -vétérinaire -peluche',
+                    '(chiens OR chiots) ("à adopter" OR "adoption")'),
+             "de": ('(Welpen OR Hunde) ("zu verkaufen" OR "Welpen verfügbar" OR "Verkauf") -Tierarzt -Plüschtier',
+                    '(Hunde OR Welpen) ("Vermittlung" OR "zur Adoption")')}
+    phrase = terms[lang][0 if mode == "sale" else 1]
+    # Breed terms and location are user/catalog text, not arbitrary search operators.
+    clean_term = lambda x: re.sub(r'[^\w\s.,()\-]', " ", x).strip()
+    region = ", ".join(clean_term(x) for x in (city,state) if x.strip()) or clean_term(place)
+    query = " ".join(x for x in ('"' + clean_term(breed) + '"', phrase, region, country_name) if x)
+    params = {"engine": "google", "device":"desktop", "q":query, "hl":lang, "api_key":key, "start":start}
     if country != "world":
         params["gl"] = country
-    if mode in ("breeders", "shelters"):
-        params.update({"engine":"google_maps","type":"search"})
-        if place:
-            params.update({"location": ", ".join(x for x in (place, country_name) if x), "z": 12 if city else 7})
-    elif place and country != "world":
-        params["location"] = ", ".join(x for x in (place, country_name) if x)
-    req = Request("https://serpapi.com/search.json?" + urlencode(params),
-                  headers={"User-Agent": "PetMatchExpert/1.0", "Accept": "application/json"})
-    with urlopen(req, timeout=20) as response:
-        raw = response.read(2000001)
-    if len(raw) > 2000000:
-        raise ValueError("Respuesta demasiado grande")
-    data = json.loads(raw)
-    if not isinstance(data, dict) or data.get("error"):
-        raise ValueError("Proveedor no disponible")
-    results = normalize_places(data) if mode in ("breeders", "shelters") else normalize_results(data)
-    return {"results": results, "checked_at": datetime.now(timezone.utc).isoformat()}
+        if region:
+            params["location"] = ", ".join(x for x in (region, country_name) if x)
+    return params
 
 def normalize_places(data):
     """Map listings are contact leads, not confirmed inventory or breed matches."""
