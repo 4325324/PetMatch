@@ -3,19 +3,21 @@ import {rangeLabel,exerciseLabel,ratingLabel,evidence,adjustment,breedRows,crite
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
 import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=7";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=7";
-import {evaluate,rank,validateProfile,profileAdvice} from "./engine.mjs?v=10";
+import {evaluate,rank,validateProfile,profileAdvice} from "./engine.mjs?v=11";
 import {loadCatalog,readCache} from "./api.mjs?v=8";
 import {mountWorld} from "./world.mjs?v=4";
 import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
+import {mountClimate} from "./climate.mjs?v=1";
 import {mountListings} from "./listings.mjs?v=3";
+let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
 let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null,guide=null;
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=x=>{try{const u=new URL(x);return u.protocol==="https:"?u.href:null}catch{return null}};
 const plain=x=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const lookup=id=>breeds.find(b=>b.id===id);
-function profile(){const d=new FormData(form);return {home:d.get("home"),activity:Number(d.get("activity")),minutes:Number(d.get("minutes")),experience:d.get("experience"),kids:d.has("kids"),dogs:d.has("dogs"),size:d.get("size"),noise:d.get("noise"),grooming:d.get("grooming"),alone:d.get("alone"),companion:d.get("companion"),climate:d.get("climate"),training:d.get("training"),shedding:d.get("shedding"),drooling:d.get("drooling"),visitors:d.get("visitors")}}
+function profile(){const d=new FormData(form);return {home:d.get("home"),activity:Number(d.get("activity")),minutes:Number(d.get("minutes")),experience:d.get("experience"),kids:d.has("kids"),dogs:d.has("dogs"),size:d.get("size"),noise:d.get("noise"),grooming:d.get("grooming"),alone:d.get("alone"),companion:d.get("companion"),climate:d.get("climate"),training:d.get("training"),shedding:d.get("shedding"),drooling:d.get("drooling"),visitors:d.get("visitors"),...(climateContext?.flags()||{})}}
 function saveProfile(){try{localStorage.setItem("petmatch-profile",JSON.stringify(profile()))}catch{}}
 function restore(){try{const p=JSON.parse(localStorage.getItem("petmatch-profile"));if(p)for(const [k,v] of Object.entries(validateProfile(p))){const el=form.elements.namedItem(k);if(el){if(el.type==="checkbox")el.checked=!!v;else if(el.type==="range"&&Number.isFinite(v))el.value=v;else if([...el.options].some(o=>o.value===String(v)))el.value=v}}if(localStorage.getItem("petmatch-theme")==="dark")document.body.classList.add("dark")}catch{}}
 function toast(msg){$("toast").textContent=msg;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").textContent="",2800)}
@@ -179,6 +181,7 @@ function simulate(){
 }
 $("simMinutes").oninput=simulate;$("resetSim").onclick=()=>{$("simMinutes").value=profile().minutes;simulate()};
 
+climateContext=mountClimate({onChange:()=>{if(active!=="perfil")render();}});
 const listings=mountListings({getProfile:profile,breedImage:image,breedDescription:breedBrief,getAliases:aliasesFor,onClose:()=>{matchStage.scrollIntoView({block:"center",behavior:"instant"});scheduleCarousel();}});
 restore();$("heroGuide").innerHTML=mascotSVG();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview"),simPreview:$("simWorld")});$("minutesOut").textContent=profile().minutes+" min";const cache=readCache();if(cache)applyCatalog(cache,false);connect();
 
