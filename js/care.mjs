@@ -11,19 +11,27 @@ export function breedNeeds(b,stage){
  grooming:valid(t.grooming)?t.grooming:null,energy:valid(t.energy)?t.energy:null};
 }
 export function classifyOffer(o,b,stage){
- const needs=breedNeeds(b,stage),title=clean(o?.title);
+ const needs=breedNeeds(b,stage),title=clean(o?.title),description=clean(o?.description);
  const dog=/\b(perr[oa]s?|canin[oa]s?|dogs?|pupp(?:y|ies))\b/.test(title);
  const food=/\b(croquetas?|alimentos?|comida|pienso|kibble|food)\b/.test(title);
  if(!dog||!food||/\b(gat[oa]s?|cats?|felinos?|premios?|snacks?|treats?|suplementos?|vitaminas?)\b/.test(title))return {status:"other",reason:"No se identifica como alimento canino de mantenimiento por su título."};
- const allStages=/\b(todas las etapas|all life stages)\b/.test(title);
- const listedStages=[[/\b(cachorr[oa]s?|pupp(?:y|ies)|junior)\b/,"puppy"],[/\b(adult[oa]s?|adult)\b/,"adult"],[/\b(senior|madur[oa]s?)\b/,"senior"]].filter(([re])=>re.test(title)).map(([,v])=>v);
- const allSizes=/\b(todos los tamanos|todas las razas|all breeds|all sizes)\b/.test(title);
- const listedSizes=[[/\b(?:razas?|tamanos?|breed|size)\s+(?:pequenas?|pequenos?|mini|small|toy)\b|\b(?:small|mini|toy)\s+breed\b/,"small"],[/\b(?:razas?|tamanos?|breed|size)\s+(?:medianas?|medianos?|medium)\b|\bmedium\s+breed\b/,"medium"],[/\b(?:razas?|tamanos?|breed|size)\s+(?:grandes?|large|giant|gigantes?)\b|\b(?:large|giant)\s+breed\b/,"large"]].filter(([re])=>re.test(title)).map(([,v])=>v);
+ const attributes=value=>{
+ const allStages=/\b(todas las etapas|all life stages)\b/.test(value);
+ const listedStages=[[/\b(cachorr[oa]s?|pupp(?:y|ies)|junior)\b/,"puppy"],[/\b(adult[oa]s?|adult)\b/,"adult"],[/\b(senior|madur[oa]s?)\b/,"senior"]].filter(([re])=>re.test(value)).map(([,v])=>v);
+ const allSizes=/\b(todos los tamanos|todas las razas|all breeds|all sizes)\b/.test(value);
+ const listedSizes=[[/\b(?:razas?|tamanos?|breed|size)\s+(?:pequenas?|pequenos?|mini|small|toy)\b|\b(?:small|mini|toy)\s+breed\b/,"small"],[/\b(?:razas?|tamanos?|breed|size)\s+(?:medianas?|medianos?|medium)\b|\bmedium\s+breed\b/,"medium"],[/\b(?:razas?|tamanos?|breed|size)\s+(?:grandes?|large|giant|gigantes?)\b|\b(?:large|giant)\s+breed\b/,"large"]].filter(([re])=>re.test(value)).map(([,v])=>v);
+ return {allStages,listedStages,allSizes,listedSizes};
+ };
+ const t=attributes(title),d=attributes(description);
+ const stageData=t.allStages||t.listedStages.length?t:d, sizeData=t.allSizes||t.listedSizes.length?t:d;
+ const {allStages,listedStages}=stageData,{allSizes,listedSizes}=sizeData;
+ const ambiguous=(t.listedStages.length>0&&d.listedStages.length>0&&!t.allStages&&!d.allStages&&!t.listedStages.some(x=>d.listedStages.includes(x)))||(t.listedSizes.length>0&&d.listedSizes.length>0&&!t.allSizes&&!d.allSizes&&!t.listedSizes.some(x=>d.listedSizes.includes(x)));
  if(needs.stage&&!allStages&&listedStages.length&&!listedStages.includes(needs.stage))return {status:"excluded",reason:"La etapa de vida anunciada no coincide."};
  if(needs.size&&!allSizes&&listedSizes.length&&!listedSizes.includes(needs.size))return {status:"excluded",reason:"El tamaño anunciado no coincide."};
- if(/\b(veterinary|veterinari[oa]|renal|urinary|urinari[oa]|prescription|terapeutic[oa])\b/.test(title))return {status:"unknown",reason:"Dieta especial: requiere confirmar indicación profesional."};
- if(needs.stage&&needs.size&&(allStages||listedStages.includes(needs.stage))&&(allSizes||listedSizes.includes(needs.size)))return {status:"candidate",reason:"El título anuncia tamaño y etapa coincidentes. Verifica etiqueta, peso real y ración."};
- return {status:"unknown",reason:"El título no confirma tamaño, etapa o datos de la raza. Verifica la etiqueta."};
+ if(/\b(veterinary|veterinari[oa]|renal|urinary|urinari[oa]|prescription|terapeutic[oa])\b/.test(title+" "+description))return {status:"unknown",reason:"Dieta especial: requiere confirmar indicación profesional."};
+ if(ambiguous)return {status:"unknown",reason:"El título y la descripción no concuerdan; confirma la etiqueta."};
+ if(needs.stage&&needs.size&&(allStages||listedStages.includes(needs.stage))&&(allSizes||listedSizes.includes(needs.size)))return {status:"candidate",reason:"El título o descripción anuncia tamaño y etapa coincidentes. Confirma la etiqueta, peso real y ración."};
+ return {status:"unknown",reason:"El anuncio no confirma tamaño, etapa o datos de la raza. Verifica la etiqueta."};
 }
 export function careNotes(b,stage){
  const n=breedNeeds(b,stage),out=[];
