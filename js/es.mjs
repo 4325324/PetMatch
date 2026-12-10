@@ -36,3 +36,22 @@ export function descriptionES(b){
  for(const [k,labels,prefix] of scales){const n=t[k];if(Number.isInteger(n)&&n>=1&&n<=5)parts.push(prefix+labels[n-1]+" ("+n+"/5).")}
  return {text:parts.length?parts.join(" "):"No hay suficientes características registradas para elaborar un resumen en español.",kind:parts.length?"summary":"unavailable",original};
 }
+
+/* Resumen breve en español, construido exclusivamente con atributos del registro. */
+const briefTemperament=new Map(Object.entries({
+ affectionate:"cariñoso",loving:"cariñoso",friendly:"amistoso",gentle:"gentil",calm:"tranquilo",quiet:"tranquilo",playful:"juguetón",lively:"vivaz",spirited:"animado",intelligent:"inteligente",smart:"inteligente",loyal:"leal",devoted:"devoto",independent:"independiente",sociable:"sociable",outgoing:"extrovertido",alert:"alerta",active:"activo",energetic:"enérgico",confident:"seguro",curious:"curioso",patient:"paciente",adaptable:"adaptable",easygoing:"relajado","easy-going":"relajado","laid-back":"relajado",relaxed:"relajado",docile:"dócil",obedient:"obediente",sensitive:"sensible",reserved:"reservado",protective:"protector",brave:"valiente",courageous:"valiente",watchful:"vigilante","fun-loving":"juguetón",placid:"apacible",mellow:"apacible","self-reliant":"independiente"
+}));
+const joinES=items=>items.length<2?items.join(""):items.slice(0,-1).join(", ")+" y "+items.at(-1);
+export function breedBrief(b){
+ const t=b?.traits||{},sentences=[];
+ const size=({small:"pequeño",medium:"mediano",large:"grande"})[b?.size];
+ const energy=Number.isInteger(t.energy)&&t.energy>=1&&t.energy<=5?["muy baja","baja","moderada","alta","muy alta"][t.energy-1]:null;
+ if(size||energy)sentences.push("Perro "+[size?"de tamaño "+size:null,energy?"de energía "+energy:null].filter(Boolean).join(" y ")+".");
+ const tags=Array.isArray(t.temperament)?[...new Set(t.temperament.filter(x=>typeof x==="string").map(x=>briefTemperament.get(x.trim().toLowerCase())).filter(Boolean))].slice(0,3):[];
+ if(tags.length)sentences.push("Su temperamento registrado es "+joinES(tags)+".");
+ const exercise=Number.isFinite(t.exercise_minutes)&&t.exercise_minutes>0?t.exercise_minutes:null;
+ const grooming=Number.isInteger(t.grooming)&&t.grooming>=1&&t.grooming<=5?["muy bajas","bajas","moderadas","altas","muy altas"][t.grooming-1]:null;
+ if(exercise!==null)sentences.push("El catálogo indica "+exercise+" min de ejercicio al día"+(grooming?" y necesidades de aseo "+grooming:"")+".");
+ else if(grooming)sentences.push("Sus necesidades de aseo son "+grooming+".");
+ return sentences.join(" ")||"Consulta la ficha original de esta raza: no hay suficientes rasgos registrados para resumirla.";
+}
