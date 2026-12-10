@@ -1,4 +1,4 @@
-import {evaluate,normalize,rank} from "../js/engine.mjs";
+import {evaluate,normalize,rank,validateProfile,profileAdvice} from "../js/engine.mjs";
 import assert from "node:assert/strict";
 const p={"minutes":60,"activity":3,"home":"apartment","experience":"beginner","kids":true,"dogs":true,"size":"small","noise":"low","grooming":"low"};
 const b={"id":"fixture","name":"Prueba sintética","size":"small","traits":{"exercise_minutes":30,"energy":3,"apartment_friendly":5,"trainability":5,"good_with_children":5,"good_with_dogs":5,"barking":1,"grooming":1}};
@@ -43,5 +43,25 @@ tests.push(
 ["tiempo adicional no reduce afinidad",()=>{let prev=-1;for(let i=0;i<=180;i+=5){let v=evaluate({...p,minutes:i},b).score;if(v<prev)return false;prev=v}return true}],
 ["resultados acotados para combinaciones",()=>{for(let a=1;a<=5;a++)for(let m=0;m<=180;m+=15){let r=evaluate({...p,activity:a,minutes:m},b);if(r.score<0||r.score>100||r.coverage<0||r.coverage>1)return false}return true}]
 );
+
+tests.push(
+ ["perfil anterior sigue funcionando",()=>evaluate(p,b).score===100],
+ ["temperamento explícito coincide",()=>evaluate({...p,companion:"calm"},change({temperament:["Gentle","loyal"]})).facts.find(f=>f.id==="R13").status==="match"],
+ ["temperamento ausente no se inventa",()=>evaluate({...p,companion:"calm"},b).facts.find(f=>f.id==="R13").value===null],
+ ["rasgo no mencionado no equivale a ausencia",()=>evaluate({...p,companion:"independent"},change({temperament:["playful"]})).facts.find(f=>f.id==="R13").status==="unknown"],
+ ["preferencia de temperamento mejora cobertura y orden",()=>rank({...p,companion:"playful"},[{...b,id:"a",name:"A"}, {...change({temperament:["playful"]}),id:"b",name:"B"}])[0].breed.id==="b"],
+ ["sin preferencia no añade criterio",()=>!evaluate({...p,companion:"any"},b).facts.some(f=>f.id==="R13")],
+ ["soledad genera recomendación",()=>profileAdvice({...p,alone:"over8"}).some(x=>x.id==="R14")],
+ ["soledad breve no genera alerta por duración",()=>!profileAdvice({...p,alone:"under2"}).some(x=>x.id==="R14")],
+ ["calor genera orientación",()=>profileAdvice({...p,climate:"hot"}).some(x=>x.id==="R15")],
+ ["frío genera orientación",()=>profileAdvice({...p,climate:"cold"}).some(x=>x.id==="R15")],
+ ["clima y soledad no inventan afinidad",()=>evaluate({...p,climate:"hot",alone:"over8"},b).score===evaluate(p,b).score],
+ ["poco entrenamiento exige facilidad también con experiencia",()=>evaluate({...p,experience:"experienced",training:"little"},change({trainability:1})).status==="Requiere ajustes"],
+ ["entrenamiento limitado genera consejo",()=>profileAdvice({...p,training:"little"}).some(x=>x.id==="R16")],
+ ["reglas nuevas trazables con fuente",()=>evaluate({...p,climate:"hot"},b).rules.some(x=>x.id==="R15"&&x.source.startsWith("https://"))],
+ ["rechazar respuestas inválidas",()=>{try{validateProfile({...p,companion:"invalid"});return false}catch{return true}}],
+ ["conclusión permanece al final",()=>evaluate({...p,climate:"hot",training:"little"},b).rules.at(-1).id==="R12"]
+);
+
 for(const [name,fn] of tests){assert.ok(fn(),name);console.log("OK",name)}
 console.log(tests.length+" pruebas superadas; fixtures sintéticos, no validación veterinaria.");
