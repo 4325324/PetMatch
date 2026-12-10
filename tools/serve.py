@@ -116,7 +116,7 @@ class Handler(SimpleHTTPRequestHandler):
             breed, place, country, mode = [data.get(k) for k in ("breed", "place", "country", "mode")]
             if not isinstance(breed, str) or not 2 <= len(breed.strip()) <= 100 or not isinstance(place, str) or len(place) > 100:
                 raise ValueError()
-            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption"):
+            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption","both"):
                 raise ValueError()
             city, state = data.get("city", ""), data.get("state", "")
             if any(not isinstance(x, str) or len(x)>100 for x in (city,state)):
@@ -129,6 +129,9 @@ class Handler(SimpleHTTPRequestHandler):
             start = data.get("start", 0)
             if type(start) is not int or not 0 <= start <= 200:
                 raise ValueError()
+            offsets = data.get("offsets", {"sale":0,"adoption":0}) if mode == "both" else {mode:start}
+            if not isinstance(offsets,dict) or not offsets or any(k not in ("sale","adoption") or type(v) is not int or not 0<=v<=200 for k,v in offsets.items()):
+                raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {"error": "Consulta inválida. Revisa la raza, ubicación y tipo de anuncio."})
         if not search_lock.acquire(blocking=False):
@@ -137,11 +140,28 @@ class Handler(SimpleHTTPRequestHandler):
             if time.monotonic() - last_request < 2:
                 return self.respond(429, {"error": "Espera unos segundos antes de buscar."})
             last_request = time.monotonic()
-            try:
-                result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip(), start, [a.strip() for a in aliases])
-            except Exception:
-                return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
-            return self.respond(200, result)
+            if mode != "both":
+                try:
+                    result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip(), start, [a.strip() for a in aliases])
+                except Exception:
+                    return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
+                return self.respond(200, result)
+            results, next_offsets, errors = [], {}, []
+            for kind in ("sale","adoption"):
+                if kind not in offsets:
+                    continue
+                try:
+                    data = search_publications(breed.strip(), place.strip(), country, kind, KEY, city.strip(), state.strip(), offsets[kind], [a.strip() for a in aliases])
+                    results.extend({**row, "_mode":kind} for row in data["results"])
+                    nxt = data.get("next_start")
+                    if type(nxt) is int and offsets[kind] < nxt <= 200:
+                        next_offsets[kind] = nxt
+                except Exception:
+                    errors.append(kind)
+            last_request = time.monotonic()
+            if len(errors) == len(offsets):
+                return self.respond(502, {"error": "No se pudieron consultar las publicaciones; revisa conexión, clave y cuota."})
+            return self.respond(200, {"results":results,"next_offsets":next_offsets,"errors":errors})
         finally:
             search_lock.release()
 
