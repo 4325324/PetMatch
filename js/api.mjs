@@ -1,4 +1,4 @@
-import {normalize} from "./engine.mjs?v=9";
+import {normalize} from "./engine.mjs?v=10";
 const BASE="https://dogapi.dog/api/v2/breeds";
 const CACHE="petmatch-catalog-v1", PAGE_SIZE=100;
 const pageUrl=n=>BASE+"?page%5Bsize%5D="+PAGE_SIZE+"&page%5Bnumber%5D="+n;
