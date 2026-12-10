@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import {normalize,rank} from "../js/engine.mjs";
+import {buildFoodQuery,matchingOffers,budget,chainMatch} from "../js/budget.mjs";
+import {careNotes} from "../js/care.mjs";
+import {mapsSearch} from "../js/stores.mjs";
+const record=(id,kg)=>({id,attributes:{name:"Raza simulada "+id,male_weight:kg?{min:kg-1,max:kg}:null,traits:{exercise_minutes:30,energy:2,grooming:2,apartment_friendly:5,trainability:5}}});
+const breeds=Array.from({length:283},(_,i)=>normalize(record("b"+i,[5,18,35,null][i%4])));
+const profile={home:"apartment",activity:2,minutes:30,experience:"beginner",kids:false,dogs:false,size:"any",noise:"any",grooming:"any"};
+const ranked=rank(profile,breeds);
+assert.equal(ranked.length,283);
+const offer=(title,store="Walmart México",price=500)=>({title,store,price,kg:10,currency:"MXN",source:"Simulación",checked_at:"2026-12-09"});
+const rows={offers:[offer("Croquetas para perros adultos razas pequeñas"),offer("Croquetas para perros adultos razas medianas"),offer("Croquetas para perros adultos razas grandes"),offer("Croquetas para perros cachorros todas las razas"),offer("Croquetas para perros senior todas las razas"),offer("Alimento para gatos"),offer("Croquetas para perros adultos todas las razas","Soriana"),offer("Croquetas para perros adultos todas las razas","Walmart USA")]};
+let combinations=0;
+for(const b of breeds)for(const stage of ["puppy","adult","senior"]){
+ assert.ok(buildFoodQuery(b,stage).includes("perros"));
+ assert.ok(careNotes(b,stage).length>=2);
+ const found=matchingOffers(rows,b,stage,"Walmart");
+ assert.ok(found.length>0);
+ assert.ok(found.every(o=>chainMatch(o,"Walmart")));
+ assert.ok(found.every(o=>!o.title.includes("gatos")));
+ assert.ok(found.every(o=>!o.store.includes("USA")));
+ if(stage==="puppy")assert.ok(found.every(o=>o.title.includes("cachorros")));
+ if(stage==="senior")assert.ok(found.every(o=>o.title.includes("senior")));
+ if(stage==="adult")assert.ok(found.every(o=>o.title.includes("adultos")));
+ combinations++;
+}
+assert.throws(()=>buildFoodQuery(breeds[0],""));
+assert.equal(matchingOffers({offers:[]},breeds[0],"adult").length,0);
+assert.equal(matchingOffers(rows,breeds[0],"adult","Petco").length,0);
+assert.equal(budget({limit:1500,grams:300,kg:10,price:500,vet:300,groom:150,other:100}).balance,500);
+assert.ok(decodeURIComponent(mapsSearch({city:"Mexicali",state:"Baja California",store:"Walmart"})).includes("México"));
+console.log(combinations+" combinaciones de raza y etapa; datos de prueba, sin API.");
