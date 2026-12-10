@@ -65,15 +65,17 @@ function evaluate(profile, breed) {
   const critical=facts.filter(f=>f.critical&&f.value!==null&&f.value<(f.id==="R01"?1:0.75));
   const missingCritical=facts.filter(f=>f.critical&&f.value===null);
   if(critical.length){warnings.push("Hay necesidades importantes sin cubrir: "+critical.map(f=>f.label).join(", ")+".");rules.push({id:"R10",label:"Necesidades importantes",conclusion:warnings.at(-1),status:"mismatch"});}
-  if(coverage<0.8||missingCritical.length){warnings.push("Información insuficiente para una recomendación firme.");rules.push({id:"R11",label:"Suficiencia de datos",conclusion:warnings.at(-1),status:"unknown"});}
+  if(facts.some(f=>f.value===null)){warnings.push("Información insuficiente para una recomendación firme.");rules.push({id:"R11",label:"Suficiencia de datos",conclusion:warnings.at(-1),status:"unknown"});}
   let status;
   if(critical.length)status="Requiere ajustes";
   else if(coverage<0.8||missingCritical.length||score===null)status="Datos insuficientes";
-  else if(score>=80&&facts.every(f=>f.status!=="mismatch"))status="Compatible";
+  else if(score>=80&&facts.every(f=>f.status!=="mismatch"&&f.status!=="unknown"))status="Compatible";
   else if(score>=55)status="Compatibilidad moderada";
   else status="Baja compatibilidad";
   rules.push({id:"R12",label:"Conclusión inferida",conclusion:status,status:status==="Compatible"?"match":status==="Datos insuficientes"?"unknown":status==="Requiere ajustes"||status==="Baja compatibilidad"?"mismatch":"partial"});
-  return {breed,score,coverage,status,facts,rules,warnings,advice};
+  const scoreMin=Math.round(100*known.reduce((s,f)=>s+f.weight*f.value,0)/total);
+  const scoreMax=Math.round(100*(known.reduce((s,f)=>s+f.weight*f.value,0)+total-kw)/total);
+  return {breed,score,scoreMin,scoreMax,coverage,status,facts,rules,warnings,advice};
 }
 
 function normalize(record){
@@ -86,7 +88,7 @@ function normalize(record){
 
 function rank(profile,breeds){
   const order={"Compatible":0,"Compatibilidad moderada":1,"Baja compatibilidad":2,"Requiere ajustes":3,"Datos insuficientes":4};
-  return breeds.map(b=>evaluate(profile,b)).sort((a,b)=>order[a.status]-order[b.status]||(b.score??-1)-(a.score??-1)||b.coverage-a.coverage||a.breed.name.localeCompare(b.breed.name));
+  return breeds.map(b=>evaluate(profile,b)).sort((a,b)=>order[a.status]-order[b.status]||b.scoreMin-a.scoreMin||b.coverage-a.coverage||(b.score??-1)-(a.score??-1)||a.breed.name.localeCompare(b.breed.name));
 }
 
 export {evaluate,normalize,rank,validateProfile,profileAdvice};
