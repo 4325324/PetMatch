@@ -52,7 +52,9 @@ export function assessListing(d,filters){
  const {mode,breed="",aliases=[],city="",state="",country="mx"}=filters;
  const maps=["breeders","shelters"].includes(mode);
  const text=maps?[d.title,d.category,...(Array.isArray(d.categories)?d.categories:[]),d.description].join(" "):[d.title,d.snippet].join(" ");
- const location=locationEvidence(maps?[d.address,d.country].join(" "):text,{city,state,country});
+ const shipping=/\b(?:env[ií]os? a|shipping to|delivery to|enviamos a|entrega en)\b/i;
+ const locationText=maps?[d.address,d.country].join(" "):[d.title,String(d.snippet??"").split(shipping)[0]].join(" ");
+ const location=locationEvidence(locationText,{city,state,country});
  const breedMatch=!breed||any(text,[breed,...aliases]);
  const sale=any(text,["en venta","a la venta","se vende","se venden","venta de","for sale","puppies available","available puppies","camada disponible","cachorros disponibles","vendo","venta","venda","filhotes disponíveis","à vendre","chiots disponibles","zu verkaufen","Welpen verfügbar","verkauf","vendo","vendemos","venta","comprar","disponibles","disponible","listos para entrega","available","kaufen"]);
  const adoption=any(text,["en adopción","adopción","adoptar","adopta","adoption","adopt","adoção","vermittlung","tierheim"]);
@@ -67,10 +69,11 @@ export function assessListing(d,filters){
  const opposite=mode==="sale"&&(adoption&&!sale||titleAdoption&&!titleSale)||mode==="adoption"&&(sale&&!adoption||titleSale&&!titleAdoption)||mode==="breeders"&&shelters&&!breeders||mode==="shelters"&&breeders&&!shelters;
  const homePage=/^https?:\/\/[^/?#]+\/?(?:#.*)?$/i.test(String(d.url??""))&&!sale&&!breederOffer;
  const notSale=mode==="sale"&&any(text,["no está en venta","no están en venta","no se vende","no se venden","not for sale","no puppies available","sin cachorros disponibles","sold out","agotado","todos vendidos"]);
- const shippingOnly=mode==="sale"&&any(text,["envíos a","envío a","shipping to","delivery to","enviamos a","entrega en"])&&!!city&&!hasTerm(d.title,city);
+ const shippingOnly=mode==="sale"&&!!city&&shipping.test(text)&&!location.cityOk;
  const serviceOnly=any(d.title,["veterinaria","veterinario","veterinary clinic","animal hospital","veterinarian","pet grooming","estética canina","clínica veterinaria","hotel canino","dog boarding"])&&!breederOffer&&!any(text,["cachorros en venta","perros en venta","puppies for sale","camada disponible"]);
  if(opposite||location.conflict||educational||accessories||homePage||notSale||shippingOnly||serviceOnly||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
  const reasons=[];
+ if(mode==="sale"&&!sale)reasons.push("Consultar disponibilidad");
  if(!location.match)reasons.push("Ubicación exacta no comprobada");
  if(!breedMatch&&!maps)reasons.push("Raza no identificada en la publicación");
  return {level:reasons.length?"uncertain":"match",reasons,breedMatch,location};
