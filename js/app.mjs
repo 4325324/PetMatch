@@ -28,7 +28,7 @@ function scheduleCarousel(){
  clearTimeout(carouselTimer);
  const stage=$("matchStage");
  const focused=document.activeElement;
- const interacting=stage.contains(focused)&&focused.matches(":focus-visible")&&!focused.matches("[data-play]");
+ const interacting=stage.contains(focused)&&focused.matches(":focus-visible")&&!focused.matches("[data-play],[data-motion]");
  if(active!=="afinidad"||carouselPaused||!carouselVisible||document.hidden||stage.hidden||interacting||!$("budgetPanel").hidden||$("detail").open||featuredRows().length<2)return;
  carouselTimer=setTimeout(()=>{
   const keepPlayFocus=stage.contains(document.activeElement)&&document.activeElement.matches("[data-play]");
@@ -37,23 +37,50 @@ function scheduleCarousel(){
   scheduleCarousel();
  },3000);
 }
+// Las tarjetas mantienen su identidad en el DOM; sólo cambia su posición.
+let carouselSignature="",force3D=false;
+try{force3D=localStorage.getItem("petmatch-cover-motion")==="on"}catch{}
+function coverSlot(index,center,count){
+ const delta=(index-center+count)%count;
+ if(delta===0)return "center";
+ if(delta===1)return "next";
+ if(delta===count-1)return "previous";
+ return delta<=count/2?"far-next":"far-previous";
+}
 function featured(direction=""){
- const stage=$("matchStage"),top=featuredRows();stage.hidden=!top.length;
- if(!top.length){stage.innerHTML="";return}
- featuredIndex=((featuredIndex%top.length)+top.length)%top.length;
- const r=top[featuredIndex],b=r.breed;
- const side=(offset)=>{if(top.length<2)return "";const i=(featuredIndex+offset+top.length)%top.length,v=top[i],dog=v.breed;
- const photo=dog.images.find(x=>safeUrl(x?.medium||x?.url||x?.thumb)),url=safeUrl(photo?.medium||photo?.url||photo?.thumb),a=photo?.attribution,link=safeUrl(a?.source_url),lic=safeUrl(a?.license_url);
- const credit=esc(a?.author||"Autor no indicado")+" · "+esc(a?.license||"Licencia no indicada");
- return '<div class="stage-side '+(offset<0?"previous":"next")+'"><button type="button" class="stage-side-select" data-feature="'+i+'" aria-label="Ver '+esc(dog.name)+'"><span class="stage-side-photo"><span aria-hidden="true">🐾</span>'+(url?'<img alt="" src="'+esc(url)+'">':"")+'</span><strong>'+esc(dog.name)+'</strong></button>'+(url?'<small class="stage-side-credit">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+credit+'</a>':credit)+(lic?' · <a href="'+esc(lic)+'" target="_blank" rel="noopener">Licencia</a>':'')+'</small>':'')+'</div>'};
- const count=top.length;
- stage.innerHTML='<div class="stage-title"><span class="eyebrow">DESCUBRE TUS AFINIDADES</span><span class="stage-position">'+(featuredIndex+1)+' / '+count+'</span></div><div class="stage-deck" data-direction="'+esc(direction)+'">'+side(-1)+'<article class="stage-center"><div class="stage-photo">'+image(b)+'</div><div class="stage-content"><span class="eyebrow">'+(r.status==="Compatible"?"UNA RAZA QUE PODRÍA ENCAJAR CONTIGO":"CONOCE ESTA POSIBILIDAD")+'</span><h3>'+esc(b.name)+'</h3><div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(r.coverage<1?"Información parcial":"Según tus preferencias")+'</div></div></div>'+(r.warnings.length?'<p class="warning">'+esc(r.warnings[0])+'</p>':'')+'<div class="stage-actions"><button class="primary" data-reason="'+esc(b.id)+'">Descubrir nuestra afinidad →</button><button class="primary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button></div></div></article>'+side(1)+'</div><div class="stage-controls"><button class="secondary stage-arrow" data-step="-1" aria-label="Raza anterior" '+(count<2?"disabled":"")+'>←</button><div class="stage-dots">'+top.map((v,i)=>'<button type="button" data-feature="'+i+'" aria-label="Ver '+esc(v.breed.name)+'" aria-pressed="'+(i===featuredIndex)+'"></button>').join("")+'</div><button class="secondary stage-arrow" data-step="1" aria-label="Raza siguiente" '+(count<2?"disabled":"")+'>→</button><button class="secondary stage-play" data-play="true" '+(count<2?"disabled":"")+' aria-pressed="'+carouselPaused+'">'+(carouselPaused?"▶ Reproducir":"Ⅱ Pausar")+'</button></div>';
+ const stage=$("matchStage"),top=featuredRows(),count=top.length;stage.hidden=!count;
+ if(!count){stage.replaceChildren();carouselSignature="";return}
+ featuredIndex=((featuredIndex%count)+count)%count;
+ const signature=JSON.stringify(top.map(v=>[v.breed.id,v.breed.name,v.score,v.status,v.coverage,v.warnings,v.breed.images]));
+ if(signature!==carouselSignature||!stage.querySelector(".cover-deck")){
+  carouselSignature=signature;
+  stage.innerHTML='<div class="stage-title"><span class="eyebrow">DESCUBRE TUS AFINIDADES</span><span class="stage-position"></span></div><div class="cover-deck" aria-label="Razas destacadas">'+top.map((r,i)=>{
+   const b=r.breed;
+   return '<article class="cover-card" data-cover="'+i+'" data-slot="'+coverSlot(i,featuredIndex,count)+'"><div class="cover-photo">'+image(b)+'</div><div class="cover-copy"><span class="eyebrow">'+(r.status==="Compatible"?"UNA RAZA QUE PODRÍA ENCAJAR CONTIGO":"CONOCE ESTA POSIBILIDAD")+'</span><h3>'+esc(b.name)+'</h3><div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(r.coverage<1?"Información parcial":"Según tus preferencias")+'</div></div></div>'+(r.warnings.length?'<p class="warning">'+esc(r.warnings[0])+'</p>':'')+'<div class="stage-actions"><button class="primary" data-reason="'+esc(b.id)+'">Descubrir nuestra afinidad →</button><button class="primary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button></div></div><button type="button" class="cover-select" data-feature="'+i+'" aria-label="Ver '+esc(b.name)+'"><strong>'+esc(b.name)+'</strong></button></article>';
+  }).join("")+'</div><div class="stage-controls"><button class="secondary stage-arrow" data-step="-1" aria-label="Raza anterior">←</button><div class="stage-dots">'+top.map((v,i)=>'<button type="button" data-feature="'+i+'" aria-label="Ver '+esc(v.breed.name)+'"></button>').join("")+'</div><button class="secondary stage-arrow" data-step="1" aria-label="Raza siguiente">→</button><button class="secondary stage-play" data-play="true"></button><button class="secondary stage-play" data-motion="true"></button></div>';
+ }
+ stage.classList.toggle("force-cover-motion",force3D);
+ stage.querySelector(".stage-position").textContent=(featuredIndex+1)+" / "+count;
+ const deck=stage.querySelector(".cover-deck");deck.dataset.count=String(count);deck.dataset.direction=direction;
+ for(const card of deck.querySelectorAll("[data-cover]")){
+  const slot=coverSlot(Number(card.dataset.cover),featuredIndex,count),center=slot==="center",far=slot.startsWith("far");
+  card.dataset.slot=slot;
+  card.inert=far;
+  card.setAttribute("aria-hidden",String(far));
+  card.querySelector(".cover-copy").inert=!center;
+  const select=card.querySelector(".cover-select");select.disabled=center||far;select.tabIndex=center||far?-1:0;
+ }
+ for(const dot of stage.querySelectorAll(".stage-dots button"))dot.setAttribute("aria-pressed",String(Number(dot.dataset.feature)===featuredIndex));
+ for(const arrow of stage.querySelectorAll("[data-step]"))arrow.disabled=count<2;
+ const play=stage.querySelector("[data-play]");play.disabled=count<2;play.setAttribute("aria-pressed",String(carouselPaused));play.textContent=carouselPaused?"▶ Reproducir":"Ⅱ Pausar";
+ const motion=stage.querySelector("[data-motion]");motion.hidden=!reduceMotion.matches;motion.setAttribute("aria-pressed",String(force3D));motion.textContent=force3D?"Desactivar efectos 3D":"Activar efectos 3D";
 }
 function renderChosen(){const chosen=lookup($("budgetBreed").value);if(!chosen)return;$("chosenBreedSummary").innerHTML='<div><span class="eyebrow">ALIMENTOS PARA</span><h3>'+esc(chosen.name)+'</h3><p>Productos según su tamaño y etapa de vida.</p></div>';}
 function recommendations(){ranked=rank(profile(),breeds);const good=ranked.filter(r=>r.status==="Compatible").length;$("matchSummary").textContent=breeds.length?good?good+" razas compatibles de "+breeds.length+" evaluadas. La afinidad es orientativa.":"No encontramos una raza plenamente compatible con tus preferencias actuales. Revisa las alternativas y sus necesidades antes de decidir.":"Aún no hay razas para evaluar.";featured();renderChosen();const highlighted=new Set(featuredRows().map(r=>r.breed.id)),remaining=ranked.filter(r=>!highlighted.has(r.breed.id));$("matches").innerHTML=remaining.length?remaining.slice(0,matchLimit).map(r=>card(r.breed,r)).join(""):ranked.length?"":empty();$("moreMatches").hidden=remaining.length<=matchLimit;$("moreMatchesHeading").hidden=!remaining.length&&!!ranked.length;scheduleCarousel()}
 const matchStage=$("matchStage");
 $("closeFoodCatalog").addEventListener("click",()=>{$("budgetPanel").hidden=true;matchStage.scrollIntoView({block:"center",behavior:reduceMotion.matches?"instant":"smooth"});scheduleCarousel()});
 matchStage.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.motion!==undefined){force3D=!force3D;try{localStorage.setItem("petmatch-cover-motion",force3D?"on":"off")}catch{}featured();scheduleCarousel();return}
  if(d.play!==undefined){carouselPaused=!carouselPaused;b.setAttribute("aria-pressed",String(carouselPaused));b.textContent=carouselPaused?"▶ Reproducir":"Ⅱ Pausar";scheduleCarousel();return}
  if(d.feature===undefined&&d.step===undefined)return;
  const old=featuredIndex,step=d.step!==undefined?Number(d.step):d.feature!==undefined?Number(d.feature)===((old-1+featuredRows().length)%featuredRows().length)?-1:1:1;
@@ -64,7 +91,7 @@ matchStage.addEventListener("focusin",scheduleCarousel);
 matchStage.addEventListener("focusout",()=>setTimeout(scheduleCarousel,0));
 document.addEventListener("visibilitychange",scheduleCarousel);
 $("detail").addEventListener("close",scheduleCarousel);
-reduceMotion.addEventListener?.("change",scheduleCarousel);
+reduceMotion.addEventListener?.("change",()=>{if(active==="afinidad")featured();scheduleCarousel()});
 if(typeof IntersectionObserver!=="undefined")new IntersectionObserver(entries=>{carouselVisible=entries[0].isIntersecting;scheduleCarousel()},{threshold:.15}).observe(matchStage);
 
 function catalog(){const q=plain($("search").value),s=$("sizeFilter").value;const found=breeds.filter(b=>plain([b.name,...b.aliases].join(" ")).includes(q)&&(s==="any"||s===b.size));$("catalogSummary").textContent=found.length+" razas encontradas";$("catalog").innerHTML=found.length?found.slice(0,catalogLimit).map(b=>card(b)).join(""):breeds.length?'<div class="notice">No hay coincidencias. Cambia los filtros.</div>':empty();$("moreCatalog").hidden=found.length<=catalogLimit}
