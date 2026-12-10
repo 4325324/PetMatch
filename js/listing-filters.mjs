@@ -15,7 +15,7 @@ function usStatePresent(text,state){
  return full||postal;
 }
 const stateAliases={"Baja California":["B.C.","BC"],"Baja California Sur":["B.C.S.","BCS"],"Ciudad de México":["CDMX","Distrito Federal","Mexico City"],"Estado de México":["Edomex","Estado de Mexico"],"Nuevo León":["N.L."],"Quintana Roo":["Q. Roo"]};
-const knownCityState={"Mexicali":"Baja California","Tijuana":"Baja California","Ensenada":"Baja California","Tecate":"Baja California","Rosarito":"Baja California","La Paz":"Baja California Sur","Cabo San Lucas":"Baja California Sur","San José del Cabo":"Baja California Sur"};
+const knownCityState={"San Felipe":"Baja California","San Quintín":"Baja California","Playas de Rosarito":"Baja California","Hermosillo":"Sonora","Guadalajara":"Jalisco","Monterrey":"Nuevo León","Culiacán":"Sinaloa","Mazatlán":"Sinaloa","Ciudad Juárez":"Chihuahua","Mexicali":"Baja California","Tijuana":"Baja California","Ensenada":"Baja California","Tecate":"Baja California","Rosarito":"Baja California","La Paz":"Baja California Sur","Cabo San Lucas":"Baja California Sur","San José del Cabo":"Baja California Sur"};
 const internationalCities={ca:["Toronto","Montreal","Vancouver","Calgary","Ottawa","Edmonton"],es:["Madrid","Barcelona","Valencia","Sevilla","Zaragoza","Málaga"],ar:["Buenos Aires","Rosario","Mendoza","Mar del Plata"],co:["Bogotá","Medellín","Cali","Barranquilla"],cl:["Santiago de Chile","Valparaíso","Concepción"],pe:["Lima","Arequipa","Cusco"],br:["São Paulo","Rio de Janeiro","Brasília","Curitiba"],gb:["London","Manchester","Birmingham","Edinburgh","Glasgow"],fr:["Paris","Lyon","Marseille","Toulouse"],de:["Berlin","Hamburg","Munich","München","Frankfurt am Main"],au:["Sydney","Melbourne","Brisbane","Perth","Adelaide"]};
 const countryNames={mx:["México","Mexico"],us:["United States","Estados Unidos","USA"],ca:["Canada","Canadá"],es:["España","Spain"],ar:["Argentina"],co:["Colombia"],cl:["Chile"],pe:["Perú","Peru"],br:["Brasil","Brazil"],gb:["United Kingdom","Reino Unido","UK"],fr:["France","Francia"],de:["Germany","Alemania","Deutschland"],au:["Australia"]};
 function statePresent(text,state){
@@ -29,12 +29,15 @@ export function locationEvidence(text,{city="",state="",country="mx"}={}){
  const inferredState=Object.entries(cityMap).find(([c])=>normalizeText(c)===normalizeText(city))?.[1];
  const cityImplies=!!city&&cityOk&&inferredState===state;
  const present=s=>country==="us"?usStatePresent(text,s):statePresent(text,s);
- const stateOk=!state||present(state)||cityImplies;
+ const mentionedCities=Object.entries(cityMap).filter(([c])=>hasTerm(text,c));
+ const inferredRegion=!!state&&mentionedCities.some(([,s])=>normalizeText(s)===normalizeText(state));
+ const stateOk=!state||present(state)||cityImplies||inferredRegion;
  const regions=country==="mx"?MX_STATES:country==="us"?US_STATES:[];
  const wrongState=!!state&&regions.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&present(s))&&!present(state);
  const wrongCity=!!city&&!cityOk&&Object.keys(cityMap).some(c=>hasTerm(text,c));
- const knownConflict=wrongState||wrongCity||!!(state&&city&&inferredState&&normalizeText(state)!==normalizeText(inferredState));
- const regionEvidence=regions.some(s=>present(s));
+ const otherCityRegion=!!state&&mentionedCities.length>0&&!inferredRegion&&!present(state);
+ const knownConflict=wrongState||wrongCity||otherCityRegion||!!(state&&city&&inferredState&&normalizeText(state)!==normalizeText(inferredState));
+ const regionEvidence=regions.some(s=>present(s))||mentionedCities.length>0;
  const countryText=country==="mx"?String(text).replace(/\bNew Mexico\b/gi,""):country==="us"?String(text).replace(/\bBaja California(?: Sur)?\b/gi,""):text;
  const foreignMexico=country==="us"&&any(String(text).replace(/\bNew Mexico\b/gi,""),["México","Mexico","Baja California","Baja California Sur"])&&!any(text,countryNames.us);
  const foreignUS=country==="mx"&&any(text,["United States","USA","Estados Unidos","New Mexico"])&&!any(countryText,["México","Mexico"]);
@@ -51,20 +54,22 @@ export function assessListing(d,filters){
  const text=maps?[d.title,d.category,...(Array.isArray(d.categories)?d.categories:[]),d.description].join(" "):[d.title,d.snippet].join(" ");
  const location=locationEvidence(maps?[d.address,d.country].join(" "):text,{city,state,country});
  const breedMatch=!breed||any(text,[breed,...aliases]);
- const sale=any(text,["en venta","a la venta","se vende","se venden","venta de","for sale","puppies available","available puppies","camada disponible","cachorros disponibles","vendo","venta","venda","filhotes disponíveis","à vendre","chiots disponibles","zu verkaufen","Welpen verfügbar","verkauf"]);
+ const sale=any(text,["en venta","a la venta","se vende","se venden","venta de","for sale","puppies available","available puppies","camada disponible","cachorros disponibles","vendo","venta","venda","filhotes disponíveis","à vendre","chiots disponibles","zu verkaufen","Welpen verfügbar","verkauf","vendo","vendemos","venta","comprar","disponibles","disponible","listos para entrega","available","kaufen"]);
  const adoption=any(text,["en adopción","adopción","adoptar","adopta","adoption","adopt","adoção","vermittlung","tierheim"]);
  const breeders=any(text,["criadero","criaderos","criador","criadora","criadores","criadora de perros","dog breeder","breeder","breeders","kennel","élevage","zucht","hundezüchter","canil"]);
  const shelters=any(text,["refugio","refugios","rescate","protectora","animal shelter","dog shelter","rescue","adoption center","centro de adopción","abrigo","tierheim","refuge"]);
- const educational=any(d.title,["cuánto cuesta","cuánto cuestan","precio promedio","guía","how much","price guide","características de la raza","breed information","breed characteristics","consejos","qué saber","what to know","directorio de criaderos","breeder directory","veterinaria","veterinario","veterinary clinic","animal hospital","veterinarian","pet grooming","estética canina","clínica veterinaria","hotel canino","dog boarding"]);
- const kindOk=mode==="sale"?sale&&!educational:mode==="adoption"?adoption&&!educational:mode==="breeders"?breeders:mode==="shelters"?shelters:mode==="fcm"?breeders||any(text,["camada","camadas"]):true;
+ const educational=any(d.title,["cuánto cuesta","cuánto cuestan","precio promedio","guía","how much","price guide","características de la raza","breed information","breed characteristics","consejos","qué saber","what to know","directorio de criaderos","breeder directory"]);
+ const breederOffer=any(text,["criadero","criador","breeder","kennel","camada","camadas","puppies","cachorros","cachorritos","cachorritas","filhotes","chiots","welpen"])&&any(text,[breed,...aliases]);
+ const kindOk=mode==="sale"?(sale||breederOffer)&&!educational:mode==="adoption"?adoption&&!educational:mode==="breeders"?breeders:mode==="shelters"?shelters:mode==="fcm"?breeders||any(text,["camada","camadas"]):true;
  const titleAdoption=any(d.title,["en adopción","adopción","adoptar","adopta","adoption","adopt","adoção","vermittlung"]);
  const titleSale=any(d.title,["en venta","a la venta","se vende","se venden","venta","vendo","for sale","venda","à vendre","verkauf"]);
  const accessories=any(d.title,["peluche","disfraz","figura","llavero","camiseta","taza","juguete","toy figurine","plush","accesorios","croquetas","collar para","ropa para","dog food","stuffed animal","figurine","keychain","puppy training","adiestramiento","servicio de monta","stud service","dog supplies"]);
  const opposite=mode==="sale"&&(adoption&&!sale||titleAdoption&&!titleSale)||mode==="adoption"&&(sale&&!adoption||titleSale&&!titleAdoption)||mode==="breeders"&&shelters&&!breeders||mode==="shelters"&&breeders&&!shelters;
- const homePage=/^https?:\/\/[^/?#]+\/?(?:#.*)?$/i.test(String(d.url??""));
+ const homePage=/^https?:\/\/[^/?#]+\/?(?:#.*)?$/i.test(String(d.url??""))&&!sale&&!breederOffer;
  const notSale=mode==="sale"&&any(text,["no está en venta","no están en venta","no se vende","no se venden","not for sale","no puppies available","sin cachorros disponibles","sold out","agotado","todos vendidos"]);
  const shippingOnly=mode==="sale"&&any(text,["envíos a","envío a","shipping to","delivery to","enviamos a","entrega en"])&&!!city&&!hasTerm(d.title,city);
- if(opposite||location.conflict||educational||accessories||homePage||notSale||shippingOnly||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
+ const serviceOnly=any(d.title,["veterinaria","veterinario","veterinary clinic","animal hospital","veterinarian","pet grooming","estética canina","clínica veterinaria","hotel canino","dog boarding"])&&!breederOffer&&!any(text,["cachorros en venta","perros en venta","puppies for sale","camada disponible"]);
+ if(opposite||location.conflict||educational||accessories||homePage||notSale||shippingOnly||serviceOnly||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
  const reasons=[];
  if(!location.match)reasons.push("Ubicación exacta no comprobada");
  if(!breedMatch&&!maps)reasons.push("Raza no identificada en la publicación");
