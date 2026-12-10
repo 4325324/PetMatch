@@ -23,13 +23,17 @@ def package_kg(title):
     n, unit = matches[0]
     return float(n.replace(",", ".")) / (1000 if unit.lower() == "g" else 1)
 
-def shopping(query, key):
+def shopping(query, key, fresh=False):
     params = {"engine": "google_shopping", "q": query, "gl": "mx", "hl": "es", "google_domain": "google.com.mx", "api_key": key}
+    if fresh:
+        params["no_cache"] = "true"
     data = request_json("https://serpapi.com/search.json?" + urlencode(params))
     if data.get("error"):
         raise RuntimeError("El proveedor rechazó la consulta; revisa la clave o la cuota.")
     rows = []
     for item in data.get("shopping_results", []):
+        if not isinstance(item, dict) or item.get("second_hand_condition"):
+            continue
         label = item.get("price", "")
         amount = item.get("extracted_price")
         title = item.get("title")
@@ -39,11 +43,11 @@ def shopping(query, key):
             continue
         if not isinstance(amount, (int, float)) or isinstance(amount, bool) or not 0 < amount < 100000 or not isinstance(title, str) or not isinstance(store, str):
             continue
-        if item.get("installment") and not item.get("price"):
+        if item.get("installment") or re.search(r"\b(?:mensualidades|al mes|por mes|msi)\b", label, re.I):
             continue
         rows.append({"title": title, "store": store, "price": amount, "currency": "MXN", "kg": package_kg(title),
                      "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "SerpApi / Google Shopping México",
-                     "url": item.get("product_link") or item.get("link") or "", "query": query, "price_label": label})
+                     "url": item.get("product_link") or item.get("link") or "", "thumbnail": item.get("thumbnail") or "", "query": query, "price_label": label})
     return rows
 
 def petfood(code):
