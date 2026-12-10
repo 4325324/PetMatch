@@ -28,5 +28,20 @@ const tests=[
 ["cobertura baja",()=>evaluate(p,{...b,traits:{exercise_minutes:30}}).coverage<0.8]
 ];
 tests.push(["déficit pequeño de ejercicio requiere ajustes",()=>evaluate({...p,minutes:25},b).status==="Requiere ajustes"]);
+tests.push(
+["ejercicio parcial no se muestra como coincidencia",()=>evaluate({...p,minutes:25},b).facts[0].status==="partial"],
+["departamento poco adecuado impide recomendación firme",()=>evaluate(p,change({apartment_friendly:1})).status==="Requiere ajustes"],
+["entrenamiento difícil para principiante requiere ajustes",()=>evaluate(p,change({trainability:2})).status==="Requiere ajustes"],
+["niños 4 de 5 no activa incompatibilidad crítica",()=>evaluate(p,change({good_with_children:4})).status==="Compatible"],
+["vivienda sin datos críticos",()=>evaluate(p,change({apartment_friendly:null})).status==="Datos insuficientes"],
+["preferencia tamaño opuesta impide dictamen compatible",()=>evaluate({...p,size:"large"},b).status!=="Compatible"],
+["perfil negativo rechazado",()=>{try{evaluate({...p,minutes:-5},b);return false}catch{return true}}],
+["actividad fuera de escala rechazada",()=>{try{evaluate({...p,activity:8},b);return false}catch{return true}}],
+["tamaño inválido se trata como desconocido",()=>evaluate(p,{...b,size:"x"}).facts.find(f=>f.id==="R07").value===null],
+["normalización filtra elementos nulos",()=>normalize({id:"a",attributes:{name:" A ",images:[null,{}],sources:[null,{}],other_names:[null,"Alias"],traits:[]}}).images.length===1],
+["ejercicio 0 minutos no es dato ausente del usuario",()=>evaluate({...p,minutes:0},b).facts[0].value===0],
+["tiempo adicional no reduce afinidad",()=>{let prev=-1;for(let i=0;i<=180;i+=5){let v=evaluate({...p,minutes:i},b).score;if(v<prev)return false;prev=v}return true}],
+["resultados acotados para combinaciones",()=>{for(let a=1;a<=5;a++)for(let m=0;m<=180;m+=15){let r=evaluate({...p,activity:a,minutes:m},b);if(r.score<0||r.score>100||r.coverage<0||r.coverage>1)return false}return true}]
+);
 for(const [name,fn] of tests){assert.ok(fn(),name);console.log("OK",name)}
 console.log(tests.length+" pruebas superadas; fixtures sintéticos, no validación veterinaria.");
