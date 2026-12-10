@@ -22,7 +22,7 @@ function evaluate(profile, breed) {
   if(profile.grooming==="low") rated("R09","Mantenimiento del pelaje",10,t.grooming,n=>(5-n)/4,n=>"Necesidades de aseo: "+n+"/5.");
   const total=facts.reduce((s,f)=>s+f.weight,0), known=facts.filter(f=>f.value!==null), kw=known.reduce((s,f)=>s+f.weight,0);
   const coverage=kw/total, score=kw?Math.round(100*known.reduce((s,f)=>s+f.weight*f.value,0)/kw):null;
-  const critical=facts.filter(f=>f.critical&&f.value!==null&&f.value<0.8);
+  const critical=facts.filter(f=>f.critical&&f.value!==null&&f.value<(f.id==="R01"?1:0.8));
   const missingCritical=facts.filter(f=>f.critical&&f.value===null);
   if(critical.length){warnings.push("Hay necesidades importantes sin cubrir: "+critical.map(f=>f.label).join(", ")+".");rules.push({id:"R10",label:"Necesidades importantes",conclusion:warnings.at(-1),status:"mismatch"});}
   if(coverage<0.8||missingCritical.length){warnings.push("Información insuficiente para una recomendación firme.");rules.push({id:"R11",label:"Suficiencia de datos",conclusion:warnings.at(-1),status:"unknown"});}
