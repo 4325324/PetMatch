@@ -23,7 +23,7 @@ export function breedEvidence(breed,reported){
  if(!breed)return "Raza declarada: "+(reported||"no informada");
  return norm(breed)===norm(reported)?"Coincidencia del nombre de raza declarado":"Coincidencia textual de búsqueda; raza declarada: "+(reported||"no informada");
 }
-export function mountListings({getProfile,breedImage,breedDescription,onClose}){
+export function mountListings({getProfile,breedImage,breedDescription,getAliases,onClose}){
  const form=$("listingForm"),select=$("listingBreed"),country=$("listingCountry"),mode=$("listingMode"),state=$("listingState"),city=$("listingCity"),status=$("listingStatus"),results=$("listingResults"),next=$("listingNext"),submit=$("listingSearch");
  const panel=$("listingPanel"),summary=$("listingChosen"),uncertain=$("listingUncertain"),coexist=$("listingCoexist");
  let rows=[],page=1,revision=0,controller=null,signature="",last=null,raw=[],hasMore=false,sourceTotal=null;
@@ -34,7 +34,7 @@ export function mountListings({getProfile,breedImage,breedDescription,onClose}){
  function options(ranked){
   rows=ranked;
   const current=select.value,html='<option value="">Selecciona una raza</option>'+ranked.map(r=>'<option value="'+esc(r.breed.id)+'">'+esc(r.breed.name)+'</option>').join("");
-  if(html!==signature){signature=html;select.innerHTML=html;select.value=ranked.some(r=>String(r.breed.id)===current)?current:"";if(!select.value&&!panel.hidden){panel.hidden=true;invalidate();onClose?.();}}
+  if(html!==signature){signature=html;select.innerHTML=html;select.value=ranked.some(r=>String(r.breed.id)===current)?current:"";if(!select.value&&!panel.hidden){panel.hidden=true;invalidate();}}
   if(!panel.hidden)renderSummary();
  }
  let previousCountry=country.value;
@@ -88,7 +88,7 @@ export function mountListings({getProfile,breedImage,breedDescription,onClose}){
   if(append&&!last)return;
   const chosen=selectedRow();if(!chosen){status.textContent="Primero selecciona una raza de tus recomendaciones.";return;}
   const ticket=++revision,abort=new AbortController();controller=abort;submit.disabled=true;next.hidden=true;
-  const p=getProfile(),breed=chosen.breed.name,aliases=(chosen.breed.aliases||[]).filter(a=>typeof a==="string"&&a.trim()&&a.length<=100);
+  const p=getProfile(),breed=chosen.breed.name,aliases=getAliases(chosen.breed);
   const input=append?{...last,page}:{breed,aliases,city:city.value.trim(),state:state.disabled?"":state.value.trim(),country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value==="catalog"&&coexist.checked,profile:p};
   const local=input.mode==="catalog",places=["breeders","shelters"].includes(input.mode);
   if(places&&!input.city&&!input.state){status.textContent="Indica una ciudad o estado para localizar lugares.";submit.disabled=false;controller=null;return;}
@@ -116,7 +116,7 @@ export function mountListings({getProfile,breedImage,breedDescription,onClose}){
  next.addEventListener("click",()=>{if(last){page++;search(true)}});
  form.addEventListener("input",()=>{updateFields();invalidate()});
  uncertain.addEventListener("change",display);
- function close(){panel.hidden=true;invalidate();onClose?.();}
+ function close(notify=true){panel.hidden=true;invalidate();if(notify)onClose?.();}
  $("listingClose").addEventListener("click",close);updateFields();
  return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);uncertain.checked=false;invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});$("listingMode").focus({preventScroll:true});}}};
 
