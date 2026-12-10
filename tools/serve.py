@@ -36,9 +36,10 @@ class Handler(SimpleHTTPRequestHandler):
         )
 
     def do_GET(self):
-        if self.path == "/api/breed-sources/health":
+        path = urlsplit(self.path).path
+        if path == "/api/breed-sources/health":
             return self.respond(200, {"providers": key_status()})
-        if self.path == "/api/health":
+        if path == "/api/health":
             return self.respond(200, {"status": "ok", "key_configured": bool(KEY)})
         if not self.allowed_static():
             self.send_error(404)
@@ -62,9 +63,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         global last_request
-        if self.path == "/api/breed-sources":
+        path = urlsplit(self.path).path
+        if path == "/api/breed-sources":
             return self.breed_sources()
-        if self.path != "/api/prices":
+        if path != "/api/prices":
             return self.respond(404, {"error": "Ruta no disponible"})
         if self.headers.get("Origin") not in ORIGINS or self.headers.get("X-PetMatch") != "prices":
             return self.respond(403, {"error": "Consulta local no autorizada"})
