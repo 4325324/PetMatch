@@ -34,14 +34,15 @@ export function locationEvidence(text,{city="",state="",country="mx"}={}){
  const stateOk=!state||present(state)||cityImplies||inferredRegion;
  const regions=country==="mx"?MX_STATES:country==="us"?US_STATES:[];
  const wrongState=!!state&&regions.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&present(s))&&!present(state);
- const wrongCity=!!city&&!cityOk&&Object.keys(cityMap).some(c=>hasTerm(text,c));
+ const wrongCity=!!city&&!cityOk&&(Object.keys(cityMap).some(c=>hasTerm(text,c))||(internationalCities[country]||[]).some(c=>hasTerm(text,c)));
  const otherCityRegion=!!state&&mentionedCities.length>0&&!inferredRegion&&!present(state);
  const knownConflict=wrongState||wrongCity||otherCityRegion||!!(state&&city&&inferredState&&normalizeText(state)!==normalizeText(inferredState));
  const regionEvidence=regions.some(s=>present(s))||mentionedCities.length>0;
  const countryText=country==="mx"?String(text).replace(/\bNew Mexico\b/gi,""):country==="us"?String(text).replace(/\bBaja California(?: Sur)?\b/gi,""):text;
  const foreignMexico=country==="us"&&any(String(text).replace(/\bNew Mexico\b/gi,""),["México","Mexico","Baja California","Baja California Sur"])&&!any(text,countryNames.us);
  const foreignUS=country==="mx"&&any(text,["United States","USA","Estados Unidos","New Mexico"])&&!any(countryText,["México","Mexico"]);
- const foreign=foreignMexico||foreignUS;
+ const foreignCountry=country!=="world"&&Object.entries(countryNames).some(([k,names])=>k!==country&&any(countryText,names))&&!any(countryText,countryNames[country]||[]);
+ const foreign=foreignMexico||foreignUS||foreignCountry;
  const internationalCity=!!city&&cityOk&&(internationalCities[country]||[]).some(x=>normalizeText(x)===normalizeText(city));
  const regionOnly=country==="us"?US_STATES.some(s=>usStatePresent(countryText,s)):country==="mx"&&regionEvidence;
  const countryOk=!foreign&&(country==="world"||any(countryText,countryNames[country]||[])||regionOnly||!!city&&cityOk&&!!inferredState||internationalCity);
