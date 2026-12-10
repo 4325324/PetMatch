@@ -1,6 +1,6 @@
 # PetMatch Expert
 
-Sistema experto académico de recomendación de razas caninas según el estilo de vida del futuro dueño. Interfaz en español, con descripciones originales de la fuente cuando estén en otro idioma.
+Sistema experto académico de recomendación de razas caninas según el estilo de vida del futuro dueño. Interfaz en español. Las fichas muestran un resumen localizado basado en atributos del catálogo o una traducción disponible; la descripción original permanece en una sección opcional. Los nombres oficiales de razas y créditos conservan su forma original.
 
 ## Ejecutar
 No abrir index.html mediante file://: los módulos ES requieren HTTP. Desde la carpeta clonada, ejecutar:
@@ -26,6 +26,7 @@ R01–R09 evalúan ejercicio, actividad, vivienda, entrenamiento, niños, otros 
 ```sh
 node tests/engine.test.mjs
 node tests/api.test.mjs
+node tests/es.test.mjs
 ```
 36 casos del motor y 13 comprobaciones de carga simulada con fixtures sintéticos. No son pruebas con perros reales ni una certificación veterinaria. Verificar también con navegador: estado de conexión, número de razas, créditos, cambio de perfil, filtros, selección de tres razas, simulador y recarga con caché. La llamada en vivo desde el entorno de desarrollo no pudo completarse por resolución DNS; el usuario reportó recibir JSON desde su navegador. Queda pendiente prueba completa en navegador y publicación en GitHub Pages.
 
