@@ -3,7 +3,27 @@ function validateProfile(p){
  const allowed={home:["apartment","house"],experience:["beginner","experienced"],size:["any","small","medium","large"],noise:["any","low","medium"],grooming:["any","low"]};
  for(const [k,values] of Object.entries(allowed))if(!values.includes(p[k]))throw new TypeError("Preferencia no válida: "+k);
  if(!Number.isFinite(p.minutes)||p.minutes<0||p.minutes>180||!Number.isInteger(p.activity)||p.activity<1||p.activity>5||typeof p.kids!=="boolean"||typeof p.dogs!=="boolean")throw new TypeError("Perfil no válido");
+ const optional={alone:["unknown","under2","2to4","4to8","over8"],companion:["any","calm","playful","social","independent"],climate:["unknown","hot","mild","cold"],training:["unknown","little","daily","frequent"]};
+ for(const [k,values] of Object.entries(optional))if(p[k]!==undefined&&!values.includes(p[k]))throw new TypeError("Preferencia no válida: "+k);
  return p;
+}
+const temperamentGroups={
+ calm:["calm","gentle","easygoing","easy-going","laid-back","quiet","relaxed","placid","mellow"],
+ playful:["playful","fun-loving","lively","spirited"],
+ social:["friendly","sociable","outgoing","affectionate","loving"],
+ independent:["independent","self-reliant"]
+};
+const temperamentLabels={calm:"tranquilo",playful:"juguetón",social:"sociable o afectuoso",independent:"independiente"};
+const temperamentES={calm:"tranquilo",gentle:"gentil",easygoing:"relajado","easy-going":"relajado","laid-back":"relajado",quiet:"tranquilo",relaxed:"relajado",placid:"apacible",mellow:"apacible",playful:"juguetón","fun-loving":"divertido",lively:"vivaz",spirited:"animado",friendly:"amistoso",sociable:"sociable",outgoing:"extrovertido",affectionate:"afectuoso",loving:"cariñoso",independent:"independiente","self-reliant":"autosuficiente"};
+function profileAdvice(p){
+ validateProfile(p);
+ const notes=[];
+ const add=(id,label,detail,url)=>notes.push({id,label,detail,url});
+ if(["4to8","over8"].includes(p.alone))add("R14","Tiempo sin compañía","Organiza visitas, un cuidador o paseos durante tu ausencia. Como referencia general, evita dejar a un perro adulto solo más de cuatro horas; los cachorros necesitan atención más frecuente.","https://www.rspca.org.uk/adviceandwelfare/pets/dogs/training/leftalone");
+ if(p.climate==="hot")add("R15","Clima caluroso","Necesitarás agua, sombra y un lugar fresco. Pasea en horas frescas y evita ejercicio con calor intenso. No se ha evaluado la tolerancia térmica de cada raza.","https://www.rspca.org.uk/adviceandwelfare/pets/dogs/health/hotwalks");
+ if(p.climate==="cold")add("R15","Clima frío","Asegura un refugio protegido y seco; limita la exposición a temperaturas extremas según el perro individual.","https://science.rspca.org.uk/en/web/rspca/adviceandwelfare/pets/dogs/environment/livingoutside");
+ if(p.training==="little")add("R16","Tiempo de educación","Reserva sesiones breves y regulares de entrenamiento con refuerzo positivo. Considera apoyo profesional si no dispones de tiempo.","https://kb.rspca.org.au/categories/companion-animals/dogs/training/is-it-important-to-train-my-dog-what-sort-of-training-would-you-recommend");
+ return notes;
 }
 function evaluate(profile, breed) {
   validateProfile(profile);
@@ -23,12 +43,20 @@ function evaluate(profile, breed) {
   criterion("R01","Ejercicio diario",30,minutes===null?null:Math.min(1,profile.minutes/minutes),minutes===null?"Ejercicio requerido desconocido.":profile.minutes>=minutes?"Disponibilidad de ejercicio suficiente según el catálogo.":"Faltan "+(minutes-profile.minutes)+" min/día respecto al dato de referencia.",true);
   rated("R02","Nivel de actividad",15,t.energy,n=>1-Math.abs(n-profile.activity)/4,n=>"Energía de la raza "+n+"/5; preferencia "+profile.activity+"/5.");
   if(profile.home==="apartment") rated("R03","Vivienda",15,t.apartment_friendly,n=>(n-1)/4,n=>"Adaptación a departamento: "+n+"/5.",true);
-  if(profile.experience==="beginner") rated("R04","Facilidad de entrenamiento",15,t.trainability,n=>(n-1)/4,n=>"Facilidad de entrenamiento: "+n+"/5. No equivale a facilidad general de cuidado.",true);
+  if(profile.experience==="beginner"||profile.training==="little") rated("R04","Facilidad de entrenamiento",15,t.trainability,n=>(n-1)/4,n=>"Facilidad de entrenamiento: "+n+"/5. No equivale a facilidad general de cuidado.",true);
   if(profile.kids) rated("R05","Convivencia con niños",25,t.good_with_children,n=>(n-1)/4,n=>"Tendencia de convivencia: "+n+"/5. Supervisar siempre.",true);
   if(profile.dogs) rated("R06","Convivencia con perros",15,t.good_with_dogs,n=>(n-1)/4,n=>"Tendencia de convivencia canina: "+n+"/5.",true);
   if(profile.size!=="any") criterion("R07","Tamaño preferido",10,["small","medium","large"].includes(breed.size)?Number(breed.size===profile.size):null,["small","medium","large"].includes(breed.size)?"Tamaño estimado por peso: "+({small:"pequeño",medium:"mediano",large:"grande"}[breed.size])+".":"Peso insuficiente para estimar tamaño.");
   if(profile.noise!=="any") rated("R08","Tolerancia a ladridos",10,t.barking,n=>profile.noise==="low"?(5-n)/4:Math.min(1,(6-n)/3),n=>"Tendencia a ladrar: "+n+"/5.");
   if(profile.grooming==="low") rated("R09","Mantenimiento del pelaje",10,t.grooming,n=>(5-n)/4,n=>"Necesidades de aseo: "+n+"/5.");
+  if(temperamentGroups[profile.companion]){
+    const tags=Array.isArray(t.temperament)?t.temperament.filter(x=>typeof x==="string").map(x=>x.trim().toLowerCase()):[];
+    const matches=temperamentGroups[profile.companion].filter(x=>tags.includes(x));
+    // No inferir ausencia de un rasgo sólo porque no aparece en la lista publicada.
+    criterion("R13","Tipo de compañero",10,matches.length?1:null,matches.length?"Temperamento registrado: "+matches.map(x=>temperamentES[x]).join(", ")+". Coincide con tu preferencia.":"No se confirma el temperamento "+temperamentLabels[profile.companion]+" en los rasgos publicados; conoce al perro individualmente.");
+  }
+  const advice=profileAdvice(profile);
+  for(const a of advice)rules.push({id:a.id,label:a.label,conclusion:a.detail,status:"advice",source:a.url});
   const total=facts.reduce((s,f)=>s+f.weight,0), known=facts.filter(f=>f.value!==null), kw=known.reduce((s,f)=>s+f.weight,0);
   const coverage=kw/total, score=kw?Math.round(100*known.reduce((s,f)=>s+f.weight*f.value,0)/kw):null;
   const critical=facts.filter(f=>f.critical&&f.value!==null&&f.value<(f.id==="R01"?1:0.75));
@@ -42,7 +70,7 @@ function evaluate(profile, breed) {
   else if(score>=55)status="Compatibilidad moderada";
   else status="Baja compatibilidad";
   rules.push({id:"R12",label:"Conclusión inferida",conclusion:status,status:status==="Compatible"?"match":status==="Datos insuficientes"?"unknown":status==="Requiere ajustes"||status==="Baja compatibilidad"?"mismatch":"partial"});
-  return {breed,score,coverage,status,facts,rules,warnings};
+  return {breed,score,coverage,status,facts,rules,warnings,advice};
 }
 
 function normalize(record){
@@ -58,4 +86,4 @@ function rank(profile,breeds){
   return breeds.map(b=>evaluate(profile,b)).sort((a,b)=>order[a.status]-order[b.status]||(b.score??-1)-(a.score??-1)||b.coverage-a.coverage||a.breed.name.localeCompare(b.breed.name));
 }
 
-export {evaluate,normalize,rank,validateProfile};
+export {evaluate,normalize,rank,validateProfile,profileAdvice};
