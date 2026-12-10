@@ -114,21 +114,20 @@ class Handler(SimpleHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError()
             breed, place, country, mode = [data.get(k) for k in ("breed", "place", "country", "mode")]
-            if not isinstance(breed, str) or not 0 <= len(breed.strip()) <= 100 or not isinstance(place, str) or len(place) > 100:
+            if not isinstance(breed, str) or not 2 <= len(breed.strip()) <= 100 or not isinstance(place, str) or len(place) > 100:
                 raise ValueError()
-            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption","breeders","shelters","fcm"):
+            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption"):
                 raise ValueError()
             city, state = data.get("city", ""), data.get("state", "")
             if any(not isinstance(x, str) or len(x)>100 for x in (city,state)):
                 raise ValueError()
             if city or state:
                 place = ", ".join(x.strip() for x in (city,state) if x.strip())
-            if mode == "fcm" and country != "mx":
-                raise ValueError()
-            if mode in ("breeders","shelters") and (country == "world" or not place.strip()):
+            start = data.get("start", 0)
+            if type(start) is not int or not 0 <= start <= 200:
                 raise ValueError()
         except (ValueError, TypeError):
-            return self.respond(400, {"error": "Consulta inválida. Indica ciudad o región para buscar lugares."})
+            return self.respond(400, {"error": "Consulta inválida. Revisa la raza, ubicación y tipo de anuncio."})
         if not search_lock.acquire(blocking=False):
             return self.respond(429, {"error": "Ya hay una consulta de SerpApi en curso."})
         try:
@@ -136,7 +135,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(429, {"error": "Espera unos segundos antes de buscar."})
             last_request = time.monotonic()
             try:
-                result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip())
+                result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip(), start)
             except Exception:
                 return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
             return self.respond(200, result)
