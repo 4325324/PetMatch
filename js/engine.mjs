@@ -78,7 +78,7 @@ function normalize(record){
   if(!record?.id||typeof a?.name!=="string"||!a.name.trim())return null;
   const nums=[a.male_weight?.max,a.female_weight?.max].filter(n=>typeof n==="number"&&Number.isFinite(n)&&n>0);
   const max=nums.length?Math.max(...nums):null;
-  return {id:String(record.id),name:a.name.trim(),description:typeof a.description==="string"?a.description:"",traits:a.traits&&typeof a.traits==="object"&&!Array.isArray(a.traits)?a.traits:{},size:max===null?null:max<10?"small":max<=25?"medium":"large",life:a.life,weight:a.male_weight,weightFemale:a.female_weight,origin:a.origin?.country,images:Array.isArray(a.images)?a.images.filter(x=>x&&typeof x==="object"):[],sources:Array.isArray(a.sources)?a.sources.filter(x=>x&&typeof x==="object"):[],aliases:Array.isArray(a.other_names)?a.other_names.filter(x=>typeof x==="string"):[]};
+  return {id:String(record.id),name:a.name.trim(),description:typeof a.description==="string"?a.description:"",traits:a.traits&&typeof a.traits==="object"&&!Array.isArray(a.traits)?a.traits:{},size:max===null?null:max<10?"small":max<=25?"medium":"large",life:a.life,weight:a.male_weight,weightFemale:a.female_weight,height:a.male_height,heightFemale:a.female_height,coat:a.coat,origin:a.origin?.country,images:Array.isArray(a.images)?a.images.filter(x=>x&&typeof x==="object"):[],sources:Array.isArray(a.sources)?a.sources.filter(x=>x&&typeof x==="object"):[],aliases:Array.isArray(a.other_names)?a.other_names.filter(x=>typeof x==="string"):[]};
 }
 
 function rank(profile,breeds){
