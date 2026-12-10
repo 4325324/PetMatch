@@ -39,3 +39,20 @@ Con el servidor Python activo, abrir http://localhost:8000/tests/verify.html y p
 - AKC, catálogo de razas: https://www.akc.org/dog-breeds/
 
 Proyecto educativo. Las recomendaciones orientan, no garantizan conducta ni aptitud; valorar al animal individual y consultar a profesionales antes de adoptar.
+
+## Presupuesto y fuentes de productos
+El perfil incluye una evaluación económica independiente de la afinidad canina. La ración y gastos se capturan explícitamente; no se inventan necesidades nutricionales ni precios. El catálogo arranca vacío y la calculadora funciona con precios manuales.
+
+### SerpApi (opcional, requiere clave)
+Crear una cuenta en https://serpapi.com/ y configurar la clave solo en la terminal local:
+```powershell
+$env:SERPAPI_KEY = "TU_CLAVE"
+python tools/update_prices.py --query "croquetas perro adulto 15 kg México" --query "croquetas perro adulto 8 kg México"
+```
+Se genera data/prices.json, sin claves. Recargar PetMatch. Confirmar la moneda, peso y presentación de cada oferta; no incluye envío salvo que el usuario lo contemple. Los precios tienen fecha de consulta, no garantía de stock. No ejecutar la consulta automáticamente en cada visita. La integración no ha sido validada en vivo con una clave.
+
+### Open Pet Food Facts (opcional)
+```powershell
+python tools/update_prices.py --barcode CODIGO_NUMERICO
+```
+Consulta metadatos colaborativos de productos; no proporciona precios ni raciones. La integración no ha sido verificada en vivo. PROFECO se puede evaluar como fuente adicional de datos descargables si se confirma cobertura de alimentos caninos; Mercado Libre queda pendiente de credenciales y permisos de búsqueda. No se incluyen conectores no comprobados.
