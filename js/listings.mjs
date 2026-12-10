@@ -55,10 +55,10 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  const notes=individualNotes(p,d).filter(n=>n.status!=="No informada"&&n.status!=="No informado");
  return '<article class="listing-card">'+photo(d.foto_url,"Foto · Lomitos")+'<div class="listing-content"><span class="listing-source">Adopción · Lomitos</span><h4>'+esc(d.nombre||"Perro en adopción")+'</h4>'+(facts?'<p>'+esc(facts)+'</p>':"")+(loc?'<p>'+esc(loc)+'</p>':"")+(d.refugio?.nombre?'<p class="muted">'+esc(d.refugio.nombre)+'</p>':"")+'<b>Cuota: consultar</b>'+notes.map(n=>'<p class="muted">'+esc(n.label)+': '+esc(n.status)+'</p>').join("")+'<div class="listing-links">'+link(u,"Ver perro")+' '+link(d.solicitud_url,"Solicitar adopción")+'</div></div></article>';
  }
- function lead(d,zone,verified){
+ function lead(d,zone,assessment){
  const u=safe(d.url);if(!u)return "";
  const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").slice(0,3).join(" · "):"";
- return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(verified?zone:"Ubicación por confirmar")+'</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
+ return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?zone:"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
  }
  function display(){
  if(!last)return;
@@ -69,7 +69,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  const assessment=local?adoptionAssessment(d,last):assessListing(d,last);
  if(assessment.level==="exclude"||!assessment.breedMatch)continue;
  if(local&&assessment.level!=="match")continue;
- const body=local?card(d,last.profile,last.breed):lead(d,zone,assessment.level==="match");
+ const body=local?card(d,last.profile,last.breed):lead(d,zone,assessment);
  if(body)(assessment.level==="match"?known:possible).push(body);
  }
  const noun=last.mode==="sale"?"publicaciones de venta":"publicaciones de adopción";
