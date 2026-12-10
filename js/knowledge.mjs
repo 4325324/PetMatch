@@ -13,7 +13,7 @@ export function mergeOpenRegistry(breeds,registry){
   const matches=[...new Set(names.filter(k=>owners.get(k)?.size===1).map(k=>map.get(k)).filter(Boolean))];
   if(matches.length!==1)return b;
   const row=matches[0],traits={...b.traits},evidenceSources={...b.evidenceSources};let count=0;
-  for(const k of fields){if(rating(traits[k])||!rating(row.traits?.[k]))continue;traits[k]=row.traits[k];evidenceSources["traits."+k]={provider:"Open Dog Registry (valoración publicada)",field:k,url:source,breed:row.name,quality:"secondary"};count++;}
+  for(const k of fields){if(typeof traits[k]==="number"&&Number.isFinite(traits[k])&&traits[k]>=1&&traits[k]<=5||!rating(row.traits?.[k]))continue;traits[k]=row.traits[k];evidenceSources["traits."+k]={provider:"Open Dog Registry (valoración publicada)",field:k,url:source,breed:row.name,quality:"secondary"};count++;}
   if(!count)return b;
   return {...b,traits,evidenceSources,sources:[...b.sources,{title:"Open Dog Registry · valoraciones complementarias",url:source}]};
  });
