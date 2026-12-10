@@ -33,10 +33,11 @@ def normalize_results(data):
         seen.add(url)
         rows.append({"title": title, "url": url, "snippet": snippet,
                      "source": urlsplit(url).hostname,
-                     "price_mentions": price_mentions(title + " " + snippet)})
+                     "price_mentions": price_mentions(title + " " + snippet),
+                     "thumbnail": safe_url(item.get("thumbnail")), "date": clean(item.get("date"), 80)})
     return rows
 
-def search_publications(breed, place, country, mode, key):
+def search_publications(breed, place, country, mode, key, city="", state=""):
     countries = {"mx": ("es", "México"), "us": ("en", "United States"),
                  "ca": ("en", "Canada"), "es": ("es", "España"),
                  "ar": ("es", "Argentina"), "co": ("es", "Colombia"),
@@ -61,6 +62,10 @@ def search_publications(breed, place, country, mode, key):
         params["gl"] = country
     if mode in ("breeders", "shelters"):
         params.update({"engine":"google_maps","type":"search"})
+        if place:
+            params.update({"location": ", ".join(x for x in (place, country_name) if x), "z": 12 if city else 7})
+    elif place and country != "world":
+        params["location"] = ", ".join(x for x in (place, country_name) if x)
     req = Request("https://serpapi.com/search.json?" + urlencode(params),
                   headers={"User-Agent": "PetMatchExpert/1.0", "Accept": "application/json"})
     with urlopen(req, timeout=20) as response:
@@ -84,6 +89,7 @@ def normalize_places(data):
             continue
         title, address = clean(item.get("title"), 180), clean(item.get("address"), 300)
         category = clean(item.get("type"), 120)
+        categories = [clean(x, 120) for x in item.get("types", []) if isinstance(x,str)] if isinstance(item.get("types"), list) else []
         desc = clean(item.get("description"), 350)
         identity = clean(item.get("place_id"), 180)
         dedup = identity or (title, address)
@@ -97,6 +103,9 @@ def normalize_places(data):
         reviews = item.get("reviews")
         rows.append({"title":title,"address":address,"category":category,
                      "description":desc,"phone":clean(item.get("phone"),60),
+                     "thumbnail":safe_url(item.get("thumbnail")) or safe_url(item.get("serpapi_thumbnail")),
+                     "country":clean(item.get("country"),100),"categories":categories,
+                     "hours":clean(item.get("hours"),120),
                      "website":safe_url(item.get("website")),"url":"https://www.google.com/maps/search/?"+urlencode(params),
                      "rating":rating if type(rating) in (int,float) and 0 <= rating <= 5 else None,
                      "reviews":reviews if type(reviews) is int and reviews >= 0 else None,
