@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import {evaluate,rank} from "../js/engine.mjs";
+import {mergeEvidence,combineResponses,needsLookup,terminalResponse,assessEvidence,consultSources,sourcesHealth} from "../js/breed-sources.mjs";
+// Synthetic fixtures only; no provider calls or real breed claims.
+const profile={home:"house",activity:3,minutes:60,experience:"beginner",kids:true,dogs:true,size:"any",noise:"low",grooming:"low",companion:"playful",drooling:"low",shedding:"low",visitors:"often"};
+const b={id:"1",name:"Raza de prueba",traits:{exercise_minutes:30,energy:3,trainability:5,grooming:1,barking:1,good_with_dogs:5},size:null};
+const response={dog:{status:"ok",record:{name:b.name,temperament:"Playful, Loyal",life_span:"12 - 14 years",weight:{metric:"10 - 15"},grooming_score:4}},ninjas:{status:"ok",record:{name:b.name,good_with_children:5,good_with_other_dogs:5,good_with_strangers:5,shedding:1,drooling:1,playfulness:5,min_weight_male:22,max_weight_male:33,min_height_male:10,max_height_male:12}}};
+let count=0;
+function check(v,label){assert.ok(v,label);count++}
+const c=mergeEvidence(b,response),a=evaluate(profile,b),d=evaluate(profile,c);
+check(c.traits.grooming===1,"primary retained");
+check(c.sourceDifferences.some(x=>x.field==="traits.grooming"),"difference visible");
+check(c.traits.good_with_children===5,"fill children");
+check(c.traits.good_with_dogs===5,"dog mapping");
+check(c.traits.drooling===1,"fill drooling");
+check(c.life.min===12&&c.life.max===14,"life");
+check(c.weight.min===9.98&&c.weight.max===14.97,"lb kg");
+check(c.height.min===25.4&&c.height.max===30.48,"in cm");
+check(!c.weightFemale&&c.generalMeasurements.weight.max===15,"unsexed not female");
+check(c.size==="medium","size");
+check(c.traits.temperament.includes("Playful"),"temperament");
+check(d.facts.find(f=>f.id==="R05").source.provider==="API Ninjas","trace");
+check(d.facts.find(f=>f.id==="R13").source.provider==="API Ninjas","playfulness trace");
+check(a.coverage<d.coverage&&d.coverage===1,"coverage improves");
+check(a.status==="Datos insuficientes"&&d.status==="Compatible","conclusion changes");
+check(!b.traits.good_with_children,"immutable");
+check(mergeEvidence(b,{ninjas:{status:"ok",record:{name:"Different breed",good_with_children:5}}}).traits.good_with_children===undefined,"wrong breed rejected");
+check(mergeEvidence(b,{ninjas:{status:"ok",record:{name:b.name,good_with_children:9}}}).traits.good_with_children===undefined,"invalid rating");
+check(mergeEvidence(b,{ninjas:{status:"ok",record:{name:b.name,good_with_children:"5"}}}).traits.good_with_children===undefined,"no coercion");
+check(mergeEvidence(b,{dog:{status:"ok",record:{name:b.name,life_span:"unknown"}}}).life===undefined,"invalid range");
+check(combineResponses(response,{ninjas:{status:"quota"}}).ninjas.status==="ok","retain successful response");
+check(needsLookup({dog:{status:"ok"},ninjas:{status:"quota"}},{dog:true,ninjas:true}),"retry quota");
+check(!needsLookup({dog:{status:"ok"}},{dog:true,ninjas:false}),"skip disabled");
+check(terminalResponse({status:"not_found"}),"terminal missing match");
+check(!terminalResponse({status:"denied"}),"retry denied");
+check(assessEvidence(b,c,evaluate,profile).knownAfter>assessEvidence(b,c,evaluate,profile).knownBefore,"audit");
+const worse=mergeEvidence(b,{ninjas:{status:"ok",record:{name:b.name,good_with_children:1,playfulness:1}}});
+check(evaluate(profile,worse).status==="Requiere ajustes","adverse evidence blocks");
+check(rank(profile,[worse,c])[0].breed===c,"ranking uses data");
+for(const activity of [1,2,3,4,5])for(const minutes of [0,15,30,60,90,120,180])for(const kids of [false,true])for(const dogs of [false,true])for(const companion of ["any","calm","playful","social","independent"]){
+ const p={...profile,activity,minutes,kids,dogs,companion},old=evaluate(p,b),fresh=evaluate(p,c);
+ check(fresh.coverage>=old.coverage,"coverage cannot fall");
+ check(fresh.scoreMin<=fresh.scoreMax&&fresh.scoreMin>=0&&fresh.scoreMax<=100,"bounds");
+ check(fresh.status!=="Compatible"||fresh.facts.every(f=>f.value!==null),"no unsupported compatibility");
+ if(minutes<30)check(fresh.status==="Requiere ajustes","exercise safeguard");
+}
+const mock=async(url,opts)=>{check(JSON.parse(opts.body).providers.join()==="dog","selected provider payload");return {ok:true,json:async()=>({providers:{dog:response.dog}})}};
+const received=await consultSources(b.name,mock,["dog"]);check(received.dog.status==="ok","transport");
+const health=await sourcesHealth(async()=>({ok:true,json:async()=>({providers:{dog:true,ninjas:false}})}));check(health.dog&&!health.ninjas,"health");
+console.log(count+" comprobaciones sintéticas de integración aprobadas.");
+console.log("Cobertura ejemplo: "+(100*a.coverage).toFixed(1)+"% → "+(100*d.coverage).toFixed(1)+"%; "+a.status+" → "+d.status);
