@@ -12,10 +12,11 @@ export function breedNeeds(b,stage){
 }
 export function classifyOffer(o,b,stage){
  const needs=breedNeeds(b,stage),title=clean(o?.title),description=clean(o?.description);
- const dog=/\b(perr[oa]s?|canin[oa]s?|dogs?|pupp(?:y|ies))\b/.test(title);
+ const dog=/\b(perr[oa]s?|canin[oa]s?|dogs?|cachorr[oa]s?|pupp(?:y|ies))\b/.test(title);
  const food=/\b(croquetas?|alimentos?|comida|pienso|kibble|food)\b/.test(title);
  if(!dog||!food||/\b(gat[oa]s?|cats?|felinos?|premios?|snacks?|treats?|suplementos?|vitaminas?)\b/.test(title))return {status:"other",reason:"No se identifica como alimento canino de mantenimiento por su título."};
  const attributes=value=>{
+ value=value.replace(/\b(razas?\s+medianas?)\s*[/–-]\s*(grandes?)\b/g,"$1 razas $2");
  const allStages=/\b(todas las etapas|all life stages)\b/.test(value);
  const listedStages=[[/\b(cachorr[oa]s?|pupp(?:y|ies)|junior)\b/,"puppy"],[/\b(adult[oa]s?|adult)\b/,"adult"],[/\b(senior|madur[oa]s?)\b/,"senior"]].filter(([re])=>re.test(value)).map(([,v])=>v);
  const allSizes=/\b(todos los tamanos|todas las razas|all breeds|all sizes)\b/.test(value);

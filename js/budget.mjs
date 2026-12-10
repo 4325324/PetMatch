@@ -1,4 +1,4 @@
-import {classifyOffer,careNotes} from "./care.mjs?v=2";
+import {classifyOffer,careNotes} from "./care.mjs?v=3";
 import {mountStores} from "./stores.mjs?v=1";
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
@@ -35,7 +35,7 @@ function mount(){
  const $=id=>document.getElementById(id),form=$("budgetForm"),select=$("foodOffer"),status=$("priceStatus"),out=$("budgetResult");
  if(!form)return;
  const mxn=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
- let offers=[],loaded=false,contextId="",contextStage="",liveOfferContext=null;
+ let offers=[],referenceOffers=[],loaded=false,contextId="",contextStage="",liveOfferContext=null,requestVersion=0;
  const updateStore=mountStores();
 
  const breedSelect=$("budgetBreed"),stageSelect=$("budgetStage");const currentBreed=()=>catalog.find(b=>b.id===breedSelect.value);
@@ -93,33 +93,34 @@ function mount(){
  function contextChanged(){
   $("liveStatus").textContent="Consulta ofertas según la raza y etapa seleccionadas; los precios se muestran al recibir resultados."
   const id=breedSelect.value,stage=stageSelect.value;
-  if(liveOfferContext&&(liveOfferContext.id!==id||liveOfferContext.stage!==stage)){offers=[];liveOfferContext=null;}
+  if(liveOfferContext&&(liveOfferContext.id!==id||liveOfferContext.stage!==stage)){requestVersion++;offers=referenceOffers.slice();liveOfferContext=null;$("liveSearch").disabled=false;}
   if(id!==contextId||stage!==contextStage){for(const k of keys.filter(k=>k!=="limit"))form.elements[k].value="";contextId=id;contextStage=stage;$("offerMeta").replaceChildren();save()}
   if(currentBreed())document.dispatchEvent(new Event("petmatch:breed-selected"));else $("chosenBreedSummary").replaceChildren();const box=$("breedCare");box.replaceChildren();if(currentBreed())for(const note of careNotes(currentBreed(),stage))text(box,"p",note);
   const wasLoaded=loaded;apply({offers});loaded=wasLoaded;recalc();
  }
  refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
  chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;if(!stageSelect.value)stageSelect.value="adult";contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
- breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",contextChanged);
+ breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",()=>{contextChanged();if(currentBreed()&&stageSelect.value&&!$("liveSearch").disabled)$("liveSearch").click()});
  form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";updateStore(null);$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";updateStore(null);$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
- $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");liveOfferContext=null;apply(JSON.parse(await f.text()));$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
+ $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");liveOfferContext=null;requestVersion++;$("liveSearch").disabled=false;referenceOffers=validOffers(JSON.parse(await f.text()));apply({offers:referenceOffers});$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
  $("liveSearch").addEventListener("click",async()=>{
   const btn=$("liveSearch"),msg=$("liveStatus"),b=currentBreed(),stage=stageSelect.value;
   if(!b||!stage){msg.textContent="Primero selecciona raza y etapa de vida.";return}
   const startId=b.id,startStage=stage,chain=$("liveChain").value,brand=$("liveQuery").value.trim();
   const query=buildFoodQuery(b,stage,brand,chain);
-  btn.disabled=true;liveOfferContext={id:startId,stage:startStage};apply({offers:[]});msg.textContent="Consultando ofertas publicadas en México…";
+  const ticket=++requestVersion;btn.disabled=true;liveOfferContext={id:startId,stage:startStage};const fallback=()=>matchingOffers({offers:referenceOffers},b,stage,chain).filter(o=>!brand||(o.title+" "+o.store).toLowerCase().includes(brand.toLowerCase()));apply({offers:fallback()});const details=$("offerCompare").closest("details");if(details)details.open=true;msg.textContent="Consultando ofertas publicadas en México; las referencias guardadas se muestran mientras tanto…";
   try{
    const r=await fetch("./api/prices",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"prices"},body:JSON.stringify({query}),signal:AbortSignal.timeout(35000)});
    let result;try{result=await r.json()}catch{throw Error("Para consultar precios, inicia PetMatch con python tools/serve.py y configura la clave SerpApi.") }
    if(!r.ok)throw Error(result.error||"Consulta no disponible.");
+   if(ticket!==requestVersion)return;
    if(currentBreed()?.id!==startId||stageSelect.value!==startStage||$("liveChain").value!==chain||$("liveQuery").value.trim()!==brand){msg.textContent="Cambió la raza o etapa durante la consulta. Vuelve a buscar.";return}
    const rows=matchingOffers(result,b,stage,chain);
-   if(!rows.length){apply({offers:[]});msg.textContent="No se encontraron alimentos para esta búsqueda. Prueba otra tienda o marca.";return}
+   if(!rows.length){const saved=fallback();apply({offers:saved});msg.textContent=saved.length?"Sin resultados nuevos; se muestran precios de referencia guardados.":"No se encontraron alimentos para esta búsqueda. Prueba otra tienda o marca.";return}
    apply({offers:rows});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas utilizables recibidas ahora. Verifica las etiquetas y existencias.";
-  }catch(e){msg.textContent=e.name==="TimeoutError"?"La consulta tardó demasiado. Intenta más tarde.":e.message; }
-  finally{btn.disabled=false}
+  }catch(e){if(ticket===requestVersion){const saved=fallback();apply({offers:saved});msg.textContent=(e.name==="TimeoutError"?"La consulta tardó demasiado.":e.message)+(saved.length?" Se conservan referencias guardadas; confirma precios.":"");}}
+  finally{if(ticket===requestVersion)btn.disabled=false}
  });
- fetch("./data/prices.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{if(!loaded)apply(data)}).catch(()=>{if(!loaded)apply(null)});refreshContext();recalc();
+ fetch("./data/prices.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{referenceOffers=validOffers(data);if(!liveOfferContext||!offers.length)apply({offers:referenceOffers})}).catch(()=>{if(!loaded)apply(null)});refreshContext();recalc();
 }
 if(typeof document!=="undefined")mount();

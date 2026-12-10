@@ -1,1 +1,103 @@
-{"offers":[]}
+{
+  "offers": [
+    {
+      "title": "Royal Canin Alimento Seco para Perro Adulto Raza Pequeña, 6.3 kg",
+      "store": "Petco México",
+      "kg": 6.3,
+      "price": 1170,
+      "currency": "MXN",
+      "url": "https://www.petco.com.mx/petco/en/MARCAS/Royal-Canin/Royal-Canin-Alimento-Seco-para-Perro-Adulto-Raza-Peque%C3%B1a%2C-6-3-kg/p/104870",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-12-04",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "Royal Canin Alimento Seco para Perro Adulto Raza Mediana, 13.6 kg",
+      "store": "Petco México",
+      "kg": 13.6,
+      "price": 2175,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/PRODUCTOS/Perro/Alimento/Croquetas/c/01-01-02",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-12-04",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "Royal Canin Alimento Seco para Perro Adulto Raza Grande, 13.6 kg",
+      "store": "Petco México",
+      "kg": 13.6,
+      "price": 2175,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/PRODUCTOS/Perro/Alimento/Croquetas/c/01-01-02",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-12-04",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "FullTrust Alimento para Perro Adulto Raza Mediana/Grande Receta Pollo y Res, 20 kg",
+      "store": "Petco México",
+      "kg": 20,
+      "price": 1811.25,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/PRODUCTOS/Perro/Alimento/Croquetas/c/01-01-02",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-12-04",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "Royal Canin Alimento Seco para Cachorro Raza Pequeña de 2 a 10 Meses, 6.35 kg",
+      "store": "Petco México",
+      "kg": 6.35,
+      "price": 1170,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/PRODUCTOS/Perro/Alimento/Croquetas/c/01-01-02",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-12-04",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "Royal Canin Alimento Seco para Cachorro Raza Mediana, 13.6 kg",
+      "store": "Petco México",
+      "kg": 13.6,
+      "price": 2175,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/PRODUCTOS/Perro/Alimento/Croquetas/c/01-01-02",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-12-04",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "Royal Canin Alimento Seco para Cachorro Raza Grande, 13.6 kg",
+      "store": "Petco México",
+      "kg": 13.6,
+      "price": 2175,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/PRODUCTOS/Perro/Alimento/Croquetas/c/01-01-02",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-12-04",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "FullTrust Alimento para Perro Senior Todas las Razas Receta Pollo y Res, 8 kg",
+      "store": "Petco México",
+      "kg": 8,
+      "price": 1214.5,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/App/PERRO-SENIOR/c/680",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-10-10",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "Tiër Holistic Alimento Natural para Perro Senior Todas las Razas Receta Pollo, 15 kg",
+      "store": "Petco México",
+      "kg": 15,
+      "price": 2050,
+      "currency": "MXN",
+      "url": "https://petco.com.mx/App/PERRO-SENIOR/c/680",
+      "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
+      "checked_at": "2026-10-10",
+      "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    }
+  ]
+}

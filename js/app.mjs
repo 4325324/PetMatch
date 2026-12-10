@@ -1,7 +1,7 @@
 import {mergeEvidence,safeAliases,consultSources,combineResponses,needsLookup,terminalResponse,assessEvidence,sourcesHealth} from "./breed-sources.mjs?v=3";
 import {rangeLabel,exerciseLabel,ratingLabel,evidence,adjustment,breedRows,criterionValues} from "./presentation.mjs?v=2";
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
-import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=8";
+import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=9";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=7";
 import {evaluate,rank,validateProfile,profileAdvice} from "./engine.mjs?v=11";
 import {loadCatalog,readCache} from "./api.mjs?v=9";
@@ -9,8 +9,8 @@ import {mountWorld} from "./world.mjs?v=4";
 import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=1";
-import {partitionCoverage,coverageGaps,auditBreed,selectRecommendations} from "./coverage-gate.mjs?v=3";
-import {mountListings} from "./listings.mjs?v=9";
+import {partitionCoverage,coverageGaps,auditBreed,selectRecommendations} from "./coverage-gate.mjs?v=4";
+import {mountListings} from "./listings.mjs?v=10";
 let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
 let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null,guide=null;
@@ -61,7 +61,7 @@ function featured(direction=""){
 }
 function renderChosen(){const chosen=lookup($("budgetBreed").value);if(!chosen)return;$("chosenBreedSummary").innerHTML='<div><span class="eyebrow">ALIMENTOS PARA</span><h3>'+esc(chosen.name)+'</h3><p>Productos según su tamaño y etapa de vida.</p></div>';}
 function recommendations(){
- const p=profile(),all=rank(p,breeds),{eligible,pending}=selectRecommendations(p,all);
+ const p=profile(),all=rank(p,breeds),{eligible,pending,provisional}=selectRecommendations(p,all);
  ranked=eligible;listings.options(ranked);
  if(!$("budgetPanel").hidden&&!eligible.some(r=>r.breed.id===$("budgetBreed").value))$("budgetPanel").hidden=true;
  updateCoverage();renderProfileAdvice($("profileAdvice"),profileAdvice(p));
@@ -69,7 +69,7 @@ function recommendations(){
  const sizeLabel={small:"pequeñas",medium:"medianas",large:"grandes"}[p.size];
  const scope=sizeLabel?"razas "+sizeLabel:"razas";
  $("matchSummary").textContent=breeds.length?ranked.length?(good?good+" "+scope+" compatibles. ":"No hay coincidencias plenamente compatibles. ")+ranked.length+" "+scope+" evaluables para tu perfil.": "No se encontraron "+scope+" con información suficiente para todos tus criterios.": "Aún no hay razas para evaluar.";
- $("coveragePending").textContent=pending.length?pending.length+" "+scope+" pendientes de información; no se incluyen en las recomendaciones.": "";
+ $("coveragePending").textContent=[provisional.length?provisional.length+" opciones de compatibilidad moderada con información parcial; confirma los datos faltantes.":"",pending.length?pending.length+" "+scope+" pendientes de información; no se incluyen en las recomendaciones.":""].filter(Boolean).join(" ");
  featured();renderChosen();
  const highlighted=new Set(featuredRows().map(r=>r.breed.id)),filter=$("matchFilter").value,remaining=ranked.filter(r=>!highlighted.has(r.breed.id)&&(filter==="all"||r.status===filter));
  $("matches").innerHTML=remaining.length?remaining.slice(0,matchLimit).map(r=>card(r.breed,r)).join(""):breeds.length?'<p class="muted">'+(ranked.length?"No hay más razas para este filtro.":"Prueba ajustar tu perfil o completar los datos disponibles. No se mostrarán otros tamaños automáticamente.")+'</p>':empty();
@@ -196,7 +196,7 @@ function applyCatalog(data,live){primaryBreeds.clear();for(const b of data.breed
 async function connect(){if(loading||sourceBusy)return;loading=true;$("refresh").disabled=true;render();$("status").textContent="Preparando las razas…";try{applyCatalog(await loadCatalog(),true);toast("Catálogo actualizado")}catch(e){const cached=readCache();if(cached){applyCatalog(cached,false);toast("No se pudo actualizar; usando copia local.")}else{$("status").textContent="Catálogo no disponible";$("count").textContent="0";render();toast("No pudimos cargar las razas. Comprueba tu conexión e intenta actualizar.")}}finally{loading=false;$("refresh").disabled=false;render()}}
 document.addEventListener("petmatch:breed-selected",renderChosen);
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.tab||d.go)go(d.tab||d.go);else if(d.find&&lookup(d.find)){if($("detail").open)$("detail").close();go("afinidad");if(!ranked.some(r=>r.breed.id===d.find)){toast("Esta raza no coincide con el tamaño elegido o tiene datos pendientes.");return;} $("budgetPanel").hidden=true;listings.choose(d.find);scheduleCarousel()}else if(d.budget&&lookup(d.budget)){if($("detail").open)$("detail").close();go("afinidad");listings.close(false);$("budgetPanel").hidden=false;openBudgetFor(d.budget,true);scheduleCarousel()}else if(d.enrich&&lookup(d.enrich))enrichBreed(d.enrich,b);else if(d.detail&&lookup(d.detail))detail(lookup(d.detail));else if(d.add&&lookup(d.add)){if(selected.includes(d.add))return toast("Esta raza ya está en el comparador.");const slot=selected.indexOf("");if(slot===-1)return toast("El comparador admite tres razas. Quita una primero.");selected[slot]=d.add;toast("Raza añadida al comparador");if(active==="comparar")compare()}else if(d.reason&&lookup(d.reason)){if($("detail").open)$("detail").close();go("inferir");$("reasonBreed").value=d.reason;reasoning()}});
-function profileChanged(){listings.close(false);$("budgetPanel").hidden=true;ranked=[];matchLimit=12;featuredIndex=0;$("matchFilter").value="all";$("minutesOut").textContent=profile().minutes+" min";saveProfile();if(active==="afinidad")recommendations();}
+function profileChanged(){clearTimeout(carouselTimer);listings.close(false);$("budgetPanel").hidden=true;ranked=[];matchLimit=12;featuredIndex=0;$("matchFilter").value="all";$("minutesOut").textContent=profile().minutes+" min";saveProfile();if(active==="afinidad")recommendations();}
 form.addEventListener("input",profileChanged);form.addEventListener("change",profileChanged);form.addEventListener("submit",e=>{e.preventDefault();try{validateProfile(profile())}catch{toast("Revisa tus preferencias antes de continuar.");return}profileChanged();go("afinidad")});$("start").onclick=()=>go("perfil");$("refresh").onclick=connect;$("enrichBatch").onclick=()=>enrichBatch($("enrichBatch"));$("enrichAll").onclick=()=>enrichBatch($("enrichAll"),true);$("enrichStop").onclick=()=>{stopEnrichment=true;$("enrichStop").disabled=true;$("enrichStatus").textContent="Pausando después de la consulta actual…";};$("theme").onclick=()=>{document.body.classList.toggle("dark");try{localStorage.setItem("petmatch-theme",document.body.classList.contains("dark")?"dark":"light")}catch{}};$("search").oninput=$("sizeFilter").onchange=()=>{catalogLimit=12;catalog()};$("matchFilter").onchange=()=>{matchLimit=12;featuredIndex=0;recommendations()};$("moreMatches").onclick=()=>{matchLimit+=12;recommendations()};$("moreCatalog").onclick=()=>{catalogLimit+=12;catalog()};$("selectors").onchange=e=>{const i=Number(e.target.dataset.slot),v=e.target.value;if(!Number.isInteger(i)||i<0||i>=selected.length)return;if(v&&!lookup(v))return;if(v&&selected.includes(v)&&selected[i]!==v){toast("Selecciona una raza diferente");compare();return}selected[i]=v;compare()};$("reasonBreed").onchange=reasoning;$("closeDetail").onclick=()=>$("detail").close();
 function simulate(){
  const b=lookup($("reasonBreed").value),p=profile(),minutes=Number($("simMinutes").value);

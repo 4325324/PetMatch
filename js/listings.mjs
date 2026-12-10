@@ -1,4 +1,5 @@
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=5";
+import {listingReferences} from "./listing-references.mjs?v=1";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -60,7 +61,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  function lead(d,zone,assessment,kind){
  const u=safe(d.url);if(!u)return "";
  const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").slice(0,3).join(" · "):"";
- return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Venta":"Adopción")+' · '+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
+ return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Venta":"Adopción")+(d._reference?" · Referencia guardada":"")+' · '+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
  }
  function display(){
  if(!last)return;
@@ -85,7 +86,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  const sales=unique.filter(x=>x.kind==="sale").length,adoptions=unique.length-sales;
  status.textContent=unique.length?(last.mode==="both"?sales+" de venta · "+adoptions+" de adopción":unique.length+" "+noun)+" · "+zone:"";
  $("listingNotice").hidden=!unique.length;
- $("listingNotice").textContent="Confirma ubicación, fecha y disponibilidad en la publicación original.";
+ $("listingNotice").textContent="Confirma ubicación, fecha, disponibilidad y condiciones de bienestar en la publicación original. Las referencias guardadas no son inventario en tiempo real ni aval del vendedor.";
  next.hidden=!hasMore;next.textContent="Ver más anuncios";
  }
  results.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.closest(".listing-media")?.remove();},true);
@@ -98,6 +99,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   const input=append?{...last,page,start:nextStart??0}:{breed,aliases,city:city.value.trim(),state:selectedState(),start:0,country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value!=="sale"&&!coexist.disabled&&coexist.checked,profile:p};
   const useCatalog=input.mode!=="sale"&&input.country==="mx";
   const combined=input.mode==="both";
+  if(!append&&input.country==="mx"){last=input;raw=listingReferences.filter(d=>(combined||d._mode===input.mode)&&(!input.filter||d._mode!=="adoption")&&assessListing(d,{...input,mode:d._mode}).breedMatch&&assessListing(d,{...input,mode:d._mode}).level!=="exclude");if(raw.length)display();}
   const nationwide=input.country==="mx"&&!input.state&&!input.city;
   const expanded=nationwide&&!append;
   status.textContent=expanded?"Buscando publicaciones en todo México…":"Buscando publicaciones…";
@@ -128,9 +130,9 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
    if(ticket!==revision)return;
    hasMore=more;nextStart=newStart;nextOffsets=newOffsets;sourceTotal=newTotal;
    const key=d=>(d._catalog?"catalog":d._mode||input.mode)+":"+(d.uuid||d.url||"");
-   const seen=new Set(raw.map(key));for(const d of incoming)if(d&&typeof d==="object"&&(d.uuid||d.url)&&!seen.has(key(d))){seen.add(key(d));raw.push(d);}
+   const liveKeys=new Set(incoming.filter(d=>d&&typeof d==="object").map(key));raw=raw.filter(d=>!d._reference||!liveKeys.has(key(d)));const seen=new Set(raw.map(key));for(const d of incoming)if(d&&typeof d==="object"&&(d.uuid||d.url)&&!seen.has(key(d))){seen.add(key(d));raw.push(d);}
    last=input;display();if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Alguna búsqueda no respondió; se muestran los resultados disponibles.";
-  }catch(e){if(ticket===revision){status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append)results.replaceChildren();else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
+  }catch(e){if(ticket===revision){status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append){if(raw.length){display();status.textContent+=" · Sin consulta nueva; referencias guardadas, confirma disponibilidad.";}else results.replaceChildren();}else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
   finally{clearTimeout(timeout);if(ticket===revision){submit.disabled=false;controller=null;}}
  }
  form.addEventListener("submit",e=>{e.preventDefault();search()});

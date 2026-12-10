@@ -32,5 +32,7 @@ export function auditBreed(b){
 export function selectRecommendations(profile,ranked){
  const {complete,pending}=partitionCoverage(ranked);
  const matchesSize=row=>profile.size==="any"||row.breed.size===profile.size;
- return {eligible:complete.filter(matchesSize),pending:pending.filter(matchesSize),excludedSize:complete.filter(row=>!matchesSize(row))};
+ const provisional=pending.filter(row=>matchesSize(row)&&row.status==="Compatibilidad moderada"&&row.coverage>=0.8&&!row.facts.some(f=>f.critical&&f.value===null));
+ const ids=new Set(provisional.map(r=>r.breed.id));
+ return {eligible:ranked.filter(row=>matchesSize(row)&&(complete.includes(row)||ids.has(row.breed.id))),provisional,pending:pending.filter(row=>matchesSize(row)&&!ids.has(row.breed.id)),excludedSize:ranked.filter(row=>!matchesSize(row))};
 }
