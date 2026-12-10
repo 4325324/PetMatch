@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import {breedNeeds,classifyOffer,careNotes} from "../js/care.mjs";
+const dog=size=>({id:"fixture-"+size,name:"Raza de prueba",size,traits:{exercise_minutes:45,grooming:4},weight:{min:5,max:8}});
+const offer=title=>({title});
+const cases=[
+ ["pequeño adulto",()=>classifyOffer(offer("Croquetas para perros adultos razas pequeñas"),dog("small"),"adult").status==="candidate"],
+ ["mediano cachorro",()=>classifyOffer(offer("Alimento para perros cachorros razas medianas"),dog("medium"),"puppy").status==="candidate"],
+ ["grande sénior",()=>classifyOffer(offer("Alimento para perros sénior razas grandes"),dog("large"),"senior").status==="candidate"],
+ ["tamaño incorrecto",()=>classifyOffer(offer("Croquetas para perros adultos razas pequeñas"),dog("large"),"adult").status==="excluded"],
+ ["etapa incorrecta",()=>classifyOffer(offer("Croquetas para perros cachorros razas grandes"),dog("large"),"adult").status==="excluded"],
+ ["producto sin tamaño",()=>classifyOffer(offer("Croquetas para perros adultos"),dog("medium"),"adult").status==="unknown"],
+ ["raza sin datos",()=>classifyOffer(offer("Croquetas para perros adultos razas pequeñas"),dog(null),"adult").status==="unknown"],
+ ["etapa ausente",()=>classifyOffer(offer("Croquetas para perros adultos razas pequeñas"),dog("small"),"").status==="unknown"],
+ ["alimento gatos",()=>classifyOffer(offer("Alimento para gatos adultos"),dog("small"),"adult").status==="other"],
+ ["accesorio",()=>classifyOffer(offer("Collar para perros razas pequeñas"),dog("small"),"adult").status==="other"],
+ ["premios",()=>classifyOffer(offer("Alimento premios para perros adultos razas pequeñas"),dog("small"),"adult").status==="other"],
+ ["dieta especial",()=>classifyOffer(offer("Alimento renal para perros adultos razas pequeñas"),dog("small"),"adult").status==="unknown"],
+ ["todas las razas y etapas",()=>classifyOffer(offer("Alimento para perros todas las razas todas las etapas"),dog("large"),"senior").status==="candidate"],
+ ["peso y ejercicio",()=>breedNeeds(dog("small"),"adult").weightMale==="5–8 kg"&&breedNeeds(dog("small"),"adult").exercise===45],
+ ["datos faltantes no se inventan",()=>breedNeeds({traits:{}},"adult").exercise===null],
+ ["plan usa aseo real",()=>careNotes(dog("small"),"adult").some(x=>x.includes("4/5"))],
+ ["plan no presupone peso",()=>!careNotes({traits:{}},"adult").some(x=>x.includes("kg"))],
+ ["cualquier ID de raza",()=>Array.from({length:500},(_,i)=>({...dog(["small","medium","large",null][i%4]),id:String(i),name:"Fixture "+i})).every(b=>careNotes(b,"adult").length>0)]
+];
+for(const [name,fn] of cases)assert.ok(fn(),name);
+console.log(cases.length+" pruebas de relación raza-producto superadas; fixtures sintéticos.");
