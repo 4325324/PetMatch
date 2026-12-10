@@ -53,13 +53,16 @@ function evaluate(profile, breed) {
     const tags=Array.isArray(t.temperament)?t.temperament.filter(x=>typeof x==="string").map(x=>x.trim().toLowerCase()):[];
     const matches=temperamentGroups[profile.companion].filter(x=>tags.includes(x));
     // No inferir ausencia de un rasgo sólo porque no aparece en la lista publicada.
-    criterion("R13","Tipo de compañero",10,matches.length?1:null,matches.length?"Temperamento registrado: "+matches.map(x=>temperamentES[x]).join(", ")+". Coincide con tu preferencia.":"No se confirma el temperamento "+temperamentLabels[profile.companion]+" en los rasgos publicados; conoce al perro individualmente.");
+    const play=profile.companion==="playful"?rating(t.playfulness):null;
+    criterion("R13","Tipo de compañero",10,play!==null?(play-1)/4:matches.length?1:null,play!==null?"Tendencia al juego registrada: "+play+"/5.":matches.length?"Temperamento registrado: "+matches.map(x=>temperamentES[x]).join(", ")+". Coincide con tu preferencia.":"No se confirma el temperamento "+temperamentLabels[profile.companion]+" en los rasgos publicados; conoce al perro individualmente.");
   }
   if(profile.shedding==="low")rated("R17","Caída de pelo",10,t.shedding,n=>(5-n)/4,n=>"Caída de pelo registrada: "+n+"/5. No equivale a riesgo de alergia.");
   if(profile.drooling==="low")rated("R18","Babeo",8,t.drooling,n=>(5-n)/4,n=>"Tendencia al babeo: "+n+"/5.");
   if(profile.visitors==="often")rated("R19","Convivencia con visitas",12,t.good_with_strangers,n=>(n-1)/4,n=>"Tendencia de convivencia con desconocidos: "+n+"/5; no garantiza seguridad.");
   const advice=profileAdvice(profile);
   for(const a of advice)rules.push({id:a.id,label:a.label,conclusion:a.detail,status:"advice",source:a.url});
+  const sourceFields={R01:"traits.exercise_minutes",R02:"traits.energy",R03:"traits.apartment_friendly",R04:"traits.trainability",R05:"traits.good_with_children",R06:"traits.good_with_dogs",R07:"size",R08:"traits.barking",R09:"traits.grooming",R13:profile.companion==="playful"&&rating(t.playfulness)!==null?"traits.playfulness":"traits.temperament",R17:"traits.shedding",R18:"traits.drooling",R19:"traits.good_with_strangers"};
+  for(const f of facts){const source=breed.evidenceSources?.[sourceFields[f.id]];if(source&&f.value!==null){f.source=source;const rule=rules.find(r=>r.id===f.id);if(rule)rule.source=source.url;}}
   const total=facts.reduce((s,f)=>s+f.weight,0), known=facts.filter(f=>f.value!==null), kw=known.reduce((s,f)=>s+f.weight,0);
   const coverage=kw/total, score=kw?Math.round(100*known.reduce((s,f)=>s+f.weight*f.value,0)/kw):null;
   const critical=facts.filter(f=>f.critical&&f.value!==null&&f.value<(f.id==="R01"?1:0.75));
