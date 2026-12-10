@@ -27,5 +27,6 @@ const tests=[
 ["conclusión trazable",()=>evaluate(p,b).rules.at(-1).id==="R12"],
 ["cobertura baja",()=>evaluate(p,{...b,traits:{exercise_minutes:30}}).coverage<0.8]
 ];
+tests.push(["déficit pequeño de ejercicio requiere ajustes",()=>evaluate({...p,minutes:25},b).status==="Requiere ajustes"]);
 for(const [name,fn] of tests){assert.ok(fn(),name);console.log("OK",name)}
 console.log(tests.length+" pruebas superadas; fixtures sintéticos, no validación veterinaria.");
