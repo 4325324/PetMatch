@@ -3,6 +3,9 @@ import {breedNeeds,classifyOffer,careNotes} from "../js/care.mjs";
 const dog=size=>({id:"fixture-"+size,name:"Raza de prueba",size,traits:{exercise_minutes:45,grooming:4},weight:{min:5,max:8}});
 const offer=title=>({title});
 const cases=[
+ ["descripción completa etapa y tamaño",()=>classifyOffer({title:"Alimento para perros",description:"Para perros adultos razas pequeñas"},dog("small"),"adult").status==="candidate"],
+ ["descripción contradictoria",()=>classifyOffer({title:"Alimento para perros adultos razas pequeñas",description:"Para perros adultos razas grandes"},dog("small"),"adult").status==="unknown"],
+ ["título incompatible no se rescata por descripción",()=>classifyOffer({title:"Alimento para perros adultos razas grandes",description:"Para perros adultos razas pequeñas"},dog("small"),"adult").status==="excluded"],
  ["pequeño adulto",()=>classifyOffer(offer("Croquetas para perros adultos razas pequeñas"),dog("small"),"adult").status==="candidate"],
  ["mediano cachorro",()=>classifyOffer(offer("Alimento para perros cachorros razas medianas"),dog("medium"),"puppy").status==="candidate"],
  ["grande sénior",()=>classifyOffer(offer("Alimento para perros sénior razas grandes"),dog("large"),"senior").status==="candidate"],
