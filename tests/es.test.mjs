@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {originES,descriptionES} from "../js/es.mjs";
+assert.equal(originES("United States"),"Estados Unidos");
+assert.equal(originES("Germany"),"Alemania");
+assert.equal(originES("US"),"Estados Unidos");
+assert.equal(originES("France / Germany"),"Francia, Alemania");
+assert.equal(originES(null),"No disponible");
+const original="The Toy Fox Terrier is a small and energetic breed of dog that was originally bred in the United States for hunting small game. They are intelligent, playful, and affectionate, and make excellent companion dogs.";
+const toy=descriptionES({description:original});
+assert.equal(toy.kind,"translation");
+assert.ok(toy.text.includes("caza menor"));
+assert.equal(toy.original,original);
+const sample=descriptionES({size:"small",traits:{exercise_minutes:40,energy:4,barking:null},description:"English text"});
+assert.equal(sample.kind,"summary");
+assert.ok(sample.text.includes("40 minutos")&&sample.text.includes("alta (4/5)"));
+assert.ok(!sample.text.includes("ladrar"));
+assert.equal(descriptionES({traits:{}}).kind,"unavailable");
+console.log("12 comprobaciones de localización superadas.");
