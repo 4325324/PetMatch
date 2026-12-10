@@ -17,14 +17,27 @@ export function validOffers(x){
 export function compareOffers(offers,now=Date.now()){
  return validOffers({offers}).filter(o=>Number.isFinite(o.kg)&&o.kg>0).map(o=>({...o,unitPrice:o.price/o.kg,ageDays:Math.max(0,Math.floor((now-Date.parse(o.checked_at))/86400000)),stale:now-Date.parse(o.checked_at)>7*86400000})).sort((a,b)=>a.unitPrice-b.unitPrice);
 }
+const chainKey=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+export function chainMatch(o,c){
+ const key=chainKey(c),seller=chainKey(o?.store);
+ if(!key)return true;
+ // Match known retailer labels; do not confuse Walmart US with Walmart México by claiming local stock.
+ return seller===key||["mexico","mx","commx","com","online","tiendaenlinea"].some(s=>seller===key+s);
+}
+export function buildFoodQuery(b,stage,brand="",chain=""){
+ if(!b?.id||!["puppy","adult","senior"].includes(stage))throw Error("Selecciona raza y etapa de vida.");
+ return ["croquetas alimento para perros",({puppy:"cachorros",adult:"adultos",senior:"senior"})[stage],({small:"razas pequeñas",medium:"razas medianas",large:"razas grandes"})[b.size],String(brand).trim(),String(chain).trim()].filter(Boolean).join(" ").slice(0,180);
+}
+export function matchingOffers(data,b,stage,chain=""){
+ return validOffers(data).filter(o=>chainMatch(o,chain)&&["candidate","unknown"].includes(classifyOffer(o,b,stage).status));
+}
 function mount(){
  const $=id=>document.getElementById(id),form=$("budgetForm"),select=$("foodOffer"),status=$("priceStatus"),out=$("budgetResult");
  if(!form)return;
  const mxn=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
  let offers=[],loaded=false,contextId="",contextStage="";
  const updateStore=mountStores();
- const chainKey=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
- const chainMatch=(o,c)=>!c||chainKey(o.store).includes(chainKey(c));
+
  const breedSelect=$("budgetBreed"),stageSelect=$("budgetStage");const currentBreed=()=>catalog.find(b=>b.id===breedSelect.value);
  const keys=["limit","grams","kg","price","vet","groom","other"],cacheKey="petmatch-budget-mx-v3";
  try{const stored=JSON.parse(localStorage.getItem(cacheKey));if(stored){contextId=typeof stored.breed==="string"?stored.breed:"";contextStage=["puppy","adult","senior"].includes(stored.stage)?stored.stage:"";stageSelect.value=contextStage;}if(stored)for(const k of keys){if(typeof stored[k]==="string"&&stored[k].length<32&&Number.isFinite(Number(stored[k]))&&Number(stored[k])>=0)form.elements[k].value=stored[k]}}catch{}
@@ -78,22 +91,22 @@ function mount(){
  refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
  chooseBreed=id=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;contextChanged();$("budgetPanel").scrollIntoView({block:"start"})};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",contextChanged);
- form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";updateStore(null);$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
+ form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";updateStore(null);$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";updateStore(null);$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
  $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");apply(JSON.parse(await f.text()));$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
  $("liveSearch").addEventListener("click",async()=>{
   const btn=$("liveSearch"),msg=$("liveStatus"),b=currentBreed(),stage=stageSelect.value;
   if(!b||!stage){msg.textContent="Primero selecciona raza y etapa de vida.";return}
   const startId=b.id,startStage=stage,chain=$("liveChain").value,brand=$("liveQuery").value.trim();
-  const query=["croquetas alimento para perros",({puppy:"cachorros",adult:"adultos",senior:"senior"})[stage],({small:"razas pequeñas",medium:"razas medianas",large:"razas grandes"})[b.size],brand,chain].filter(Boolean).join(" ").slice(0,180);
+  const query=buildFoodQuery(b,stage,brand,chain);
   btn.disabled=true;msg.textContent="Consultando ofertas publicadas en México…";
   try{
    const r=await fetch("./api/prices",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"prices"},body:JSON.stringify({query}),signal:AbortSignal.timeout(35000)});
    let result;try{result=await r.json()}catch{throw Error("Para consultar precios, inicia PetMatch con python tools/serve.py y configura la clave SerpApi.") }
    if(!r.ok)throw Error(result.error||"Consulta no disponible.");
-   if(currentBreed()?.id!==startId||stageSelect.value!==startStage){msg.textContent="Cambió la raza o etapa durante la consulta. Vuelve a buscar.";return}
-   const rows=validOffers(result).filter(o=>chainMatch(o,chain));
-   if(!rows.length){msg.textContent="No se encontraron ofertas del comercio seleccionado. Se conserva el catálogo anterior.";return}
-   apply({offers:rows});msg.textContent=rows.length+" ofertas recibidas ahora. Verifica los productos, sus etiquetas y existencias.";
+   if(currentBreed()?.id!==startId||stageSelect.value!==startStage||$("liveChain").value!==chain||$("liveQuery").value.trim()!==brand){msg.textContent="Cambió la raza o etapa durante la consulta. Vuelve a buscar.";return}
+   const rows=matchingOffers(result,b,stage,chain);
+   if(!rows.length){msg.textContent="No se encontraron ofertas que coincidan con el comercio, tamaño o etapa. Se conserva el catálogo anterior de referencia.";return}
+   apply({offers:rows});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas utilizables recibidas ahora. Verifica las etiquetas y existencias.";
   }catch(e){msg.textContent=e.name==="TimeoutError"?"La consulta tardó demasiado. Intenta más tarde.":e.message; }
   finally{btn.disabled=false}
  });
