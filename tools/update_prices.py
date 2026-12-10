@@ -23,6 +23,18 @@ def package_kg(title):
     n, unit = matches[0]
     return float(n.replace(",", ".")) / (1000 if unit.lower() == "g" else 1)
 
+def advertised_weight(title, description=""):
+    weight = package_kg(title)
+    if weight is not None and weight > 0:
+        return weight
+    # Only explicit package wording in the description, never feeding amounts.
+    matches = re.findall(r"\b(?:bolsa|costal|saco|empaque|presentaci[oó]n|contenido neto)\s*(?:de|:)?\s*(\d+(?:[.,]\d+)?)\s*(kg|g)\b", description, re.I)
+    values = {float(n.replace(",", ".")) / (1000 if u.lower() == "g" else 1) for n, u in matches}
+    if len(values) == 1 and not re.search(r"\b(?:pack|paquete|piezas|multipack)\b|\d+\s*[x×]\s*\d+", title, re.I):
+        value = values.pop()
+        return value if value > 0 else None
+    return None
+
 def shopping(query, key, fresh=False):
     params = {"engine": "google_shopping", "q": query, "gl": "mx", "hl": "es", "google_domain": "google.com.mx", "api_key": key}
     if fresh:
@@ -45,7 +57,7 @@ def shopping(query, key, fresh=False):
             continue
         if item.get("installment") or re.search(r"\b(?:mensualidades|al mes|por mes|msi)\b", label, re.I):
             continue
-        rows.append({"title": title, "store": store, "price": amount, "currency": "MXN", "kg": package_kg(title),
+        rows.append({"title": title, "store": store, "price": amount, "currency": "MXN", "kg": advertised_weight(title, item.get("snippet") if isinstance(item.get("snippet"), str) else ""),
                      "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "SerpApi / Google Shopping México",
                      "url": item.get("product_link") or item.get("link") or "", "thumbnail": item.get("thumbnail") or "", "source_icon": item.get("source_icon") or "",
                      "description": item.get("snippet") if isinstance(item.get("snippet"), str) else "",
