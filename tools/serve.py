@@ -103,6 +103,9 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
             data = json.loads(self.rfile.read(size))
             name = data.get("name") if isinstance(data, dict) else None
+            providers = data.get("providers", ["dog", "ninjas"]) if isinstance(data, dict) else None
+            if not isinstance(providers, list) or not providers or len(providers) > 2 or any(not isinstance(p, str) or p not in ("dog", "ninjas") for p in providers) or len(set(providers)) != len(providers):
+                raise ValueError()
             if not isinstance(name, str) or not 2 <= len(name.strip()) <= 100:
                 raise ValueError()
         except (ValueError, TypeError):
@@ -110,7 +113,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not breed_lock.acquire(blocking=False):
             return self.respond(429, {"error": "Ya se están consultando fuentes"})
         try:
-            return self.respond(200, {"providers": lookup_all(name.strip())})
+            return self.respond(200, {"providers": lookup_all(name.strip(), providers)})
         finally:
             breed_lock.release()
 
