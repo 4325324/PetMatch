@@ -47,7 +47,9 @@ def lookup_breed(provider, name, getter=read_json):
         NINJAS_REQUESTS.append(now)
     try:
         result = getter(url + "?" + urlencode({parameter: name}), header, key)
-        rows = result if isinstance(result, list) else []
+        if not isinstance(result, list):
+            return {"status": "unavailable"}
+        rows = result
         matches = [row for row in rows if isinstance(row, dict) and isinstance(row.get("name"), str) and normalized(row["name"]) == normalized(name)]
         if len(matches) != 1:
             return {"status": "ambiguous" if len(matches) > 1 else "not_found"}
@@ -60,6 +62,24 @@ def lookup_breed(provider, name, getter=read_json):
     except Exception:
         return {"status": "unavailable"}
 
-def lookup_all(name, providers=None):
+def lookup_all(name, providers=None, aliases=None):
+    """Try the canonical name, then at most two catalog-provided aliases.
+    Never transfer values from a merely similar breed; ambiguous results stay unknown.
+    Each attempt counts toward the provider quota.
+    """
     selected = list(PROVIDERS) if providers is None else providers
-    return {p: lookup_breed(p, name) for p in selected}
+    names = [name]
+    seen = {normalized(name)}
+    for alias in (aliases or []):
+        key = normalized(alias)
+        if key and key not in seen and len(names) < 3:
+            names.append(alias)
+            seen.add(key)
+    results = {}
+    for provider in selected:
+        for candidate in names:
+            result = lookup_breed(provider, candidate)
+            if result["status"] != "not_found":
+                break
+        results[provider] = {**result, "queried_name": candidate}
+    return results
