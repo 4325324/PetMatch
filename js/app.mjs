@@ -2,8 +2,8 @@ import {rangeLabel,exerciseLabel,ratingLabel,evidence,adjustment,breedRows,crite
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
 import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=7";
 import {originES,descriptionES} from "./es.mjs?v=6";
-import {evaluate,rank,validateProfile,profileAdvice} from "./engine.mjs?v=8";
-import {loadCatalog,readCache} from "./api.mjs?v=6";
+import {evaluate,rank,validateProfile,profileAdvice} from "./engine.mjs?v=9";
+import {loadCatalog,readCache} from "./api.mjs?v=7";
 import {mountWorld} from "./world.mjs?v=4";
 import {mascotSVG,mountGuide} from "./mascot.mjs?v=4";
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
@@ -21,7 +21,7 @@ function image(b){const i=b.images.find(i=>safeUrl(i?.medium||i?.url||i?.thumb))
 document.addEventListener("error",e=>{if(e.target instanceof HTMLImageElement)e.target.hidden=true},true);
 function gauge(score){return '<div class="gauge" style="--p:'+(score??0)+'"><span>'+(score===null?"—":score+"%")+'</span></div>'}
 function life(b){return rangeLabel(b.life,"años")}
-function evidenceLine(r){const e=evidence(r);return e.known+"/"+e.total+" criterios con datos · Cobertura "+e.coverage+"% ponderada"}
+function evidenceLine(r){const e=evidence(r);return e.known+"/"+e.total+" criterios con datos · Cobertura "+e.coverage+"% ponderada"+(r.coverage<1?" · Rango posible "+r.scoreMin+"–"+r.scoreMax+"%":"")}
 function factList(b){return '<dl class="breed-facts">'+breedRows(b).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl>'}
 function card(b,r){return '<article class="breed">'+image(b)+'<div class="breedbody"><span class="tag">'+esc(sizeNames[b.size]||"Tamaño desconocido")+'</span><h3>'+esc(b.name)+'</h3><span class="muted">'+esc(life(b))+'</span>'+(r?'<div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(evidenceLine(r))+'</div></div></div>'+(r.warnings.length?'<small class="warning">'+esc(r.warnings[0])+'</small>':""):"")+'<div class="actions"><button class="secondary" data-detail="'+esc(b.id)+'">Ver ficha</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button>'+(r?'<button class="secondary" data-reason="'+esc(b.id)+'">¿Por qué?</button>':"")+'<button class="secondary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button>'+'</div></div></article>'}
 function empty(){return loading?'<div class="notice" role="status">Estamos preparando el catálogo de razas…</div>':'<div class="notice">No pudimos cargar las razas. Comprueba tu conexión y pulsa Actualizar.</div>'}
