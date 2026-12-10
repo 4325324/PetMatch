@@ -123,6 +123,9 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
             if city or state:
                 place = ", ".join(x.strip() for x in (city,state) if x.strip())
+            aliases = data.get("aliases", [])
+            if not isinstance(aliases,list) or len(aliases)>2 or any(not isinstance(a,str) or not 2<=len(a.strip())<=100 for a in aliases):
+                raise ValueError()
             start = data.get("start", 0)
             if type(start) is not int or not 0 <= start <= 200:
                 raise ValueError()
@@ -135,7 +138,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(429, {"error": "Espera unos segundos antes de buscar."})
             last_request = time.monotonic()
             try:
-                result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip(), start)
+                result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip(), start, [a.strip() for a in aliases])
             except Exception:
                 return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
             return self.respond(200, result)
