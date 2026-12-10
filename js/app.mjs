@@ -9,6 +9,7 @@ import {mountWorld} from "./world.mjs?v=4";
 import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=1";
+import {partitionCoverage,coverageGaps} from "./coverage-gate.mjs?v=1";
 import {mountListings} from "./listings.mjs?v=4";
 let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
@@ -59,7 +60,20 @@ function featured(direction=""){
  if(before.length)animateCarousel(stage,before,direction);
 }
 function renderChosen(){const chosen=lookup($("budgetBreed").value);if(!chosen)return;$("chosenBreedSummary").innerHTML='<div><span class="eyebrow">ALIMENTOS PARA</span><h3>'+esc(chosen.name)+'</h3><p>Productos según su tamaño y etapa de vida.</p></div>';}
-function recommendations(){const p=profile();ranked=rank(p,breeds);listings.options(ranked);updateCoverage();renderProfileAdvice($("profileAdvice"),profileAdvice(p));const good=ranked.filter(r=>r.status==="Compatible").length;$("matchSummary").textContent=breeds.length?good?good+" razas compatibles de "+breeds.length+" evaluadas. La afinidad es orientativa.":"No encontramos una raza plenamente compatible con tus preferencias actuales. Revisa las alternativas y sus necesidades antes de decidir.":"Aún no hay razas para evaluar.";featured();renderChosen();const highlighted=new Set(featuredRows().map(r=>r.breed.id)),filter=$("matchFilter").value,remaining=ranked.filter(r=>!highlighted.has(r.breed.id)&&(filter==="all"||r.status===filter));$("matches").innerHTML=remaining.length?remaining.slice(0,matchLimit).map(r=>card(r.breed,r)).join(""):ranked.length?'<p class="muted">No hay razas adicionales para este filtro; las destacadas permanecen arriba.</p>':empty();$("moreMatches").hidden=remaining.length<=matchLimit;$("moreMatchesHeading").hidden=false;scheduleCarousel()}
+function recommendations(){
+ const p=profile(),all=rank(p,breeds),{complete,pending}=partitionCoverage(all);
+ ranked=complete;listings.options(ranked);
+ if(!$("budgetPanel").hidden&&!complete.some(r=>r.breed.id===$("budgetBreed").value))$("budgetPanel").hidden=true;
+ updateCoverage();renderProfileAdvice($("profileAdvice"),profileAdvice(p));
+ const good=ranked.filter(r=>r.status==="Compatible").length;
+ $("matchSummary").textContent=breeds.length?ranked.length?(good?good+" razas compatibles. ":"No hay coincidencias plenamente compatibles. ")+ranked.length+" razas con todos los criterios de tu perfil.": "Aún no hay razas con información suficiente para evaluar todos tus criterios.": "Aún no hay razas para evaluar.";
+ $("coveragePending").textContent=pending.length?pending.length+" razas pendientes de información; no se incluyen en las recomendaciones.": "";
+ featured();renderChosen();
+ const highlighted=new Set(featuredRows().map(r=>r.breed.id)),filter=$("matchFilter").value,remaining=ranked.filter(r=>!highlighted.has(r.breed.id)&&(filter==="all"||r.status===filter));
+ $("matches").innerHTML=remaining.length?remaining.slice(0,matchLimit).map(r=>card(r.breed,r)).join(""):breeds.length?'<p class="muted">'+(ranked.length?"No hay más razas para este filtro.":"Consulta fuentes complementarias para recuperar datos.")+'</p>':empty();
+ $("moreMatches").hidden=remaining.length<=matchLimit;$("moreMatchesHeading").hidden=!ranked.length;scheduleCarousel();
+}
+
 const matchStage=$("matchStage");
 matchStage.tabIndex=0;matchStage.setAttribute("aria-label","Carrusel de razas. Flechas del teclado para cambiar; espacio para pausar o reanudar.");
 $("closeFoodCatalog").addEventListener("click",()=>{$("budgetPanel").hidden=true;matchStage.scrollIntoView({block:"center",behavior:reduceMotion.matches?"instant":"smooth"});scheduleCarousel()});
@@ -126,7 +140,15 @@ let stopEnrichment=false;
 const aliasesFor=b=>safeAliases(b,[...primaryBreeds.values()]);
 let sourceBusy=false;
 function applySources(b,providers){const base=primaryBreeds.get(b.id)||b,combined=combineResponses(sourceSessions.get(b.id),providers);sourceSessions.set(b.id,combined);const updated=mergeEvidence(base,combined,aliasesFor(base));breeds=breeds.map(v=>v.id===b.id?updated:v);return updated;}
-function updateCoverage(){const p=profile(),rows=breeds.map(b=>assessEvidence(primaryBreeds.get(b.id)||b,b,evaluate,p));const n=rows.length,known=rows.reduce((a,b)=>a+b.knownAfter-b.knownBefore,0),avg=k=>n?(100*rows.reduce((a,b)=>a+b[k],0)/n).toFixed(1):"0";$("sourceAudit").textContent="Razas consultadas: "+sourceSessions.size+"/"+n+" · Cobertura ponderada media: "+avg("before")+"% → "+avg("after")+"% · Criterios recuperados: "+known+" · Dictámenes modificados: "+rows.filter(x=>x.statusBefore!==x.statusAfter).length+" · Razas con todos los criterios del perfil: "+rows.filter(x=>x.after===1).length+"/"+n;const gaps={};for(const b of breeds)for(const f of evaluate(p,b).facts)if(f.value===null)gaps[f.label]=(gaps[f.label]||0)+1;$("sourceGaps").textContent=Object.keys(gaps).length?"Datos por confirmar (número de razas): "+Object.entries(gaps).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+": "+v).join(" · "):n?"Todos los criterios de este perfil tienen información.":"";}
+function updateCoverage(){
+ const p=profile(),evaluated=breeds.map(b=>evaluate(p,b)),{complete,pending}=partitionCoverage(evaluated),rows=breeds.map(b=>assessEvidence(primaryBreeds.get(b.id)||b,b,evaluate,p)),n=rows.length;
+ const known=rows.reduce((a,b)=>a+b.knownAfter-b.knownBefore,0),avg=k=>n?(100*rows.reduce((a,b)=>a+b[k],0)/n).toFixed(1):"0";
+ $("sourceAudit").textContent="Razas consultadas: "+sourceSessions.size+"/"+n+" · Cobertura media: "+avg("before")+"% → "+avg("after")+"% · Criterios recuperados: "+known+" · Completas para este perfil: "+complete.length+"/"+n;
+ const gaps=coverageGaps(pending);$("sourceGaps").textContent=gaps.length?"Datos por confirmar: "+gaps.map(g=>g.label+" ("+g.count+")").join(" · "):n?"Todos los criterios de este perfil tienen información.":"";
+ $("coverageRows").innerHTML=pending.sort((a,b)=>a.breed.name.localeCompare(b.breed.name)).map(r=>'<tr><td>'+esc(r.breed.name)+'</td><td>'+esc(r.facts.filter(f=>f.value===null).map(f=>f.label).join(", "))+'</td><td><button class="secondary" data-detail="'+esc(r.breed.id)+'">Ver fuentes</button></td></tr>').join("");
+ $("coverageDetails").hidden=!pending.length;
+}
+
 
 const sourceStatus={ok:"Consultada",no_key:"Falta clave",not_found:"Sin coincidencia exacta",ambiguous:"Coincidencia ambigua",denied:"Acceso no habilitado",quota:"Cuota agotada",unavailable:"No disponible"};
 function sourcePanel(b){
@@ -148,7 +170,7 @@ async function enrichBatch(button,all=false){
  let done=0,filled=0,blocked={},total=0;
  try{
  const enabled=await sourcesHealth();if(!enabled.dog&&!enabled.ninjas){status.textContent="Configura al menos una clave en el servidor local.";return}
- const p=profile(),pool=rank(p,breeds).filter(r=>needsLookup(sourceSessions.get(r.breed.id),enabled)).sort((a,b)=>Number(b.coverage<1)-Number(a.coverage<1));
+ const p=profile(),pool=partitionCoverage(rank(p,breeds)).pending.filter(r=>needsLookup(sourceSessions.get(r.breed.id),enabled));
  const batch=all?pool:pool.slice(0,5);total=batch.length;if(!total){status.textContent="No quedan razas pendientes para los proveedores configurados en esta sesión.";return}
  for(const {breed:b} of batch){
  if(stopEnrichment)break;
@@ -169,7 +191,7 @@ function render(){if(active==="afinidad")recommendations();else if(active==="raz
 function applyCatalog(data,live){primaryBreeds.clear();for(const b of data.breeds)primaryBreeds.set(b.id,b);breeds=data.breeds.map(b=>sourceSessions.has(b.id)?mergeEvidence(b,sourceSessions.get(b.id),aliasesFor(b)):b).sort((a,b)=>a.name.localeCompare(b.name));setBudgetBreeds(breeds);$("count").textContent=breeds.length;$("status").textContent=(live?"Catálogo disponible · ":"Catálogo guardado · ")+breeds.length+" razas"+(live?"":" · "+new Date(data.date).toLocaleDateString("es-MX"));selected=selected.map(id=>lookup(id)?id:"");render();updateCoverage()}
 async function connect(){if(loading||sourceBusy)return;loading=true;$("refresh").disabled=true;render();$("status").textContent="Preparando las razas…";try{applyCatalog(await loadCatalog(),true);toast("Catálogo actualizado")}catch(e){const cached=readCache();if(cached){applyCatalog(cached,false);toast("No se pudo actualizar; usando copia local.")}else{$("status").textContent="Catálogo no disponible";$("count").textContent="0";render();toast("No pudimos cargar las razas. Comprueba tu conexión e intenta actualizar.")}}finally{loading=false;$("refresh").disabled=false;render()}}
 document.addEventListener("petmatch:breed-selected",renderChosen);
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.tab||d.go)go(d.tab||d.go);else if(d.find&&lookup(d.find)){if($("detail").open)$("detail").close();go("afinidad");$("budgetPanel").hidden=true;listings.choose(d.find);scheduleCarousel()}else if(d.budget&&lookup(d.budget)){if($("detail").open)$("detail").close();go("afinidad");listings.close(false);$("budgetPanel").hidden=false;openBudgetFor(d.budget,true);scheduleCarousel()}else if(d.enrich&&lookup(d.enrich))enrichBreed(d.enrich,b);else if(d.detail&&lookup(d.detail))detail(lookup(d.detail));else if(d.add&&lookup(d.add)){if(selected.includes(d.add))return toast("Esta raza ya está en el comparador.");const slot=selected.indexOf("");if(slot===-1)return toast("El comparador admite tres razas. Quita una primero.");selected[slot]=d.add;toast("Raza añadida al comparador");if(active==="comparar")compare()}else if(d.reason&&lookup(d.reason)){if($("detail").open)$("detail").close();go("inferir");$("reasonBreed").value=d.reason;reasoning()}});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.tab||d.go)go(d.tab||d.go);else if(d.find&&lookup(d.find)){if($("detail").open)$("detail").close();go("afinidad");if(!ranked.some(r=>r.breed.id===d.find)){toast("Faltan datos de esta raza para tu perfil.");return;} $("budgetPanel").hidden=true;listings.choose(d.find);scheduleCarousel()}else if(d.budget&&lookup(d.budget)){if($("detail").open)$("detail").close();go("afinidad");listings.close(false);$("budgetPanel").hidden=false;openBudgetFor(d.budget,true);scheduleCarousel()}else if(d.enrich&&lookup(d.enrich))enrichBreed(d.enrich,b);else if(d.detail&&lookup(d.detail))detail(lookup(d.detail));else if(d.add&&lookup(d.add)){if(selected.includes(d.add))return toast("Esta raza ya está en el comparador.");const slot=selected.indexOf("");if(slot===-1)return toast("El comparador admite tres razas. Quita una primero.");selected[slot]=d.add;toast("Raza añadida al comparador");if(active==="comparar")compare()}else if(d.reason&&lookup(d.reason)){if($("detail").open)$("detail").close();go("inferir");$("reasonBreed").value=d.reason;reasoning()}});
 form.addEventListener("input",()=>{listings.invalidate();$("minutesOut").textContent=profile().minutes+" min";saveProfile()});form.addEventListener("submit",e=>{e.preventDefault();try{validateProfile(profile())}catch{toast("Revisa tus preferencias antes de continuar.");return}matchLimit=12;featuredIndex=0;go("afinidad")});$("start").onclick=()=>go("perfil");$("refresh").onclick=connect;$("enrichBatch").onclick=()=>enrichBatch($("enrichBatch"));$("enrichAll").onclick=()=>enrichBatch($("enrichAll"),true);$("enrichStop").onclick=()=>{stopEnrichment=true;$("enrichStop").disabled=true;$("enrichStatus").textContent="Pausando después de la consulta actual…";};$("theme").onclick=()=>{document.body.classList.toggle("dark");try{localStorage.setItem("petmatch-theme",document.body.classList.contains("dark")?"dark":"light")}catch{}};$("search").oninput=$("sizeFilter").onchange=()=>{catalogLimit=12;catalog()};$("matchFilter").onchange=()=>{matchLimit=12;recommendations()};$("moreMatches").onclick=()=>{matchLimit+=12;recommendations()};$("moreCatalog").onclick=()=>{catalogLimit+=12;catalog()};$("selectors").onchange=e=>{const i=Number(e.target.dataset.slot),v=e.target.value;if(!Number.isInteger(i)||i<0||i>=selected.length)return;if(v&&!lookup(v))return;if(v&&selected.includes(v)&&selected[i]!==v){toast("Selecciona una raza diferente");compare();return}selected[i]=v;compare()};$("reasonBreed").onchange=reasoning;$("closeDetail").onclick=()=>$("detail").close();
 function simulate(){
  const b=lookup($("reasonBreed").value),p=profile(),minutes=Number($("simMinutes").value);
