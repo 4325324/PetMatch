@@ -37,7 +37,7 @@ export function locationEvidence(text,{city="",state="",country="mx"}={}){
  const inferredRegion=!!state&&mentionedCities.some(([,s])=>normalizeText(s)===normalizeText(state));
  const stateOk=!state||present(state)||cityImplies||inferredRegion;
  const regions=country==="mx"?MX_STATES:country==="us"?US_STATES:[];
- const wrongState=!!state&&regions.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&present(s))&&!present(state)&&!inferredRegion;
+ const wrongState=!!state&&regions.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&present(s))&&!present(state);
  const wrongCity=!!city&&!cityOk&&(Object.keys(cityMap).some(c=>hasTerm(text,c))||(internationalCities[country]||[]).some(c=>hasTerm(text,c)));
  const otherCityRegion=!!state&&mentionedCities.length>0&&!inferredRegion&&!present(state);
  const knownConflict=wrongState||wrongCity||otherCityRegion||!!(state&&city&&inferredState&&normalizeText(state)!==normalizeText(inferredState));
