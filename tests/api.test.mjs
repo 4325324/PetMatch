@@ -12,3 +12,16 @@ await assert.rejects(loadCatalog(async()=>({ok:false,status:503})),/HTTP 503/);
 assert.equal(readCache().breeds.length,3,"Conservar caché tras fallo");
 await assert.rejects(loadCatalog(async()=>({ok:true,json:async()=>({data:[]})})),/Catálogo vacío/);
 console.log("6 comprobaciones API simulada superadas.");
+
+const row=(id)=>({id,attributes:{name:id,traits:{energy:3}}});
+let seen=[];
+const complete=await loadCatalog(async url=>{seen.push(url);return {ok:true,json:async()=>seen.length===1?{data:[row("a")],meta:{pagination:{current:1,last:2,records:2}},links:{next:"https://dogapi.dog/api/v2/breeds?page[number]=2"}}:{data:[row("b")],meta:{pagination:{current:2,last:2,records:2}}}}});
+assert.equal(complete.breeds.length,2,"Catálogo completo");
+assert.ok(seen[1].includes("page%5Bsize%5D=100"),"Conservar tamaño de página");
+await assert.rejects(loadCatalog(async()=>({ok:true,json:async()=>({data:[row("a")],meta:{pagination:{current:1,last:1,records:2}}})})),/Catálogo incompleto/);
+await assert.rejects(loadCatalog(async()=>({ok:true,json:async()=>({data:[row("a")],meta:{pagination:{current:2,last:2,records:1}}})})),/Página inesperada/);
+await assert.rejects(loadCatalog(async()=>({ok:true,json:async()=>({data:[row("a")],links:{next:"https://example.com/breeds"}})})),/Paginación no válida/);
+assert.equal(readCache().breeds.length,2,"Caché preservada tras catálogo incompleto");
+mem.set("petmatch-catalog-v1",JSON.stringify({breeds:[null],date:new Date().toISOString()}));
+assert.equal(readCache(),null,"Caché corrupta rechazada");
+console.log("7 comprobaciones adicionales superadas.");
