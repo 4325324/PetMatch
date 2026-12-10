@@ -22,9 +22,31 @@ export function adjustment(f,p,b){
  case "R07":return "Revisa si puedes convivir con este tamaño o conserva tu preferencia y elige otra raza.";
  case "R08":return "Considera el entorno, las normas de ruido y el entrenamiento; no se garantiza que el perro sea silencioso.";
  case "R09":return "Reserva tiempo o recursos para el aseo; si no es viable, considera otra raza.";
+ case "R17":return "Considera la limpieza y el cepillado; si necesitas poca caída de pelo, busca otra raza.";
+ case "R18":return "Valora si puedes aceptar el babeo y la limpieza adicional.";
+ case "R19":return "Organiza presentaciones supervisadas y considera otra raza si recibes visitas frecuentes.";
  default:return "Comprueba si esta característica encaja con tu rutina y tus preferencias reales.";
  }
 }
 export function breedRows(b){
  return [["Tamaño",({small:"Pequeño",medium:"Mediano",large:"Grande"})[b.size]||"No disponible"],["Esperanza de vida",rangeLabel(b.life,"años")],["Peso macho",rangeLabel(b.weight,"kg")],["Peso hembra",rangeLabel(b.weightFemale,"kg")],["Altura macho",rangeLabel(b.height,"cm")],["Altura hembra",rangeLabel(b.heightFemale,"cm")],["Ejercicio adulto",exerciseLabel(b)]];
+}
+
+export function criterionValues(f,p,b){
+ const t=b.traits||{},size={small:"Pequeño",medium:"Mediano",large:"Grande"},activity=["","Muy tranquilo","Tranquilo","Moderado","Activo","Muy activo"];
+ const rate=k=>ratingLabel(t[k]);
+ const pairs={
+ R01:[p.minutes+" min/día",exerciseLabel(b)],
+ R02:[activity[p.activity]||"No disponible",rate("energy")],
+ R03:["Departamento",rate("apartment_friendly")+" (adaptación)"],
+ R04:[p.training==="little"?"Poco tiempo de educación":"Primer perro",rate("trainability")+" (facilidad)"],
+ R05:["Hay niños",rate("good_with_children")],
+ R06:["Hay otros perros",rate("good_with_dogs")],
+ R07:[size[p.size]||"Sin preferencia",size[b.size]||"No disponible"],
+ R08:[p.noise==="low"?"Baja":"Moderada",rate("barking")],
+ R09:["Poco mantenimiento",rate("grooming")],
+ R13:[({calm:"Tranquilo",playful:"Juguetón",social:"Sociable y cariñoso",independent:"Independiente"})[p.companion]||"Sin preferencia",f.value===null?"No confirmado":f.detail],
+ R17:["Poca caída",rate("shedding")],R18:["Poco babeo",rate("drooling")],R19:["Visitas frecuentes",rate("good_with_strangers")]
+ };
+ return pairs[f.id]||["No disponible",f.detail];
 }
