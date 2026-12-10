@@ -79,28 +79,22 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
     lang, country_name = countries[country]
     if mode not in ("sale", "adoption"):
         raise ValueError("Solo anuncios de venta o adopción")
-    terms = {"es": ('(cachorros OR perros) ("en venta" OR "se vende" OR "camada disponible" OR "cachorros disponibles") -peluche -croquetas',
-                    '(perros OR cachorros) ("en adopción" OR "adopción responsable")'),
-             "en": ('(puppies OR dogs) ("for sale" OR "puppies available" OR "available puppies") -plush -kibble',
-                    '(dogs OR puppies) ("for adoption" OR "available for adoption")'),
-             "pt": ('(cães OR filhotes) ("à venda" OR "filhotes disponíveis" OR "venda") -pelúcia',
-                    '(cães OR filhotes) ("adoção" OR "adotar")'),
-             "fr": ('(chiots OR chiens) ("à vendre" OR "chiots disponibles" OR "vente") -peluche',
-                    '(chiens OR chiots) ("à adopter" OR "adoption")'),
-             "de": ('(Welpen OR Hunde) ("zu verkaufen" OR "Welpen verfügbar" OR "Verkauf") -Plüschtier',
-                    '(Hunde OR Welpen) ("Vermittlung" OR "zur Adoption")')}
+    # Natural search phrases recover indexed classifieds and sellers, not only exact wording.
+    terms = {"es": ("cachorros venta", "perros adopción"),
+             "en": ("puppies for sale", "dogs adoption"),
+             "pt": ("filhotes venda", "cães adoção"),
+             "fr": ("chiots vente", "chiens adoption"),
+             "de": ("Welpen kaufen", "Hunde Adoption")}
     phrase = terms[lang][0 if mode == "sale" else 1]
-    # Breed terms and location are user/catalog text, not arbitrary search operators.
     clean_term = lambda x: re.sub(r'[^\w\s.,()\-]', " ", x).strip()
     region = ", ".join(clean_term(x) for x in (city,state) if x.strip()) or clean_term(place)
-    names = list(dict.fromkeys(clean_term(n) for n in (breed, *aliases) if clean_term(n)))
-    breed_query = "(" + " OR ".join('"' + n + '"' for n in names) + ")"
-    query = " ".join(x for x in (breed_query, phrase, region, country_name) if x)
+    query = " ".join(x for x in (clean_term(breed), phrase, region, country_name) if x)
     params = {"engine": "google", "device":"desktop", "q":query, "hl":lang, "api_key":key, "start":start}
     if country != "world":
         params["gl"] = country
         if region:
             params["location"] = ", ".join(x for x in (region, country_name) if x)
+        # Location is also in the query; it never proves a seller is local.
     return params
 
 def normalize_places(data):
