@@ -1,4 +1,4 @@
-import {classifyOffer,careNotes} from "./care.mjs?v=1";
+import {classifyOffer,careNotes} from "./care.mjs?v=2";
 import {mountStores} from "./stores.mjs?v=1";
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
@@ -61,7 +61,7 @@ function mount(){
   const filtered=currentBreed()&&stageSelect.value?offers.filter(o=>(o.title+" "+o.store).toLowerCase().includes(q)):[];
   const sorted=matchingOffers({offers:filtered},currentBreed(),stageSelect.value).map(o=>({...o,unitPrice:Number.isFinite(o.kg)&&o.kg>0?o.price/o.kg:null,stale:Date.now()-Date.parse(o.checked_at)>7*86400000})).sort((a,b)=>Number(classifyOffer(b,currentBreed(),stageSelect.value).status==="candidate")-Number(classifyOffer(a,currentBreed(),stageSelect.value).status==="candidate")||(a.unitPrice??Infinity)-(b.unitPrice??Infinity)||a.price-b.price);
   if(!sorted.length){text(table,"p","No hay alimentos publicados para esta selección. Consulta ofertas o importa un catálogo; no se muestran productos inventados.");return}
-  text(table,"p","Primero se muestran coincidencias de tamaño y etapa anunciados; después, opciones por verificar. Dentro de cada grupo se ordena por precio/kg. No equivale a calidad nutricional. Envío no incluido.");
+  text(table,"p","Verde: coincide con tamaño y etapa anunciados. Amarillo: faltan datos. Verifica la etiqueta; no es una evaluación nutricional. Precios sin envío.");
   for(const o of sorted.slice(0,30)){
    const card=document.createElement("div");card.className="food-card";table.append(card);
    function picture(parent,url,cls,alt){
@@ -69,13 +69,13 @@ function mount(){
    }
    const photo=document.createElement("div");photo.className="food-photo";card.append(photo);if(!picture(photo,o.thumbnail,"food-product-img","Imagen de "+o.title))text(photo,"span","Imagen no disponible");
    const seller=document.createElement("div");seller.className="food-seller";card.append(seller);picture(seller,o.source_icon,"seller-icon","");text(seller,"strong",o.store);
-   text(card,"h4",o.title);text(card,"p",typeof o.description==="string"&&o.description.trim()?o.description.slice(0,650):"Descripción del vendedor no disponible. Consulta la ficha original.");
-   text(card,"small",classifyOffer(o,currentBreed(),stageSelect.value).reason);
+   const verdict=classifyOffer(o,currentBreed(),stageSelect.value);const badge=text(card,"span",verdict.status==="candidate"?"✓ Recomendado por perfil":"Por verificar");badge.className="food-fit "+(verdict.status==="candidate"?"food-fit-match":"food-fit-review");text(card,"h4",o.title);text(card,"p",typeof o.description==="string"&&o.description.trim()?o.description.slice(0,650):"Descripción del vendedor no disponible. Consulta la ficha original.");
+   text(card,"small",verdict.reason);
    const price=text(card,"strong",mxn.format(o.price));price.className="food-price";
-   text(card,"p",o.unitPrice===null?"Peso de presentación por confirmar":o.kg+" kg · "+mxn.format(o.unitPrice)+"/kg");
+   const pack=text(card,"p",o.unitPrice===null?"Peso: no disponible":"Bolsa: "+o.kg+" kg · "+mxn.format(o.unitPrice)+"/kg");pack.className="food-pack";
    try{const u=new URL(o.url);if(u.protocol==="https:"){const a=text(card,"a","Ver producto en tienda");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer"}}catch{}
    text(card,"small",o.source+" · "+new Date(o.checked_at).toLocaleDateString("es-MX")+(o.stale?" · Precio de hace más de 7 días: verificar":" · Verificar disponibilidad"));
-   const button=text(card,"button","Usar en mi presupuesto");button.type="button";button.className="secondary";button.addEventListener("click",()=>{select.value=String(offers.findIndex(v=>v.title===o.title&&v.store===o.store&&v.price===o.price&&v.checked_at===o.checked_at));select.dispatchEvent(new Event("change"))});
+   const button=text(card,"button","Usar en mi presupuesto");button.type="button";button.className="secondary";button.addEventListener("click",()=>{select.value=String(offers.findIndex(v=>v.title===o.title&&v.store===o.store&&v.price===o.price&&v.checked_at===o.checked_at));select.dispatchEvent(new Event("change"));const details=form.closest("details");if(details)details.open=true;form.scrollIntoView({block:"start",behavior:"smooth"})});
   }
  }
  function apply(data){
@@ -114,7 +114,7 @@ function mount(){
    if(!r.ok)throw Error(result.error||"Consulta no disponible.");
    if(currentBreed()?.id!==startId||stageSelect.value!==startStage||$("liveChain").value!==chain||$("liveQuery").value.trim()!==brand){msg.textContent="Cambió la raza o etapa durante la consulta. Vuelve a buscar.";return}
    const rows=matchingOffers(result,b,stage,chain);
-   if(!rows.length){msg.textContent="No se encontraron ofertas que coincidan con el comercio, tamaño o etapa. Se conserva el catálogo anterior de referencia.";return}
+   if(!rows.length){msg.textContent="Sin ofertas para esta búsqueda. Prueba otra tienda o marca; las anteriores siguen como referencia.";return}
    apply({offers:rows});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas utilizables recibidas ahora. Verifica las etiquetas y existencias.";
   }catch(e){msg.textContent=e.name==="TimeoutError"?"La consulta tardó demasiado. Intenta más tarde.":e.message; }
   finally{btn.disabled=false}
