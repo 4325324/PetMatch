@@ -2,7 +2,9 @@
 import json
 import os
 import time
-from http.server import SimpleHTTPRequestHandler, HTTPServer
+import threading
+import mimetypes
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from update_prices import shopping
@@ -12,10 +14,16 @@ KEY = os.environ.get("SERPAPI_KEY", "").strip()
 PORT = 8000
 ORIGINS = {f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}"}
 last_request = 0.0
+search_lock = threading.Lock()
+mimetypes.add_type('text/javascript', '.mjs')
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def setup(self):
+        self.request.settimeout(45)
+        super().setup()
 
     def allowed_static(self):
         p = urlsplit(self.path).path
@@ -26,6 +34,8 @@ class Handler(SimpleHTTPRequestHandler):
         )
 
     def do_GET(self):
+        if self.path == "/api/health":
+            return self.respond(200, {"status": "ok", "key_configured": bool(KEY)})
         if not self.allowed_static():
             self.send_error(404)
             return
@@ -64,17 +74,21 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {"error": "Búsqueda inválida."})
-        if time.monotonic() - last_request < 2:
-            return self.respond(429, {"error": "Espera unos segundos antes de consultar de nuevo."})
-        last_request = time.monotonic()
+        if not search_lock.acquire(blocking=False):
+            return self.respond(429, {"error": "Ya hay una consulta en curso."})
         try:
-            offers = shopping(query.strip() + " México", KEY, fresh=True)
+            if time.monotonic() - last_request < 2:
+                return self.respond(429, {"error": "Espera unos segundos antes de consultar de nuevo."})
+            last_request = time.monotonic()
+            try:
+                offers = shopping(query.strip() + " México", KEY, fresh=True)
+            except Exception:
+                return self.respond(502, {"error": "No se pudo consultar el proveedor; revisa conexión, clave y cuota."})
             return self.respond(200, {"offers": offers})
-        except Exception:
-            # No revelar URLs, errores del proveedor ni credenciales.
-            return self.respond(502, {"error": "No se pudo consultar el proveedor; revisa conexión, clave y cuota."})
+        finally:
+            search_lock.release()
 
 if __name__ == "__main__":
-    print("PetMatch local: http://localhost:8000")
+    print("PetMatch local: http://127.0.0.1:8000")
     print("Búsquedas de precios: " + ("clave configurada" if KEY else "sin clave; disponible búsqueda manual"))
-    HTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
