@@ -53,9 +53,32 @@ export function mergeEvidence(base,providers){
  }
  return b;
 }
-export async function consultSources(name,fetcher=fetch){
- const r=await fetcher("./api/breed-sources",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"breed-sources"},body:JSON.stringify({name}),signal:AbortSignal.timeout(30000)});
+export async function consultSources(name,fetcher=fetch,providers=["dog","ninjas"]){
+ const r=await fetcher("./api/breed-sources",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"breed-sources"},body:JSON.stringify({name,providers}),signal:AbortSignal.timeout(30000)});
  if(!r.ok)throw Error("No se pudieron consultar las fuentes complementarias.");
  const data=await r.json();if(!data?.providers)throw Error("Respuesta inválida del servidor.");
  return data.providers;
+}
+
+export function combineResponses(previous={},latest={}){
+ const out={};
+ for(const p of ["dog","ninjas"]){
+  const a=previous[p],b=latest[p];
+  out[p]=b?.status==="ok"||!a||a.status!=="ok"?b||a||{status:"unavailable"}:a;
+ }
+ return out;
+}
+export function terminalResponse(item){return ["ok","not_found","ambiguous"].includes(item?.status)}
+export function needsLookup(providers,enabled){
+ return ["dog","ninjas"].some(p=>enabled[p]&&!terminalResponse(providers?.[p]));
+}
+export function assessEvidence(before,after,evaluate,profile){
+ const a=evaluate(profile,before),b=evaluate(profile,after);
+ return {before:a.coverage,after:b.coverage,knownBefore:a.facts.filter(f=>f.value!==null).length,knownAfter:b.facts.filter(f=>f.value!==null).length,scoreBefore:a.score,scoreAfter:b.score,statusBefore:a.status,statusAfter:b.status};
+}
+export async function sourcesHealth(fetcher=fetch){
+ const r=await fetcher("./api/breed-sources/health",{cache:"no-store",signal:AbortSignal.timeout(5000)});
+ if(!r.ok)throw Error("Servidor de fuentes no disponible.");
+ const x=await r.json();
+ return {dog:x?.providers?.dog===true,ninjas:x?.providers?.ninjas===true};
 }
