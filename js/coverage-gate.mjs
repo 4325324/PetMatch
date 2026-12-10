@@ -26,3 +26,11 @@ export function auditBreed(b){
  const fields=[...core,...extra],missing=fields.filter(x=>!x[1]).map(x=>x[0]);
  return {name:b.name,coreComplete:core.every(x=>x[1]),richComplete:!missing.length,known:fields.length-missing.length,total:fields.length,missing};
 }
+
+// Explicit size is a selection constraint, not merely a score bonus.
+// Keep excluded breeds in the catalog and allow independent comparisons.
+export function selectRecommendations(profile,ranked){
+ const {complete,pending}=partitionCoverage(ranked);
+ const matchesSize=row=>profile.size==="any"||row.breed.size===profile.size;
+ return {eligible:complete.filter(matchesSize),pending:pending.filter(matchesSize),excludedSize:complete.filter(row=>!matchesSize(row))};
+}
