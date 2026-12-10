@@ -117,6 +117,11 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
             if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption","breeders","shelters","fcm"):
                 raise ValueError()
+            city, state = data.get("city", ""), data.get("state", "")
+            if any(not isinstance(x, str) or len(x)>100 for x in (city,state)):
+                raise ValueError()
+            if city or state:
+                place = ", ".join(x.strip() for x in (city,state) if x.strip())
             if mode == "fcm" and country != "mx":
                 raise ValueError()
             if mode in ("breeders","shelters") and (country == "world" or not place.strip()):
@@ -130,7 +135,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(429, {"error": "Espera unos segundos antes de buscar."})
             last_request = time.monotonic()
             try:
-                result = search_publications(breed.strip(), place.strip(), country, mode, KEY)
+                result = search_publications(breed.strip(), place.strip(), country, mode, KEY, city.strip(), state.strip())
             except Exception:
                 return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
             return self.respond(200, result)
