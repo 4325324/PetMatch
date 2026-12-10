@@ -25,8 +25,9 @@ R01–R09 evalúan ejercicio, actividad, vivienda, entrenamiento, niños, otros 
 ## Pruebas
 ```sh
 node tests/engine.test.mjs
+node tests/api.test.mjs
 ```
-22 casos iniciales con fixtures sintéticos. No son pruebas con perros reales ni una certificación veterinaria. Verificar también con navegador: estado de conexión, número de razas, créditos, cambio de perfil, filtros, selección de tres razas, simulador y recarga con caché. La llamada en vivo desde el entorno de desarrollo no pudo completarse por resolución DNS; el usuario reportó recibir JSON desde su navegador. Queda pendiente prueba completa en navegador y publicación en GitHub Pages.
+23 casos del motor y seis comprobaciones de carga simulada con fixtures sintéticos. No son pruebas con perros reales ni una certificación veterinaria. Verificar también con navegador: estado de conexión, número de razas, créditos, cambio de perfil, filtros, selección de tres razas, simulador y recarga con caché. La llamada en vivo desde el entorno de desarrollo no pudo completarse por resolución DNS; el usuario reportó recibir JSON desde su navegador. Queda pendiente prueba completa en navegador y publicación en GitHub Pages.
 
 ## Referencias
 - Dog API: https://dogapi.dog/docs/api-v2
