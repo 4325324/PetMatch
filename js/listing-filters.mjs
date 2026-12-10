@@ -15,7 +15,9 @@ export function locationEvidence(text,{city="",state="",country="mx"}={}){
  const cityOk=!city||hasTerm(text,city);
  const cityImplies=country==="mx"&&cityOk&&Object.entries(knownCityState).some(([c,s])=>normalizeText(c)===normalizeText(city)&&s===state);
  const stateOk=!state||statePresent(text,state)||cityImplies;
- const knownConflict=country==="mx"&&state&&MX_STATES.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&hasTerm(text,s))&&!statePresent(text,state);
+ const wrongState=country==="mx"&&state&&MX_STATES.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&hasTerm(text,s))&&!statePresent(text,state);
+ const wrongCity=country==="mx"&&city&&!cityOk&&Object.keys(knownCityState).some(c=>hasTerm(text,c));
+ const knownConflict=wrongState||wrongCity;
  const countryOk=country==="world"||any(text,countryNames[country]||[])||country==="mx"&&(stateOk&&!!state||cityOk&&Object.keys(knownCityState).some(c=>normalizeText(c)===normalizeText(city)));
  return {match:cityOk&&stateOk&&countryOk&&!knownConflict,conflict:!!knownConflict,cityOk,stateOk,countryOk};
 }
@@ -31,8 +33,11 @@ export function assessListing(d,filters){
  const shelters=any(text,["refugio","refugios","rescate","protectora","animal shelter","dog shelter","rescue","adoption center","centro de adopción","abrigo","tierheim","refuge"]);
  const educational=any(d.title,["cuánto cuesta","cuánto cuestan","precio promedio","guía","how much","price guide","características de la raza"]);
  const kindOk=mode==="sale"?sale&&!educational:mode==="adoption"?adoption&&!educational:mode==="breeders"?breeders:mode==="shelters"?shelters:mode==="fcm"?breeders||any(text,["camada","camadas"]):true;
- const opposite=mode==="sale"&&adoption&&!sale||mode==="adoption"&&sale&&!adoption||mode==="breeders"&&shelters&&!breeders||mode==="shelters"&&breeders&&!shelters;
- if(opposite||location.conflict||educational||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
+ const titleAdoption=any(d.title,["en adopción","adopción","adoptar","adopta","adoption","adopt","adoção","vermittlung"]);
+ const titleSale=any(d.title,["en venta","a la venta","se vende","se venden","venta","vendo","for sale","venda","à vendre","verkauf"]);
+ const accessories=any(d.title,["peluche","disfraz","figura","llavero","camiseta","taza","juguete","toy figurine","plush","accesorios","croquetas","collar para","ropa para"]);
+ const opposite=mode==="sale"&&(adoption&&!sale||titleAdoption&&!titleSale)||mode==="adoption"&&(sale&&!adoption||titleSale&&!titleAdoption)||mode==="breeders"&&shelters&&!breeders||mode==="shelters"&&breeders&&!shelters;
+ if(opposite||location.conflict||educational||accessories||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
  const reasons=[];
  if(!location.match)reasons.push("Ubicación exacta no comprobada");
  if(!breedMatch&&!maps)reasons.push("Raza no identificada en la publicación");
