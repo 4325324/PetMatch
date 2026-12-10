@@ -21,14 +21,21 @@ function gauge(score){return '<div class="gauge" style="--p:'+(score??0)+'"><spa
 function life(b){return Number.isFinite(b.life?.min)&&Number.isFinite(b.life?.max)?b.life.min+"–"+b.life.max+" años":"No disponible"}
 function card(b,r){return '<article class="breed">'+image(b)+'<div class="breedbody"><span class="tag">'+esc(sizeNames[b.size]||"Tamaño desconocido")+'</span><h3>'+esc(b.name)+'</h3><span class="muted">'+esc(life(b))+'</span>'+(r?'<div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(r.coverage<1?"Información parcial":"Según tu perfil")+'</div></div></div>'+(r.warnings.length?'<small class="warning">'+esc(r.warnings[0])+'</small>':""):"")+'<div class="actions"><button class="secondary" data-detail="'+esc(b.id)+'">Ver ficha</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button>'+(r?'<button class="secondary" data-reason="'+esc(b.id)+'">¿Por qué?</button>':"")+'<button class="secondary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button>'+'</div></div></article>'}
 function empty(){return loading?'<div class="notice" role="status">Estamos preparando el catálogo de razas…</div>':'<div class="notice">No pudimos cargar las razas. Comprueba tu conexión y pulsa Actualizar.</div>'}
-let carouselPaused=false,carouselHovered=false,carouselVisible=true,carouselTimer=null;
+let carouselPaused=false,carouselVisible=true,carouselTimer=null;
 const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
 const featuredRows=()=>ranked.filter(r=>r.status==="Compatible"||r.status==="Compatibilidad moderada").slice(0,8);
 function scheduleCarousel(){
  clearTimeout(carouselTimer);
  const stage=$("matchStage");
- if(active!=="afinidad"||carouselPaused||carouselHovered||!carouselVisible||document.hidden||reduceMotion.matches||stage.hidden||stage.contains(document.activeElement)||!$("budgetPanel").hidden||$("detail").open||featuredRows().length<2)return;
- carouselTimer=setTimeout(()=>{featuredIndex++;featured("forward");scheduleCarousel()},3000);
+ const focused=document.activeElement;
+ const interacting=stage.contains(focused)&&focused.matches(":focus-visible")&&!focused.matches("[data-play]");
+ if(active!=="afinidad"||carouselPaused||!carouselVisible||document.hidden||stage.hidden||interacting||!$("budgetPanel").hidden||$("detail").open||featuredRows().length<2)return;
+ carouselTimer=setTimeout(()=>{
+  const keepPlayFocus=stage.contains(document.activeElement)&&document.activeElement.matches("[data-play]");
+  featuredIndex++;featured("forward");
+  if(keepPlayFocus)stage.querySelector("[data-play]")?.focus({preventScroll:true});
+  scheduleCarousel();
+ },3000);
 }
 function featured(direction=""){
  const stage=$("matchStage"),top=featuredRows();stage.hidden=!top.length;
@@ -40,25 +47,24 @@ function featured(direction=""){
  const credit=esc(a?.author||"Autor no indicado")+" · "+esc(a?.license||"Licencia no indicada");
  return '<div class="stage-side '+(offset<0?"previous":"next")+'"><button type="button" class="stage-side-select" data-feature="'+i+'" aria-label="Ver '+esc(dog.name)+'"><span class="stage-side-photo"><span aria-hidden="true">🐾</span>'+(url?'<img alt="" src="'+esc(url)+'">':"")+'</span><strong>'+esc(dog.name)+'</strong></button>'+(url?'<small class="stage-side-credit">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+credit+'</a>':credit)+(lic?' · <a href="'+esc(lic)+'" target="_blank" rel="noopener">Licencia</a>':'')+'</small>':'')+'</div>'};
  const count=top.length;
- stage.innerHTML='<div class="stage-title"><span class="eyebrow">DESCUBRE TUS AFINIDADES</span><span class="stage-position">'+(featuredIndex+1)+' / '+count+'</span></div><div class="stage-deck" data-direction="'+esc(direction)+'">'+side(-1)+'<article class="stage-center"><div class="stage-photo">'+image(b)+'</div><div class="stage-content"><span class="eyebrow">'+(r.status==="Compatible"?"UNA RAZA QUE PODRÍA ENCAJAR CONTIGO":"CONOCE ESTA POSIBILIDAD")+'</span><h3>'+esc(b.name)+'</h3><div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(r.coverage<1?"Información parcial":"Según tus preferencias")+'</div></div></div>'+(r.warnings.length?'<p class="warning">'+esc(r.warnings[0])+'</p>':'')+'<div class="stage-actions"><button class="primary" data-reason="'+esc(b.id)+'">Descubrir nuestra afinidad →</button><button class="primary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button></div></div></article>'+side(1)+'</div><div class="stage-controls"><button class="secondary stage-arrow" data-step="-1" aria-label="Raza anterior" '+(count<2?"disabled":"")+'>←</button><div class="stage-dots">'+top.map((v,i)=>'<button type="button" data-feature="'+i+'" aria-label="Ver '+esc(v.breed.name)+'" aria-pressed="'+(i===featuredIndex)+'"></button>').join("")+'</div><button class="secondary stage-arrow" data-step="1" aria-label="Raza siguiente" '+(count<2?"disabled":"")+'>→</button><button class="secondary stage-play" data-play="true" '+(count<2||reduceMotion.matches?"disabled":"")+' aria-pressed="'+carouselPaused+'">'+(carouselPaused?"▶ Reproducir":"Ⅱ Pausar")+'</button></div>';
+ stage.innerHTML='<div class="stage-title"><span class="eyebrow">DESCUBRE TUS AFINIDADES</span><span class="stage-position">'+(featuredIndex+1)+' / '+count+'</span></div><div class="stage-deck" data-direction="'+esc(direction)+'">'+side(-1)+'<article class="stage-center"><div class="stage-photo">'+image(b)+'</div><div class="stage-content"><span class="eyebrow">'+(r.status==="Compatible"?"UNA RAZA QUE PODRÍA ENCAJAR CONTIGO":"CONOCE ESTA POSIBILIDAD")+'</span><h3>'+esc(b.name)+'</h3><div class="scoreline">'+gauge(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+(r.coverage<1?"Información parcial":"Según tus preferencias")+'</div></div></div>'+(r.warnings.length?'<p class="warning">'+esc(r.warnings[0])+'</p>':'')+'<div class="stage-actions"><button class="primary" data-reason="'+esc(b.id)+'">Descubrir nuestra afinidad →</button><button class="primary" data-budget="'+esc(b.id)+'">Elegir y ver alimentos</button><button class="secondary" data-add="'+esc(b.id)+'">+ Comparar</button></div></div></article>'+side(1)+'</div><div class="stage-controls"><button class="secondary stage-arrow" data-step="-1" aria-label="Raza anterior" '+(count<2?"disabled":"")+'>←</button><div class="stage-dots">'+top.map((v,i)=>'<button type="button" data-feature="'+i+'" aria-label="Ver '+esc(v.breed.name)+'" aria-pressed="'+(i===featuredIndex)+'"></button>').join("")+'</div><button class="secondary stage-arrow" data-step="1" aria-label="Raza siguiente" '+(count<2?"disabled":"")+'>→</button><button class="secondary stage-play" data-play="true" '+(count<2?"disabled":"")+' aria-pressed="'+carouselPaused+'">'+(carouselPaused?"▶ Reproducir":"Ⅱ Pausar")+'</button></div>';
 }
 function renderChosen(){const chosen=lookup($("budgetBreed").value);if(!chosen)return;$("chosenBreedSummary").innerHTML='<div><span class="eyebrow">ALIMENTOS PARA</span><h3>'+esc(chosen.name)+'</h3><p>Productos según su tamaño y etapa de vida.</p></div>';}
 function recommendations(){ranked=rank(profile(),breeds);const good=ranked.filter(r=>r.status==="Compatible").length;$("matchSummary").textContent=breeds.length?good?good+" razas compatibles de "+breeds.length+" evaluadas. La afinidad es orientativa.":"No encontramos una raza plenamente compatible con tus preferencias actuales. Revisa las alternativas y sus necesidades antes de decidir.":"Aún no hay razas para evaluar.";featured();renderChosen();const highlighted=new Set(featuredRows().map(r=>r.breed.id)),remaining=ranked.filter(r=>!highlighted.has(r.breed.id));$("matches").innerHTML=remaining.length?remaining.slice(0,matchLimit).map(r=>card(r.breed,r)).join(""):ranked.length?"":empty();$("moreMatches").hidden=remaining.length<=matchLimit;$("moreMatchesHeading").hidden=!remaining.length&&!!ranked.length;scheduleCarousel()}
 const matchStage=$("matchStage");
 $("closeFoodCatalog").addEventListener("click",()=>{$("budgetPanel").hidden=true;matchStage.scrollIntoView({block:"center",behavior:reduceMotion.matches?"instant":"smooth"});scheduleCarousel()});
 matchStage.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
- if(d.play!==undefined){carouselPaused=!carouselPaused;featured();matchStage.querySelector("[data-play]")?.focus({preventScroll:true});scheduleCarousel();return}
+ if(d.play!==undefined){carouselPaused=!carouselPaused;b.setAttribute("aria-pressed",String(carouselPaused));b.textContent=carouselPaused?"▶ Reproducir":"Ⅱ Pausar";scheduleCarousel();return}
  if(d.feature===undefined&&d.step===undefined)return;
  const old=featuredIndex,step=d.step!==undefined?Number(d.step):d.feature!==undefined?Number(d.feature)===((old-1+featuredRows().length)%featuredRows().length)?-1:1:1;
  featuredIndex=d.feature!==undefined?Number(d.feature):old+step;featured(step<0?"backward":"forward");
  const focus=matchStage.querySelector(d.step!==undefined?'[data-step="'+d.step+'"]':'.stage-dots [aria-pressed="true"]');focus?.focus({preventScroll:true});scheduleCarousel()
 });
-matchStage.addEventListener("pointerenter",()=>{carouselHovered=true;scheduleCarousel()});
-matchStage.addEventListener("pointerleave",()=>{carouselHovered=false;scheduleCarousel()});
 matchStage.addEventListener("focusin",scheduleCarousel);
 matchStage.addEventListener("focusout",()=>setTimeout(scheduleCarousel,0));
 document.addEventListener("visibilitychange",scheduleCarousel);
-reduceMotion.addEventListener?.("change",()=>{if(active==="afinidad")featured();scheduleCarousel()});
+$("detail").addEventListener("close",scheduleCarousel);
+reduceMotion.addEventListener?.("change",scheduleCarousel);
 if(typeof IntersectionObserver!=="undefined")new IntersectionObserver(entries=>{carouselVisible=entries[0].isIntersecting;scheduleCarousel()},{threshold:.15}).observe(matchStage);
 
 function catalog(){const q=plain($("search").value),s=$("sizeFilter").value;const found=breeds.filter(b=>plain([b.name,...b.aliases].join(" ")).includes(q)&&(s==="any"||s===b.size));$("catalogSummary").textContent=found.length+" razas encontradas";$("catalog").innerHTML=found.length?found.slice(0,catalogLimit).map(b=>card(b)).join(""):breeds.length?'<div class="notice">No hay coincidencias. Cambia los filtros.</div>':empty();$("moreCatalog").hidden=found.length<=catalogLimit}
