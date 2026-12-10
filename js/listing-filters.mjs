@@ -3,6 +3,17 @@ export const normalizeText=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u
 export const hasTerm=(text,term)=>!!normalizeText(term)&&(" "+normalizeText(text)+" ").includes(" "+normalizeText(term)+" ");
 const any=(text,terms)=>terms.some(t=>hasTerm(text,t));
 export const MX_STATES=["Aguascalientes","Baja California","Baja California Sur","Campeche","Chiapas","Chihuahua","Ciudad de México","Coahuila","Colima","Durango","Estado de México","Guanajuato","Guerrero","Hidalgo","Jalisco","Michoacán","Morelos","Nayarit","Nuevo León","Oaxaca","Puebla","Querétaro","Quintana Roo","San Luis Potosí","Sinaloa","Sonora","Tabasco","Tamaulipas","Tlaxcala","Veracruz","Yucatán","Zacatecas"];
+export const US_STATES=["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
+const US_CODES="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
+const US_CITY_STATES={"Los Angeles":"California","San Diego":"California","San Francisco":"California","Palmdale":"California","Sacramento":"California","Las Vegas":"Nevada","Phoenix":"Arizona","Houston":"Texas","Dallas":"Texas","Miami":"Florida","Chicago":"Illinois","New York City":"New York","Seattle":"Washington"};
+function usStatePresent(text,state){
+ const idx=US_STATES.indexOf(state);if(idx<0)return false;
+ // Do not treat generic two-letter words such as "in" or "or" as state codes.
+ const code=US_CODES[idx],raw=String(text??"");
+ const postal=new RegExp(",\\s*"+code+"(?=\\b)(?:\\s+\\d{5})?").test(raw);
+ const full=hasTerm(text,state)&&!(state==="Virginia"&&hasTerm(text,"West Virginia"))&&!(state==="Georgia"&&!postal&&!/Georgia,?\s+(?:USA|United States)/i.test(raw)&&!/\b[A-Za-z .]+,\s*Georgia\b/.test(raw));
+ return full||postal;
+}
 const stateAliases={"Baja California":["B.C.","BC"],"Baja California Sur":["B.C.S.","BCS"],"Ciudad de México":["CDMX","Distrito Federal","Mexico City"],"Estado de México":["Edomex","Estado de Mexico"],"Nuevo León":["N.L."],"Quintana Roo":["Q. Roo"]};
 const knownCityState={"Mexicali":"Baja California","Tijuana":"Baja California","Ensenada":"Baja California","Tecate":"Baja California","Rosarito":"Baja California","La Paz":"Baja California Sur","Cabo San Lucas":"Baja California Sur","San José del Cabo":"Baja California Sur"};
 const countryNames={mx:["México","Mexico"],us:["United States","Estados Unidos","USA"],ca:["Canada","Canadá"],es:["España","Spain"],ar:["Argentina"],co:["Colombia"],cl:["Chile"],pe:["Perú","Peru"],br:["Brasil","Brazil"],gb:["United Kingdom","Reino Unido","UK"],fr:["France","Francia"],de:["Germany","Alemania","Deutschland"],au:["Australia"]};
@@ -13,12 +24,18 @@ function statePresent(text,state){
 }
 export function locationEvidence(text,{city="",state="",country="mx"}={}){
  const cityOk=!city||hasTerm(text,city);
- const cityImplies=country==="mx"&&cityOk&&Object.entries(knownCityState).some(([c,s])=>normalizeText(c)===normalizeText(city)&&s===state);
- const stateOk=!state||statePresent(text,state)||cityImplies;
- const wrongState=country==="mx"&&state&&MX_STATES.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&hasTerm(text,s))&&!statePresent(text,state);
- const wrongCity=country==="mx"&&city&&!cityOk&&Object.keys(knownCityState).some(c=>hasTerm(text,c));
+ const cityMap=country==="mx"?knownCityState:country==="us"?US_CITY_STATES:{};
+ const inferredState=Object.entries(cityMap).find(([c])=>normalizeText(c)===normalizeText(city))?.[1];
+ const cityImplies=!!city&&cityOk&&inferredState===state;
+ const present=s=>country==="us"?usStatePresent(text,s):statePresent(text,s);
+ const stateOk=!state||present(state)||cityImplies;
+ const regions=country==="mx"?MX_STATES:country==="us"?US_STATES:[];
+ const wrongState=!!state&&regions.some(s=>s!==state&&!(s==="Baja California"&&state==="Baja California Sur")&&present(s))&&!present(state);
+ const wrongCity=!!city&&!cityOk&&Object.keys(cityMap).some(c=>hasTerm(text,c));
  const knownConflict=wrongState||wrongCity;
- const countryOk=country==="world"||any(text,countryNames[country]||[])||country==="mx"&&(stateOk&&!!state||cityOk&&Object.keys(knownCityState).some(c=>normalizeText(c)===normalizeText(city)));
+ const regionEvidence=regions.some(s=>present(s));
+ const countryOk=country==="world"||any(text,countryNames[country]||[])||((country==="mx"||country==="us")&&(regionEvidence||!!city&&cityOk&&!!inferredState));
+
  return {match:cityOk&&stateOk&&countryOk&&!knownConflict,conflict:!!knownConflict,cityOk,stateOk,countryOk};
 }
 export function assessListing(d,filters){
