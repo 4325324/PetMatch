@@ -64,3 +64,53 @@
 @keyframes pr-head{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-3deg)}}
 @keyframes pr-shadow{50%{transform:scaleX(.91);opacity:.65}}
 @media(prefers-reduced-motion:reduce){#guideArt *, .guide-lane *{animation:none!important}.guide-hearts{display:none!important}}
+
+/* Continuous movement: one traveling character; dedicated empty paths. */
+body.living .guide-pet #guideArt{max-width:155px;overflow:visible}
+#guideArt .guide-seated{transition:opacity .16s ease;animation:pg-idle-full 3.1s ease-in-out infinite}
+#guideArt.is-away .guide-seated{opacity:0;transition:none}
+#guideArt.is-petted .guide-seated{animation:pg-cuddle-full 1.35s cubic-bezier(.42,0,.25,1) infinite}
+#guideArt.is-petted .pg-head{animation:pg-enjoy-full 1.35s ease-in-out infinite}
+#guideArt.is-petted .pg-paw{animation:pg-paw-full .85s ease-in-out infinite}
+#guideArt.is-petted .pg-ear{animation:pg-ear-full .7s ease-in-out infinite}
+#guideArt .pg-tail{animation-name:pg-tail-full}
+#guideArt.is-petted .pg-tail{animation-duration:.22s}
+#guideArt .pg-head{animation-duration:4.3s}
+#guideArt .pg-breath{animation-duration:2.8s}
+.guide-walk{display:inline-flex;align-items:center;justify-content:center;margin:8px auto 0;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--green);font-size:11px;font-weight:700;cursor:pointer}
+.guide-walk:disabled{opacity:.6;cursor:default}
+.pet-traveler{position:fixed;top:0;left:0;z-index:30;pointer-events:none;aspect-ratio:340/330;transform-origin:0 0;will-change:transform,width;contain:layout style}
+.traveler-run,.traveler-sit{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .18s ease,transform .18s ease;transform-origin:50% 85%;will-change:opacity,transform}
+.traveler-run{opacity:0;transform:scale(.85);align-content:end;padding-bottom:4%}
+.traveler-run svg,.traveler-sit svg{width:100%;height:auto;display:block;overflow:visible}
+.traveler-sit{opacity:1}
+.pet-traveler[data-pose="ready"] .traveler-sit{animation:pg-ready .32s ease both}
+.pet-traveler[data-pose="run"] .traveler-run{opacity:1;transform:scaleX(var(--face,1)) scale(1.04)}
+.pet-traveler[data-pose="run"] .traveler-sit{opacity:0;transform:scale(.83)}
+.pet-traveler[data-pose="peek"] .traveler-sit{animation:pg-peek-full 1.4s ease-in-out both}
+.pet-traveler[data-pose="peek"] .pg-head{animation:pg-enjoy-full 1.4s ease-in-out both}
+.pet-traveler[data-pose="settle"] .traveler-sit{animation:pg-land .38s cubic-bezier(.2,.8,.35,1) both}
+.pet-traveler .pr-body{animation:pr-full-gallop .34s ease-in-out infinite}
+.pet-traveler .pr-leg{animation:pr-full-stride .34s ease-in-out infinite}
+.pet-traveler .pr-back-far,.pet-traveler .pr-front-near{animation-delay:-.17s}
+.pet-traveler .pr-head{animation:pr-head .34s ease-in-out infinite}
+.pet-traveler .pr-ear{animation:pr-ear .34s ease-in-out infinite}
+.pet-traveler .pr-tail{animation:pg-tail-full .34s ease-in-out infinite}
+.pet-traveler .pg-tail{animation:pg-tail-full .65s ease-in-out infinite}
+@media(min-width:900px){
+ body.living .shell{column-gap:72px}
+ body.living .view>.sectionhead{padding-right:0;padding-bottom:78px;min-height:0;position:relative}
+ body.living .view>.sectionhead::after{content:"";position:absolute;left:0;right:0;bottom:0;border-bottom:1px solid var(--line);pointer-events:none;opacity:.35}
+}
+@keyframes pg-idle-full{0%,100%{transform:none}26%{transform:translateY(-2px) scaleY(1.035)}49%{transform:rotate(2deg)}78%{transform:rotate(-2deg) scaleY(.985)}}
+@keyframes pg-tail-full{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(28deg)}}
+@keyframes pg-cuddle-full{0%,100%{transform:translateY(0) rotate(-1deg)}25%{transform:translateY(-10px) rotate(-5deg) scale(1.025)}53%{transform:translateY(6px) rotate(4deg) scaleX(1.06) scaleY(.91)}76%{transform:translateY(-5px) rotate(-3deg)}}
+@keyframes pg-enjoy-full{0%,100%{transform:rotate(-6deg)}45%{transform:rotate(-15deg) translate(-4px,5px)}75%{transform:rotate(7deg) translate(3px,0)}}
+@keyframes pg-ear-full{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(15deg)}}
+@keyframes pg-paw-full{0%,100%{transform:none}40%{transform:rotate(-29deg) translateY(-9px)}70%{transform:rotate(-13deg) translateY(-3px)}}
+@keyframes pg-ready{0%{transform:none}65%{transform:translateY(8%) scaleY(.84) scaleX(1.08)}100%{transform:translateY(-3%) scaleY(1.04)}}
+@keyframes pg-peek-full{0%{transform:translateY(7%) rotate(-8deg) scale(.85)}30%{transform:translateY(-8%) rotate(-5deg) scale(1.04)}65%{transform:translateY(-2%) rotate(6deg) scale(1.02)}100%{transform:none}}
+@keyframes pg-land{0%{transform:translateY(-8%) scaleY(1.08)}48%{transform:translateY(5%) scaleX(1.09) scaleY(.89)}100%{transform:none}}
+@keyframes pr-full-gallop{0%,100%{transform:translateY(4px) rotate(-5deg) scaleY(.94)}45%{transform:translateY(-16px) rotate(5deg) scaleY(1.045)}70%{transform:translateY(-9px) rotate(1deg)}}
+@keyframes pr-full-stride{0%,100%{transform:rotate(-46deg)}25%{transform:rotate(-6deg) translateY(-3px)}50%{transform:rotate(43deg)}75%{transform:rotate(4deg) translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){#guideArt *, .pet-traveler *{animation:none!important;transition:none!important}.guide-walk{display:none}}
