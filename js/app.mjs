@@ -1,8 +1,9 @@
 import {evaluate,rank} from "./engine.mjs";
 import {loadCatalog,readCache} from "./api.mjs";
 import {mountWorld} from "./world.mjs?v=3";
+import {mascotSVG,mountGuide} from "./mascot.mjs?v=4";
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
-let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null;
+let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null,guide=null;
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=x=>{try{const u=new URL(x);return u.protocol==="https:"?u.href:null}catch{return null}};
 const plain=x=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -11,7 +12,7 @@ function profile(){const d=new FormData(form);return {home:d.get("home"),activit
 function saveProfile(){try{localStorage.setItem("petmatch-profile",JSON.stringify(profile()))}catch{}}
 function restore(){try{const p=JSON.parse(localStorage.getItem("petmatch-profile"));if(p)for(const [k,v] of Object.entries(p)){const el=form.elements.namedItem(k);if(el){if(el.type==="checkbox")el.checked=!!v;else if(el.type==="range"&&Number.isFinite(v))el.value=v;else if([...el.options].some(o=>o.value===String(v)))el.value=v}}if(localStorage.getItem("petmatch-theme")==="dark")document.body.classList.add("dark")}catch{}}
 function toast(msg){$("toast").textContent=msg;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").textContent="",2800)}
-function go(tab){if(!["perfil","afinidad","razas","comparar","inferir"].includes(tab))return;active=tab;document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!==tab);document.querySelectorAll(".nav").forEach(n=>{n.classList.toggle("active",n.dataset.tab===tab);if(n.dataset.tab===tab)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current")});render();$(tab).scrollIntoView({block:"start",behavior:"instant"})}
+function go(tab){if(!["perfil","afinidad","razas","comparar","inferir"].includes(tab))return;active=tab;guide?.setTab(tab);document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!==tab);document.querySelectorAll(".nav").forEach(n=>{n.classList.toggle("active",n.dataset.tab===tab);if(n.dataset.tab===tab)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current")});render();$(tab).scrollIntoView({block:"start",behavior:"instant"})}
 function image(b){const i=b.images.find(i=>safeUrl(i?.medium||i?.url||i?.thumb)),url=safeUrl(i?.medium||i?.url||i?.thumb);const a=i?.attribution;const credit=a?esc(a.author||"Autor no indicado")+" · "+esc(a.license||"Licencia no indicada"):"Crédito no disponible";const link=safeUrl(a?.source_url),lic=safeUrl(a?.license_url);return '<div class="photo"><span class="fallback" aria-hidden="true">🐾</span>'+(url?'<img loading="lazy" alt="'+esc(b.name)+'" src="'+esc(url)+'">':"")+'</div>'+(url?'<div class="photo-credit">'+(link?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+credit+'</a>':credit)+(lic?' · <a href="'+esc(lic)+'" target="_blank" rel="noopener">Licencia</a>':"")+'</div>':"")}
 document.addEventListener("error",e=>{if(e.target instanceof HTMLImageElement)e.target.hidden=true},true);
 function gauge(score){return '<div class="gauge" style="--p:'+(score??0)+'"><span>'+(score===null?"—":score+"%")+'</span></div>'}
@@ -64,7 +65,7 @@ function simulate(){
 }
 $("simMinutes").oninput=simulate;$("resetSim").onclick=()=>{$("simMinutes").value=profile().minutes;simulate()};
 
-restore();world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview"),simPreview:$("simWorld")});$("minutesOut").textContent=profile().minutes+" min";const cache=readCache();if(cache)applyCatalog(cache,false);connect();
+restore();$("heroGuide").innerHTML=mascotSVG();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview"),simPreview:$("simWorld")});$("minutesOut").textContent=profile().minutes+" min";const cache=readCache();if(cache)applyCatalog(cache,false);connect();
 
 /* Profundidad interactiva: sólo dispositivos con puntero fino y movimiento permitido. */
 if(matchMedia("(hover: hover) and (pointer: fine)").matches&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
