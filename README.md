@@ -56,3 +56,11 @@ Se genera data/prices.json, sin claves. Recargar PetMatch. Confirmar la moneda, 
 python tools/update_prices.py --barcode CODIGO_NUMERICO
 ```
 Consulta metadatos colaborativos de productos; no proporciona precios ni raciones. La integración no ha sido verificada en vivo. PROFECO se puede evaluar como fuente adicional de datos descargables si se confirma cobertura de alimentos caninos; Mercado Libre queda pendiente de credenciales y permisos de búsqueda. No se incluyen conectores no comprobados.
+
+### Consulta desde PetMatch (opcional)
+Para búsquedas nuevas desde la interfaz, detén el servidor estático y ejecuta en PowerShell:
+```powershell
+$env:SERPAPI_KEY = "TU_CLAVE"
+python tools/serve.py
+```
+Abrir http://localhost:8000, elegir raza y etapa en Costos y cuidados, seleccionar comercio opcional y pulsar Consultar ofertas en México. Una consulta consume cuota; no se realiza automáticamente. El servidor se limita al equipo local, sin CORS público. Los precios provienen de Google Shopping México, no del inventario de supermercados. Las búsquedas de tiendas abren Google Maps mediante enlaces públicos, sin afirmar stock. La modalidad estática sigue disponible sin clave. No se ha probado la conexión con una clave real.
