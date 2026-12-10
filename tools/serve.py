@@ -115,10 +115,14 @@ class Handler(SimpleHTTPRequestHandler):
             breed, place, country, mode = [data.get(k) for k in ("breed", "place", "country", "mode")]
             if not isinstance(breed, str) or not 0 <= len(breed.strip()) <= 100 or not isinstance(place, str) or len(place) > 100:
                 raise ValueError()
-            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption"):
+            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption","breeders","shelters","fcm"):
+                raise ValueError()
+            if mode == "fcm" and country != "mx":
+                raise ValueError()
+            if mode in ("breeders","shelters") and (country == "world" or not place.strip()):
                 raise ValueError()
         except (ValueError, TypeError):
-            return self.respond(400, {"error": "Consulta inválida."})
+            return self.respond(400, {"error": "Consulta inválida. Indica ciudad o región para buscar lugares."})
         if not search_lock.acquire(blocking=False):
             return self.respond(429, {"error": "Ya hay una consulta de SerpApi en curso."})
         try:
