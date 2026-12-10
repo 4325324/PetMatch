@@ -108,3 +108,21 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .readiness-grid article a{font-size:11px;text-underline-offset:3px}
 .living input[type="range"]{accent-color:#7da968}
 @media(max-width:550px){.living .home-choices button{min-height:155px;padding:10px}.home-art{height:95px;max-width:110px}}
+
+/* Evidence and comparison: consistent values and explicit unknowns. */
+.breed-facts,.criterion-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.breed-facts>div,.criterion-values>div{border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:10px;min-width:0}
+.breed-facts dt,.criterion-values dt{font-size:11px;color:var(--sub);margin-bottom:4px}
+.breed-facts dd,.criterion-values dd{font-size:13px;font-weight:700;margin:0;overflow-wrap:anywhere}
+.fit-tile>div{min-width:0;flex:1}
+.fit-tile .criterion-action{border-left:2px solid #b38b49;padding-left:9px;color:var(--ink)}
+.fit-tile.unknown .fit-icon{background:var(--paper);color:var(--sub)}
+.comparison-scroll{overflow:auto;margin:16px 0;border:1px solid var(--line);border-radius:12px}
+.comparison-table{border-collapse:collapse;width:100%;min-width:480px;font-size:13px;text-align:left}
+.comparison-table th,.comparison-table td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+.comparison-table th{font-weight:650;background:var(--sage)}
+.comparison-table tbody th{background:var(--paper);color:var(--sub)}
+.comparison-table tbody tr:last-child>*{border-bottom:0}
+.match-filters{margin:10px 0 16px}
+.match-filters label{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:650}
+@media(max-width:550px){.criterion-values{grid-template-columns:1fr}.comparison-table{min-width:420px}}
