@@ -1,5 +1,8 @@
 import {loadCatalog} from "../js/api.mjs?v=5";
 import {evaluate,rank} from "../js/engine.mjs?v=5";
+import {breedNeeds,careNotes,classifyOffer} from "../js/care.mjs?v=1";
+import {buildFoodQuery,matchingOffers,budget} from "../js/budget.mjs?v=5";
+import {mapsSearch} from "../js/stores.mjs?v=1";
 const base={home:"apartment",activity:2,minutes:30,experience:"beginner",kids:false,dogs:false,size:"small",noise:"low",grooming:"low"};
 const profiles=[
  ["Departamento, primer perro",base],
@@ -23,6 +26,15 @@ async function run(){
  assert(outputs[3].rows.every(r=>r.status!=="Compatible"),"Sin tiempo para ejercicio no se declara compatibilidad plena");
  assert(breeds.every(b=>{const x=evaluate(base,b),y=evaluate({...base,minutes:120},b);return x.score===null||y.score===null||y.score>=x.score}),"Aumentar tiempo no disminuye afinidad");
  assert(breeds.some(b=>{const x=evaluate(base,b),y=evaluate(profiles[1][1],b);return x.score!==y.score||x.status!==y.status}),"Perfiles distintos producen resultados distintos");
+ const stages=["puppy","adult","senior"];
+ const checked=breeds.flatMap(b=>stages.map(stage=>({b,stage,n:breedNeeds(b,stage),q:buildFoodQuery(b,stage),notes:careNotes(b,stage)})));
+ assert(checked.length===breeds.length*3&&checked.every(x=>x.q.length>0&&x.notes.length>0&&x.n.stage===x.stage),"Cuidados y consultas generados para las tres etapas de todas las razas ("+checked.length+" combinaciones)");
+ const fixture={title:"Croquetas para perros adultos todas las razas",store:"Tienda de prueba",price:500,kg:10,currency:"MXN",source:"Simulación",checked_at:new Date().toISOString()};
+ assert(breeds.every(b=>classifyOffer(fixture,b,"puppy").status==="excluded"),"No se ofrecen alimentos de adulto a cachorros; producto sintético");
+ assert(breeds.every(b=>matchingOffers({offers:[fixture]},b,"adult").length===1),"Todas las razas pueden recibir una oferta de adulto de tamaño general; producto sintético");
+ assert(budget({limit:1500,grams:300,kg:10,price:500,vet:300,groom:150,other:100}).total===1000,"Presupuesto calculado con datos de prueba");
+ assert(decodeURIComponent(mapsSearch({city:"Mexicali",state:"Baja California",store:"Walmart"})).includes("Walmart, Mexicali, Baja California, México"),"Búsqueda de sucursales en México");
+ line("Consulta de precios reales: requiere clave SerpApi y una búsqueda explícita desde Costos y cuidados; esta página no consume cuota ni verifica inventario.");
  line("Validación de coherencia completada. No equivale a una certificación veterinaria ni sustituye la prueba visual de los cinco apartados.","ok");
  }catch(e){status.textContent="No se completó la validación";line(e.message,"bad")}finally{btn.disabled=false}
 }
