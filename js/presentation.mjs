@@ -37,16 +37,16 @@ export function criterionValues(f,p,b){
  const rate=k=>ratingLabel(t[k]);
  const pairs={
  R01:[p.minutes+" min/día",exerciseLabel(b)],
- R02:[activity[p.activity]||"No disponible",rate("energy")],
- R03:["Departamento",rate("apartment_friendly")+" (adaptación)"],
- R04:[p.training==="little"?"Poco tiempo de educación":"Primer perro",rate("trainability")+" (facilidad)"],
- R05:["Hay niños",rate("good_with_children")],
- R06:["Hay otros perros",rate("good_with_dogs")],
+ R02:[(activity[p.activity]||"No disponible")+" ("+p.activity+"/5)",rate("energy")],
+ R03:["Departamento · adaptación ideal ≥ 4/5",rate("apartment_friendly")],
+ R04:[(p.training==="little"?"Poco tiempo de educación":"Primer perro")+" · facilidad ≥ 4/5",rate("trainability")],
+ R05:["Hay niños · tendencia ≥ 4/5",rate("good_with_children")],
+ R06:["Hay otros perros · tendencia ≥ 4/5",rate("good_with_dogs")],
  R07:[size[p.size]||"Sin preferencia",size[b.size]||"No disponible"],
- R08:[p.noise==="low"?"Baja":"Moderada",rate("barking")],
- R09:["Poco mantenimiento",rate("grooming")],
+ R08:[p.noise==="low"?"Baja · ideal 1/5":"Moderada · ideal hasta 3/5",rate("barking")],
+ R09:["Poco mantenimiento · ideal 1/5",rate("grooming")],
  R13:[({calm:"Tranquilo",playful:"Juguetón",social:"Sociable y cariñoso",independent:"Independiente"})[p.companion]||"Sin preferencia",f.value===null?"No confirmado":f.detail],
- R17:["Poca caída",rate("shedding")],R18:["Poco babeo",rate("drooling")],R19:["Visitas frecuentes",rate("good_with_strangers")]
+ R17:["Poca caída · ideal 1/5",rate("shedding")],R18:["Poco babeo · ideal 1/5",rate("drooling")],R19:["Visitas frecuentes · ideal 5/5",rate("good_with_strangers")]
  };
  return pairs[f.id]||["No disponible",f.detail];
 }
