@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from update_prices import shopping
+from breed_sources import key_status, lookup_all
 
 ROOT = Path(__file__).resolve().parent.parent
 KEY = os.environ.get("SERPAPI_KEY", "").strip()
@@ -15,6 +16,7 @@ PORT = 8000
 ORIGINS = {f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}"}
 last_request = 0.0
 search_lock = threading.Lock()
+breed_lock = threading.Lock()
 mimetypes.add_type('text/javascript', '.mjs')
 
 class Handler(SimpleHTTPRequestHandler):
@@ -34,6 +36,8 @@ class Handler(SimpleHTTPRequestHandler):
         )
 
     def do_GET(self):
+        if self.path == "/api/breed-sources/health":
+            return self.respond(200, {"providers": key_status()})
         if self.path == "/api/health":
             return self.respond(200, {"status": "ok", "key_configured": bool(KEY)})
         if not self.allowed_static():
@@ -58,6 +62,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         global last_request
+        if self.path == "/api/breed-sources":
+            return self.breed_sources()
         if self.path != "/api/prices":
             return self.respond(404, {"error": "Ruta no disponible"})
         if self.headers.get("Origin") not in ORIGINS or self.headers.get("X-PetMatch") != "prices":
@@ -87,6 +93,26 @@ class Handler(SimpleHTTPRequestHandler):
             return self.respond(200, {"offers": offers})
         finally:
             search_lock.release()
+
+    def breed_sources(self):
+        if self.headers.get("Origin") not in ORIGINS or self.headers.get("X-PetMatch") != "breed-sources":
+            return self.respond(403, {"error": "Consulta local no autorizada"})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 1024:
+                raise ValueError()
+            data = json.loads(self.rfile.read(size))
+            name = data.get("name") if isinstance(data, dict) else None
+            if not isinstance(name, str) or not 2 <= len(name.strip()) <= 100:
+                raise ValueError()
+        except (ValueError, TypeError):
+            return self.respond(400, {"error": "Raza inválida"})
+        if not breed_lock.acquire(blocking=False):
+            return self.respond(429, {"error": "Ya se están consultando fuentes"})
+        try:
+            return self.respond(200, {"providers": lookup_all(name.strip())})
+        finally:
+            breed_lock.release()
 
 if __name__ == "__main__":
     print("PetMatch local: http://127.0.0.1:8000")
