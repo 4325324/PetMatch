@@ -138,3 +138,32 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .source-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:8px 0 14px}.source-toolbar small,.source-message,.source-checks{font-size:12px;color:var(--sub)}.source-panel{padding:14px 0;border-top:1px solid var(--line);margin:14px 0}.source-panel h3,.source-panel h4{margin:8px 0}.source-panel li{overflow-wrap:anywhere;font-size:12px}.source-panel details{margin:8px 0}.source-panel summary{cursor:pointer}.source-message{margin-top:6px}
 
 .listings-panel{margin:24px 0;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}.listing-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}.listing-form .field{min-width:0;display:grid;gap:5px}.listing-check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--sub)}.listing-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.listing-card{display:flex;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}.listing-card img{width:92px;height:110px;object-fit:cover;border-radius:9px;flex:none}.listing-card h4{font-size:16px;margin:5px 0}.listing-card p{font-size:12px;margin:5px 0}.listing-card b{font-size:13px}.listing-card .eyebrow{font-size:10px}.listing-links{display:flex;gap:9px;flex-wrap:wrap}.listing-card a{color:var(--green);font-size:12px;text-decoration:underline}.listing-lead{display:block}@media(max-width:1050px){.listing-form{grid-template-columns:repeat(2,minmax(0,1fr))}.listing-results{grid-template-columns:1fr}}@media(max-width:550px){.listing-form{grid-template-columns:1fr}.listing-card img{width:76px;height:90px}}
+
+/* Acquisition journey: selected breed first, location controls, image-led results. */
+.living .listings-panel[hidden],.listings-panel [hidden]{display:none!important}
+.listing-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 16px}
+.listing-heading h3{margin:0}
+.listing-chosen{display:grid;grid-template-columns:minmax(140px,220px) minmax(0,1fr);gap:20px;align-items:center;padding:14px 0 20px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.listing-breed-image{min-width:0}
+.listing-breed-image .photo{aspect-ratio:4/3;border-radius:12px;overflow:hidden;position:relative}
+.listing-breed-image img{width:100%;height:100%;object-fit:cover}
+.listing-chosen h3{font-size:clamp(25px,3vw,36px);margin:5px 0 10px;letter-spacing:-.03em}
+.listing-chosen p{font-size:13px;line-height:1.55;margin:7px 0}
+.living .listing-form .field{padding:0;background:transparent;border:0;box-shadow:none}
+.living .listing-form .field select,.living .listing-form .field input{width:100%;box-sizing:border-box;font-size:14px}
+.living .listing-check{justify-content:flex-start;align-items:center;gap:8px;line-height:1.45;min-height:0;padding:7px 0}
+.living .listing-check input{width:16px!important;height:16px!important;min-width:16px!important;margin:0;flex:none;accent-color:var(--green)}
+.listing-results{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;align-items:start}
+.listing-card,.listing-card.listing-lead{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:15px;min-width:0}
+.listing-media{position:relative;aspect-ratio:16/9;background:var(--sage);overflow:hidden;display:grid;place-items:center}
+.listing-no-photo{font-size:12px;color:var(--sub);padding:12px;text-align:center}
+.listing-card .listing-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}
+.listing-photo-label{position:absolute;bottom:8px;left:8px;right:auto;max-width:calc(100% - 16px);background:#17231dd9;color:white;border-radius:6px;padding:4px 7px;font-size:10px;line-height:1.25}
+.listing-media:has(img[hidden]) .listing-photo-label{display:none}
+.listing-content{padding:14px;display:grid;gap:5px;align-content:start}
+.listing-content h4{font-size:18px;line-height:1.25;margin:3px 0}
+.listing-content p{line-height:1.5;margin:3px 0;font-size:13px}
+.listing-content .listing-links{padding-top:8px;margin-top:4px;border-top:1px solid var(--line)}
+.listing-uncertain-card{min-width:0}
+.listing-evidence{font-size:11px;margin:0 0 6px;color:var(--sub)}
+@media(max-width:550px){.listing-chosen{grid-template-columns:1fr}.listing-breed-image{max-width:230px}.listing-heading{align-items:flex-start}}
