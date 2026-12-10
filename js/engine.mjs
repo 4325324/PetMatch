@@ -5,6 +5,7 @@ function validateProfile(p){
  if(!Number.isFinite(p.minutes)||p.minutes<0||p.minutes>180||!Number.isInteger(p.activity)||p.activity<1||p.activity>5||typeof p.kids!=="boolean"||typeof p.dogs!=="boolean")throw new TypeError("Perfil no válido");
  const optional={alone:["unknown","under2","2to4","4to8","over8"],companion:["any","calm","playful","social","independent"],climate:["unknown","hot","mild","cold"],training:["unknown","little","daily","frequent"],shedding:["any","low"],drooling:["any","low"],visitors:["any","often"]};
  for(const [k,values] of Object.entries(optional))if(p[k]!==undefined&&!values.includes(p[k]))throw new TypeError("Preferencia no válida: "+k);
+ for(const k of ["localHeat","localFreeze"])if(p[k]!==undefined&&typeof p[k]!=="boolean")throw new TypeError("Dato climático no válido: "+k);
  return p;
 }
 const temperamentGroups={
@@ -22,6 +23,8 @@ function profileAdvice(p){
  if(["4to8","over8"].includes(p.alone))add("R14","Tiempo sin compañía","Organiza visitas, un cuidador o paseos durante tu ausencia. Como referencia general, evita dejar a un perro adulto solo más de cuatro horas; los cachorros necesitan atención más frecuente.","https://www.rspca.org.uk/adviceandwelfare/pets/dogs/training/leftalone");
  if(p.climate==="hot")add("R15","Clima caluroso","Necesitarás agua, sombra y un lugar fresco. Pasea en horas frescas y evita ejercicio con calor intenso. No se ha evaluado la tolerancia térmica de cada raza.","https://www.rspca.org.uk/adviceandwelfare/pets/dogs/health/hotwalks");
  if(p.climate==="cold")add("R15","Clima frío","Asegura un refugio protegido y seco; limita la exposición a temperaturas extremas según el perro individual.","https://science.rspca.org.uk/en/web/rspca/adviceandwelfare/pets/dogs/environment/livingoutside");
+ if(p.localHeat)add("R20","Calor registrado en tu localidad","El historial consultado contiene días de 35 °C o más, o la temperatura actual alcanza ese valor. Planifica un espacio fresco, agua, sombra y evita paseos con calor intenso. Los perros de hocico corto, con pelaje espeso o problemas de salud necesitan especial precaución. El umbral describe el entorno, no garantiza seguridad por debajo de él.","https://www.rspca.org.uk/adviceandwelfare/pets/dogs/health/hotwalks");
+ if(p.localFreeze)add("R21","Heladas registradas en tu localidad","La consulta detectó temperaturas de 0 °C o menos. Prepara refugio seco y cálido y adapta el ejercicio a la tolerancia individual; consulta al veterinario si existen riesgos particulares.","https://www.rspca.org.uk/adviceandwelfare/seasonal/winter/pets/dogs");
  if(p.training==="little")add("R16","Tiempo de educación","Reserva sesiones breves y regulares de entrenamiento con refuerzo positivo. Considera apoyo profesional si no dispones de tiempo.","https://kb.rspca.org.au/categories/companion-animals/dogs/training/is-it-important-to-train-my-dog-what-sort-of-training-would-you-recommend");
  return notes;
 }
