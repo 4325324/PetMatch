@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {budget,validOffers} from "../js/budget.mjs";
+const b={limit:1500,grams:300,kg:15,price:750,vet:300,groom:150,other:100};
+const x=budget(b);
+assert.equal(x.food,450);
+assert.equal(x.total,1000);
+assert.equal(x.balance,500);
+assert.equal(x.year,12000);
+assert.equal(budget({...b,limit:500}).balance,-500);
+assert.throws(()=>budget({...b,kg:0}));
+assert.equal(validOffers({offers:[{title:"A",store:"B",currency:"USD",price:1}]}).length,0);
+assert.equal(validOffers({offers:[{title:"A",store:"B",currency:"MXN",price:1,source:"S",checked_at:"2026-12-09"}]}).length,1);
+console.log("8 comprobaciones de presupuesto superadas (datos sintéticos).");
