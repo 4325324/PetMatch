@@ -10,7 +10,16 @@ const labels={dog:"The Dog API",ninjas:"API Ninjas"};
 const links={dog:"https://docs.thedogapi.com/docs/examples/breeds",ninjas:"https://api-ninjas.com/api/dogs"};
 const isTags=v=>Array.isArray(v)&&v.some(x=>typeof x==="string"&&x.trim());
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export function mergeEvidence(base,providers){
+// Accept only names explicitly declared in the primary catalog and unambiguous there.
+export function safeAliases(base,catalog){
+ const canonical=normalized(base.name);
+ const variant=String(base.name).match(/\(([^)]+)\)/)?.[1];
+ return [...new Set((base.aliases||[]).filter(a=>typeof a==="string"&&a.trim().length>=2&&a.length<=100))]
+ .filter(a=>normalized(a)&&normalized(a)!==canonical&&(!variant||normalized(a).includes(normalized(variant))))
+ .filter(a=>!catalog.some(b=>b.id!==base.id&&[b.name,...(b.aliases||[])].some(n=>normalized(n)===normalized(a))))
+ .slice(0,2);
+}
+export function mergeEvidence(base,providers,aliases=[]){
  const b={...base,traits:{...base.traits},evidenceSources:{...base.evidenceSources},sourceChecks:[],sourceDifferences:[],sourceCare:[],generalMeasurements:{}};
  function fill(key,value,valid,provider,field){
   if(!valid(value))return;
@@ -23,8 +32,8 @@ export function mergeEvidence(base,providers){
  }
  for(const provider of ["dog","ninjas"]){
   const item=providers?.[provider],row=item?.record;
-  const status=item?.status==="ok"&&(!row||normalized(row.name)!==normalized(base.name))?"ambiguous":item?.status||"unavailable";
-  b.sourceChecks.push({provider:labels[provider],status,url:links[provider]});
+  const status=item?.status==="ok"&&(!row||![base.name,...aliases].some(n=>normalized(n)===normalized(row.name)))?"ambiguous":item?.status||"unavailable";
+  b.sourceChecks.push({provider:labels[provider],status,url:links[provider],matchedName:status==="ok"?row.name:null});
   if(status!=="ok")continue;
   if(provider==="dog"){
    const tags=typeof row.temperament==="string"?row.temperament.split(",").map(x=>x.trim()).filter(Boolean):[];
@@ -53,8 +62,8 @@ export function mergeEvidence(base,providers){
  }
  return b;
 }
-export async function consultSources(name,fetcher=fetch,providers=["dog","ninjas"]){
- const r=await fetcher("./api/breed-sources",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"breed-sources"},body:JSON.stringify({name,providers}),signal:AbortSignal.timeout(30000)});
+export async function consultSources(name,fetcher=fetch,providers=["dog","ninjas"],aliases=[]){
+ const r=await fetcher("./api/breed-sources",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"breed-sources"},body:JSON.stringify({name,providers,aliases}),signal:AbortSignal.timeout(75000)});
  if(!r.ok)throw Error("No se pudieron consultar las fuentes complementarias.");
  const data=await r.json();if(!data?.providers)throw Error("Respuesta inválida del servidor.");
  return data.providers;
