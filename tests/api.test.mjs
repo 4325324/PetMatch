@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {loadCatalog,readCache} from "../js/api.mjs";
+const mem=new Map();
+Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)}});
+const pages=[{"data":[{"id":"a","attributes":{"name":"A","traits":{"energy":3}}},{"id":"b","attributes":{"name":"B","traits":{"energy":3}}}],"links":{"next":"https://dogapi.dog/api/v2/breeds?page%5Bsize%5D=100&page%5Bnumber%5D=2"}},{"data":[{"id":"b","attributes":{"name":"B","traits":{"energy":3}}},{"id":"c","attributes":{"name":"C","traits":{"energy":3}}}],"links":{"next":null}}];
+let calls=0;
+const result=await loadCatalog(async()=>({ok:true,json:async()=>pages[calls++]}));
+assert.equal(calls,2,"Paginación");
+assert.equal(result.breeds.length,3,"Deduplicación");
+assert.equal(readCache().breeds.length,3,"Caché local");
+await assert.rejects(loadCatalog(async()=>({ok:false,status:503})),/HTTP 503/);
+assert.equal(readCache().breeds.length,3,"Conservar caché tras fallo");
+await assert.rejects(loadCatalog(async()=>({ok:true,json:async()=>({data:[]})})),/Catálogo vacío/);
+console.log("6 comprobaciones API simulada superadas.");
