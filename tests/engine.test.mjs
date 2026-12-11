@@ -92,5 +92,19 @@ tests.push(
  ["una coincidencia firme supera un promedio alto con necesidad incumplida",()=>{const rows=rank({...p,minutes:45},[{...change({exercise_minutes:60}),id:"needs"},{...change({energy:2,barking:2}),id:"fit"}]);return rows[0].breed.id==="fit"&&rows[0].score>rows[1].score}]
 );
 
+const housing=(home,indoorSpace,outdoorSpace)=>({...p,home,indoorSpace,outdoorSpace});
+const housingFact=(profile,breed)=>evaluate(profile,breed).facts.find(f=>f.id==="R03");
+tests.push(
+ ["casa pequeña activa criterio esencial de vivienda",()=>housingFact(housing("house","small","none"),b).critical===true],
+ ["casa pequeña y departamento pequeño tienen el mismo peso",()=>housingFact(housing("house","small","large"),b).weight===housingFact(housing("apartment","small","none"),b).weight],
+ ["departamento amplio no impone límite crítico por vivienda",()=>{const r=evaluate(housing("apartment","large","none"),change({apartment_friendly:2}));return !r.criticalNeeds.includes("Vivienda")&&r.scoreCap===100}],
+ ["casa amplia no activa criterio de espacio reducido",()=>!housingFact(housing("house","large","none"),b)],
+ ["exterior privado seguro reduce peso en espacio moderado",()=>housingFact(housing("house","medium","large"),b).weight<housingFact(housing("house","medium","none"),b).weight],
+ ["exterior comunitario no equivale a patio privado",()=>housingFact(housing("apartment","medium","shared"),b).weight===housingFact(housing("apartment","medium","none"),b).weight],
+ ["jardín no sustituye ejercicio",()=>evaluate({...housing("house","large","large"),minutes:0},b).score===0],
+ ["espacio reducido con dato ausente conserva incertidumbre",()=>housingFact(housing("house","small","none"),change({apartment_friendly:null})).value===null],
+ ["rechaza categorías de espacio inválidas",()=>{try{validateProfile({...p,indoorSpace:"invalid"});return false}catch{return true}}],
+ ["rechaza categorías de exterior inválidas",()=>{try{validateProfile({...p,outdoorSpace:"invalid"});return false}catch{return true}}]
+);
 for(const [name,fn] of tests){assert.ok(fn(),name);console.log("OK",name)}
 console.log(tests.length+" pruebas superadas; fixtures sintéticos, no validación veterinaria.");

@@ -24,7 +24,7 @@ function validateProfile(p){
  const allowed={home:["apartment","house"],experience:["beginner","experienced"],size:["any","mini","small","medium","large","giant"],noise:["any","low","medium"],grooming:["any","low"]};
  for(const [k,values] of Object.entries(allowed))if(!values.includes(p[k]))throw new TypeError("Preferencia no válida: "+k);
  if(!Number.isFinite(p.minutes)||p.minutes<0||p.minutes>180||!Number.isInteger(p.activity)||p.activity<1||p.activity>5||typeof p.kids!=="boolean"||typeof p.dogs!=="boolean")throw new TypeError("Perfil no válido");
- const optional={livingArea:["inside","mixed","outside"],cooling:["yes","no","unknown"],heating:["yes","no","unknown"],alone:["unknown","under2","2to4","4to8","over8"],companion:["any","calm","playful","social","independent"],climate:["unknown","hot","mild","cold"],training:["unknown","little","daily","frequent"],shedding:["any","low"],drooling:["any","low"],visitors:["any","often"]};
+ const optional={indoorSpace:["small","medium","large"],outdoorSpace:["none","small","large","shared"],livingArea:["inside","mixed","outside"],cooling:["yes","no","unknown"],heating:["yes","no","unknown"],alone:["unknown","under2","2to4","4to8","over8"],companion:["any","calm","playful","social","independent"],climate:["unknown","hot","mild","cold"],training:["unknown","little","daily","frequent"],shedding:["any","low"],drooling:["any","low"],visitors:["any","often"]};
  for(const [k,values] of Object.entries(optional))if(p[k]!==undefined&&!values.includes(p[k]))throw new TypeError("Preferencia no válida: "+k);
  for(const k of ["localHeat","localFreeze"])if(p[k]!==undefined&&typeof p[k]!=="boolean")throw new TypeError("Dato climático no válido: "+k);
  return p;
@@ -66,7 +66,15 @@ function evaluate(profile, breed) {
   }
   criterion("R01","Ejercicio diario",30,minutes===null?null:Math.min(1,profile.minutes/minutes),minutes===null?"Ejercicio requerido desconocido.":profile.minutes>=minutes?"Disponibilidad de ejercicio suficiente según el catálogo.":"Faltan "+(minutes-profile.minutes)+" min/día respecto al dato de referencia.",true);
   rated("R02","Nivel de actividad",15,t.energy,n=>1-Math.abs(n-profile.activity)/4,n=>"Energía de la raza "+n+"/5; preferencia "+profile.activity+"/5.");
-  if(profile.home==="apartment") rated("R03","Vivienda",15,t.apartment_friendly,n=>(n-1)/4,n=>"Adaptación a departamento: "+n+"/5.",true);
+  // R03: apartment adaptability is a qualitative proxy, not a measured space requirement.
+  // Legacy profiles keep the original rule until both new answers are supplied.
+  if(!profile.indoorSpace||!profile.outdoorSpace){
+    if(profile.home==="apartment") rated("R03","Vivienda",15,t.apartment_friendly,n=>(n-1)/4,n=>"Adaptación a departamento: "+n+"/5.",true);
+  }else{
+    const reduced=profile.indoorSpace==="small",moderate=profile.indoorSpace==="medium",privateOutdoor=["small","large"].includes(profile.outdoorSpace);
+    const weight=reduced?15:moderate?(privateOutdoor?5:10):profile.home==="apartment"?5:0;
+    if(weight) rated("R03","Vivienda",weight,t.apartment_friendly,n=>(n-1)/4,n=>"Adaptabilidad a departamentos: "+n+"/5, utilizada como referencia cualitativa. Espacio interior "+({small:"reducido",medium:"moderado",large:"amplio"})[profile.indoorSpace]+". "+(privateOutdoor?"Exterior privado seguro.":profile.outdoorSpace==="shared"?"Exterior comunitario supervisado.":"Sin exterior privado.")+" "+(reduced?"El espacio reducido requiere especial atención.":"La vivienda se pondera sin imponer un límite crítico por sí sola."),reduced);
+  }
   if(profile.experience==="beginner"||profile.training==="little") rated("R04","Facilidad de entrenamiento",15,t.trainability,n=>(n-1)/4,n=>"Facilidad de entrenamiento: "+n+"/5. No equivale a facilidad general de cuidado.",true);
   if(profile.kids) rated("R05","Convivencia con niños",25,t.good_with_children,n=>(n-1)/4,n=>"Tendencia de convivencia: "+n+"/5. Supervisar siempre.",true);
   if(profile.dogs) rated("R06","Convivencia con perros",15,t.good_with_dogs,n=>(n-1)/4,n=>"Tendencia de convivencia canina: "+n+"/5.",true);

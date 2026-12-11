@@ -1,4 +1,4 @@
-import {sizeLabel,thermalRisk} from "./engine.mjs?v=13";
+import {sizeLabel,thermalRisk} from "./engine.mjs?v=14";
 // Qualitative labels describe a breed tendency, never an individual dog's behaviour or quality.
 export const traitCards=[
  ["energy","Energía","activity",["Muy tranquila","Tranquila","Moderada","Activa","Muy activa"],"Ritmo y demanda de actividad"],
@@ -58,7 +58,7 @@ export function criterionValues(f,p,b){
  const pairs={
  R01:[p.minutes+" min/día",exerciseLabel(b)],
  R02:[activity[p.activity]||"No disponible",rate("energy")],
- R03:["Departamento · buena adaptación",rate("apartment_friendly")],
+ R03:[(p.home==="house"?"Casa":"Departamento")+(p.indoorSpace?" · espacio "+({small:"reducido",medium:"moderado",large:"amplio"})[p.indoorSpace]:"")+(p.outdoorSpace?" · "+({none:"sin patio",small:"patio pequeño seguro",large:"jardín amplio seguro",shared:"exterior comunitario"})[p.outdoorSpace]:""),rate("apartment_friendly")],
  R04:[(p.training==="little"?"Poco tiempo para entrenar":"Primer perro")+" · aprendizaje fácil",rate("trainability")],
  R05:["Convive con niños · buena adaptación",rate("good_with_children")],
  R06:["Convive con otros perros · buena adaptación",rate("good_with_dogs")],
