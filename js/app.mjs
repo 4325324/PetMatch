@@ -1,7 +1,7 @@
 import {mergeEvidence,safeAliases,consultSources,combineResponses,needsLookup,terminalResponse,assessEvidence,sourcesHealth} from "./breed-sources.mjs?v=4";
 import {rangeLabel,exerciseLabel,traitCards,traitLevel,evidence,adjustment,breedRows,criterionValues} from "./presentation.mjs?v=5";
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
-import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=11";
+import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=12";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=8";
 import {evaluate,rank,validateProfile,sizeClass,sizeMatches,sizeLabel as breedSizeLabel} from "./engine.mjs?v=13";
 import {loadCatalog,readCache} from "./api.mjs?v=11";

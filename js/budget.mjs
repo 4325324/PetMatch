@@ -1,5 +1,5 @@
 import {classifyOffer,careNotes} from "./care.mjs?v=4";
-import {mountStores} from "./stores.mjs?v=2";
+import {mountStores} from "./stores.mjs?v=3";
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
 export function openBudgetFor(id,search=false){chooseBreed(id,search)}
@@ -33,35 +33,23 @@ export function matchingOffers(data,b,stage,chain=""){
  return validOffers(data).filter(o=>chainMatch(o,chain)&&["candidate","unknown"].includes(classifyOffer(o,b,stage).status));
 }
 function mount(){
- const $=id=>document.getElementById(id),form=$("budgetForm"),select=$("foodOffer"),status=$("priceStatus"),out=$("budgetResult");
- if(!form)return;
+ const $=id=>document.getElementById(id);
+ if(!$("offerCompare"))return;
  const mxn=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
  let offers=[],referenceOffers=[],loaded=false,contextId="",contextStage="",liveOfferContext=null,requestVersion=0;
- const updateStore=mountStores();
+ const stores=mountStores();
 
  const breedSelect=$("budgetBreed"),stageSelect=$("budgetStage");const currentBreed=()=>catalog.find(b=>b.id===breedSelect.value);
- const keys=["limit","grams","kg","price","vet","groom","other"],cacheKey="petmatch-budget-mx-v3";
- try{const stored=JSON.parse(localStorage.getItem(cacheKey));if(stored){contextId=typeof stored.breed==="string"?stored.breed:"";contextStage=["puppy","adult","senior"].includes(stored.stage)?stored.stage:"";stageSelect.value=contextStage;}if(stored)for(const k of keys){if(typeof stored[k]==="string"&&stored[k].length<32&&Number.isFinite(Number(stored[k]))&&Number(stored[k])>=0)form.elements[k].value=stored[k]}}catch{}
- function save(){try{localStorage.setItem(cacheKey,JSON.stringify({...Object.fromEntries(keys.map(k=>[k,form.elements[k].value])),breed:contextId,stage:contextStage}))}catch{}}
+ const cacheKey="petmatch-food-selection-v1";
+ try{localStorage.removeItem("petmatch-budget-mx-v3");const stored=JSON.parse(localStorage.getItem(cacheKey));if(stored){contextId=typeof stored.breed==="string"?stored.breed:"";contextStage=["puppy","adult","senior"].includes(stored.stage)?stored.stage:"";stageSelect.value=contextStage;}}catch{}
+ function save(){try{localStorage.setItem(cacheKey,JSON.stringify({breed:contextId,stage:contextStage}))}catch{}}
  const text=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el};
- function recalc(){
-  out.replaceChildren();
-  const data=new FormData(form);
-  if(!currentBreed()||!stageSelect.value){text(out,"p","Selecciona una raza y su etapa de vida para calcular su presupuesto.");return}
-  if(keys.some(k=>String(data.get(k)??"").trim()==="")){text(out,"p","Completa todos los campos; escribe 0 si no contemplas un gasto.");return}
-  try{
-   const r=budget(Object.fromEntries(keys.map(k=>[k,Number(data.get(k))])));
-   text(out,"h3",currentBreed().name+" · "+r.status);
-   for(const [label,v] of [["Precio por kg",r.unitPrice],["Alimento mensual",r.food],["Gasto diario promedio",r.daily],["Gasto mensual",r.total],["Proyección de 12 meses",r.year],[r.balance>=0?"Restante":"Déficit",Math.abs(r.balance)]])text(out,"p",label+": "+mxn.format(v));
-   text(out,"small","Consumo mensual: "+r.monthlyKg.toFixed(2)+" kg. La presentación dura aproximadamente "+r.daysPerPack.toFixed(1)+" días. Promedio de meses de 30 días. No incluye emergencias no presupuestadas ni garantiza suficiencia económica.");
-  }catch(e){text(out,"p",e.message)}
- }
  function drawOffers(){
   const table=$("offerCompare");table.replaceChildren();
   const q=$("offerQuery").value.trim().toLowerCase();
   const filtered=currentBreed()&&stageSelect.value?offers.filter(o=>(o.title+" "+o.store).toLowerCase().includes(q)):[];
   const sorted=matchingOffers({offers:filtered},currentBreed(),stageSelect.value).map(o=>({...o,unitPrice:Number.isFinite(o.kg)&&o.kg>0?o.price/o.kg:null,stale:Date.now()-Date.parse(o.checked_at)>7*86400000})).sort((a,b)=>Number(classifyOffer(b,currentBreed(),stageSelect.value).status==="candidate")-Number(classifyOffer(a,currentBreed(),stageSelect.value).status==="candidate")||(a.unitPrice??Infinity)-(b.unitPrice??Infinity)||a.price-b.price);
-  if(!sorted.length){text(table,"p","No hay alimentos publicados para esta selección. Consulta ofertas o importa un catálogo; no se muestran productos inventados.");return}
+  if(!sorted.length){text(table,"p","No hay alimentos publicados para esta selección. Consulta ofertas de otras marcas o comercios; no se muestran productos inventados.");return}
   text(table,"p","Verde: coincide con tamaño y etapa anunciados. Amarillo: faltan datos. Verifica la etiqueta; no es una evaluación nutricional. Precios sin envío.");
   for(const o of sorted.slice(0,30)){
    const card=document.createElement("div");card.className="food-card";table.append(card);
@@ -75,35 +63,24 @@ function mount(){
    const price=text(card,"strong",mxn.format(o.price));price.className="food-price";
    const pack=text(card,"p",o.unitPrice===null?"Peso: no disponible":"Bolsa: "+o.kg+" kg · "+mxn.format(o.unitPrice)+"/kg");pack.className="food-pack";
    try{const u=new URL(o.url);if(u.protocol==="https:"){const a=text(card,"a","Ver producto en tienda");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer"}}catch{}
-   text(card,"small",o.source+" · "+new Date(o.checked_at).toLocaleDateString("es-MX")+" · Verifica precio y existencias.");const mapButton=text(card,"button","Ver tiendas y ubicación");mapButton.type="button";mapButton.className="secondary";mapButton.addEventListener("click",()=>updateStore(o,true));
-   const button=text(card,"button","Usar en mi presupuesto");button.type="button";button.className="secondary";button.addEventListener("click",()=>{select.value=String(offers.findIndex(v=>v.title===o.title&&v.store===o.store&&v.price===o.price&&v.checked_at===o.checked_at));select.dispatchEvent(new Event("change"));const details=form.closest("details");if(details)details.open=true;form.scrollIntoView({block:"start",behavior:"smooth"})});
+   text(card,"small",o.source+" · "+new Date(o.checked_at).toLocaleDateString("es-MX")+" · Verifica precio y existencias.");const mapButton=text(card,"button","Ver tiendas y ubicación");mapButton.type="button";mapButton.className="secondary";mapButton.addEventListener("click",()=>stores.openSeller(o.store));
   }
  }
  function apply(data){
-  updateStore(null);$("offerMeta").replaceChildren();
-  offers=validOffers(data);loaded=true;select.replaceChildren(new Option("Introducir precio manualmente",""));
-  offers.forEach((o,i)=>{const c=classifyOffer(o,currentBreed(),stageSelect.value);if(c.status==="candidate"||c.status==="unknown")select.add(new Option((c.status==="unknown"?"Por verificar · ":"")+o.title+" · "+o.store+" · "+mxn.format(o.price),String(i)))});
-  status.textContent=offers.length?offers.length+" ofertas de referencia disponibles. Comprueba fecha, presentación y envío.":"Sin precios importados. Puedes capturar un precio real de una tienda.";drawOffers();
+  offers=validOffers(data);loaded=true;drawOffers();
  }
- select.addEventListener("change",()=>{
-  const o=select.value===""?null:offers[Number(select.value)];updateStore(o);const meta=$("offerMeta");meta.replaceChildren();
-  if(o){form.elements.grams.value="";form.elements.price.value=o.price;form.elements.kg.value=Number.isFinite(o.kg)&&o.kg>0?o.kg:"";text(meta,"p",classifyOffer(o,currentBreed(),stageSelect.value).reason);text(meta,"p","Fuente: "+o.source+" · Consulta: "+new Date(o.checked_at).toLocaleDateString("es-MX")+". Confirma el peso y que sea alimento adecuado.");
-   try{const u=new URL(o.url);if(u.protocol==="https:"||u.protocol==="http:"){const a=text(meta,"a","Consultar oferta original");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer"}}catch{}
-  }save();recalc();
- });
  function contextChanged(){
   $("liveStatus").textContent="Consulta ofertas según la raza y etapa seleccionadas; los precios se muestran al recibir resultados."
   const id=breedSelect.value,stage=stageSelect.value;
   if(liveOfferContext&&(liveOfferContext.id!==id||liveOfferContext.stage!==stage)){requestVersion++;offers=referenceOffers.slice();liveOfferContext=null;$("liveSearch").disabled=false;}
-  if(id!==contextId||stage!==contextStage){for(const k of keys.filter(k=>k!=="limit"))form.elements[k].value="";contextId=id;contextStage=stage;$("offerMeta").replaceChildren();save()}
+  if(id!==contextId||stage!==contextStage){contextId=id;contextStage=stage;save()}
   if(currentBreed())document.dispatchEvent(new Event("petmatch:breed-selected"));else $("chosenBreedSummary").replaceChildren();const box=$("breedCare");box.replaceChildren();if(currentBreed())for(const note of careNotes(currentBreed(),stage))text(box,"p",note);
-  const wasLoaded=loaded;apply({offers});loaded=wasLoaded;recalc();
+  const wasLoaded=loaded;apply({offers});loaded=wasLoaded;
  }
  refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
- chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;stageSelect.value="adult";contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
+ chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;stageSelect.value="adult";stores.fromProfile();contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",()=>{contextChanged();if(currentBreed()&&stageSelect.value&&!$("liveSearch").disabled)$("liveSearch").click()});
- form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";updateStore(null);$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";updateStore(null);$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
- $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");liveOfferContext=null;requestVersion++;$("liveSearch").disabled=false;referenceOffers=validOffers(JSON.parse(await f.text()));apply({offers:referenceOffers});$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
+ $("offerQuery").addEventListener("input",drawOffers);
  $("liveSearch").addEventListener("click",async()=>{
   const btn=$("liveSearch"),msg=$("liveStatus"),b=currentBreed(),stage=stageSelect.value;
   if(!b||!stage){msg.textContent="Primero selecciona raza y etapa de vida.";return}
@@ -122,6 +99,6 @@ function mount(){
   }catch(e){if(ticket===requestVersion){const saved=fallback();apply({offers:saved});msg.textContent=(e.name==="TimeoutError"?"La consulta tardó demasiado.":e.message)+(saved.length?" Se conservan referencias guardadas; confirma precios.":"");}}
   finally{if(ticket===requestVersion)btn.disabled=false}
  });
- fetch("./data/prices.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{referenceOffers=validOffers(data);if(!liveOfferContext||!offers.length)apply({offers:referenceOffers})}).catch(()=>{if(!loaded)apply(null)});refreshContext();recalc();
+ fetch("./data/prices.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{referenceOffers=validOffers(data);if(!liveOfferContext||!offers.length)apply({offers:referenceOffers})}).catch(()=>{if(!loaded)apply(null)});refreshContext();
 }
 if(typeof document!=="undefined")mount();

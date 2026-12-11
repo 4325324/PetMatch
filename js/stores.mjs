@@ -8,15 +8,17 @@ export const verifiedBranches=[
 export function mapsSearch({city,state,store="",category="alimento para perros"}){if(!clean(city)||!clean(state))throw Error("Indica estado y ciudad.");return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([clean(store)||clean(category),clean(city),clean(state),"México"].join(", "));}
 export function branchMap(branch,directions=false){if(!clean(branch?.name)||!clean(branch?.address))throw Error("Sucursal sin dirección.");const q=encodeURIComponent(branch.name+", "+branch.address),id=clean(branch.placeId);return directions?"https://www.google.com/maps/dir/?api=1&destination="+q+(id?"&destination_place_id="+encodeURIComponent(id):""):"https://www.google.com/maps/search/?api=1&query="+q+(id?"&query_place_id="+encodeURIComponent(id):"");}
 export function localBranches(store,city,state){const seller=norm(store);return verifiedBranches.filter(v=>[norm(v.store),norm(v.store)+"mexico",norm(v.store)+"mx",norm(v.store)+"commx"].includes(seller)&&norm(v.city)===norm(city)&&norm(v.state)===norm(state));}
+export function sellerMap(store,loc){
+ const seller=clean(store);if(!seller)throw Error("Comercio no identificado.");
+ return mapsSearch({...loc,store:seller});
+}
 export function mountStores(){
- const $=id=>document.getElementById(id),city=$("storeCity"),state=$("storeState"),kind=$("storeKind"),link=$("storeMapLink"),selected=$("selectedStoreLink"),notice=$("storeLocationNotice"),results=$("storeBranches");
- if(!city||!state||!results)return ()=>{};
- let offer=null,version=0;const append=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;};
+ const $=id=>document.getElementById(id),city=$("storeCity"),state=$("storeState"),link=$("storeMapLink"),notice=$("storeLocationNotice");
+ let pendingSeller="";
  const location=()=>({city:city.value.trim(),state:state.value});
- function fromProfile(){const p=document.getElementById("profile")?.elements;if(p?.country.value==="mx"&&p.city.value.trim()&&[...state.options].some(o=>norm(o.value)===norm(p.state.value))){state.value=[...state.options].find(o=>norm(o.value)===norm(p.state.value)).value;city.value=p.city.value.trim();}}
- function draw(branches){results.replaceChildren();for(const branch of branches){const card=append(results,"article","");card.className="store-branch";append(card,"strong",branch.name);append(card,"p",branch.address);const actions=append(card,"div","");actions.className="actions";for(const [label,dir] of [["Ver local en Maps",false],["Cómo llegar",true]]){const x=append(actions,"a",label);x.className="secondary";x.href=branchMap(branch,dir);x.target="_blank";x.rel="noopener noreferrer";}}}
- function refresh(){version++;const loc=location();try{link.href=mapsSearch({...loc,category:kind.value});link.hidden=false;notice.textContent=offer?"Sucursales del vendedor de "+offer.title+". Confirma existencias antes de acudir.":"Busca establecimientos de la ciudad.";}catch{link.hidden=true;notice.textContent="Indica estado y ciudad."; }
- selected.hidden=true;draw([]);if(offer?.store&&!link.hidden){selected.href=mapsSearch({...loc,store:offer.store});selected.textContent="Buscar más sucursales de "+offer.store;selected.hidden=false;draw(localBranches(offer.store,loc.city,loc.state));}}
- city.addEventListener("input",refresh);state.addEventListener("change",refresh);kind.addEventListener("change",refresh);refresh();
- return (o,open=false)=>{offer=o;if(open){fromProfile();const details=results.closest("details");if(details)details.open=true;}refresh();if(open)results.closest("details")?.scrollIntoView({block:"start",behavior:"smooth"});};
+ function fromProfile(){const p=$("profile")?.elements;if(p?.country?.value==="mx"&&p.city?.value.trim()&&[...state.options].some(o=>norm(o.value)===norm(p.state.value))){state.value=[...state.options].find(o=>norm(o.value)===norm(p.state.value)).value;city.value=p.city.value.trim();}refresh();}
+ function refresh(){try{link.href=mapsSearch({...location(),category:"tiendas de alimento para perros"});link.hidden=false;notice.textContent="Busca tiendas y sucursales que venden alimento para perros en la ciudad.";if(pendingSeller)notice.textContent="Ubicación lista. Pulsa el botón del producto nuevamente para abrir solo "+pendingSeller+".";}catch{link.hidden=true;notice.textContent=pendingSeller?"Indica estado y ciudad para buscar las sucursales de "+pendingSeller+".":"Indica estado y ciudad."}}
+ function openSeller(store){pendingSeller=clean(store);try{const url=sellerMap(store,location());pendingSeller="";refresh();window.open(url,"_blank","noopener,noreferrer");}catch{const details=city.closest("details");if(details)details.open=true;refresh();details?.scrollIntoView({block:"start",behavior:"smooth"});city.focus();}}
+ city.addEventListener("input",refresh);state.addEventListener("change",refresh);refresh();
+ return {fromProfile,openSeller};
 }
