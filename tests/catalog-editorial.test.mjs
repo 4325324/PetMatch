@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {catalogHistory} from "../js/catalog-history.mjs";
+const app=readFileSync(new URL("../js/app.mjs",import.meta.url),"utf8");
+const section=app.slice(app.indexOf("function catalogCard("),app.indexOf("function options(chosen"));
+assert.match(section,/map\(catalogCard\)/);
+assert.match(section,/originES\(b.origin\)/);
+assert.match(section,/breedBrief\(b\)/);
+assert.doesNotMatch(section,/data-(?:detail|add|reason|find|budget|enrich)/);
+for(const name of ["Akita","Great Dane","Great Pyrenees","Pug"])assert.ok(catalogHistory({name})?.url.startsWith("https://www.akc.org/"));
+assert.equal(catalogHistory({name:"Unknown breed"}),null);
+console.log("Universo canino: catálogo informativo independiente, fuentes y ausencia de acciones comerciales.");

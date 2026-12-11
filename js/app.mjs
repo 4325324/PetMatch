@@ -2,6 +2,7 @@ import {mergeEvidence,safeAliases,consultSources,combineResponses,needsLookup,te
 import {rangeLabel,exerciseLabel,traitCards,traitLevel,evidence,adjustment,breedRows,criterionValues} from "./presentation.mjs?v=5";
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
 import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=18";
+import {catalogHistory} from "./catalog-history.mjs?v=1";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=8";
 import {evaluate,rank,validateProfile,sizeClass,sizeMatches,sizeLabel as breedSizeLabel} from "./engine.mjs?v=13";
 import {loadCatalog,readCache} from "./api.mjs?v=11";
@@ -141,7 +142,12 @@ $("detail").addEventListener("close",scheduleCarousel);
 reduceMotion.addEventListener?.("change",scheduleCarousel);
 if(typeof IntersectionObserver!=="undefined")new IntersectionObserver(entries=>{carouselVisible=entries[0].isIntersecting;scheduleCarousel()},{threshold:.15}).observe(matchStage);
 
-function catalog(){const q=plain($("search").value),s=$("sizeFilter").value;const found=breeds.filter(b=>plain([b.name,...b.aliases].join(" ")).includes(q)&&sizeMatches(s,b));$("catalogSummary").textContent=found.length+" razas encontradas";$("catalog").innerHTML=found.length?found.slice(0,catalogLimit).map(b=>card(b)).join(""):breeds.length?'<div class="notice">No hay coincidencias. Cambia los filtros.</div>':empty();$("moreCatalog").hidden=found.length<=catalogLimit}
+function catalogCard(b){
+ const history=catalogHistory(b),localized=descriptionES(b),origin=originES(b.origin);
+ const original=localized.original&&localized.kind!=="translation"?'<details class="catalog-original"><summary>Descripción original de la fuente (inglés)</summary><p lang="en">'+esc(localized.original)+'</p></details>':"";
+ return '<article class="breed catalog-breed">'+image(b)+'<div class="breedbody"><span class="tag">'+esc(breedSizeLabel(b))+'</span><h3>'+esc(b.name)+'</h3><div class="catalog-facts"><span><b>Origen:</b> '+esc(origin)+'</span><span><b>Esperanza de vida:</b> '+esc(life(b))+'</span></div><p class="breed-brief">'+esc(localized.kind==="translation"?localized.text:breedBrief(b))+'</p>'+(history?'<section class="catalog-history"><h4>Historia de la raza</h4><p>'+esc(history.text)+'</p><a href="'+esc(history.url)+'" target="_blank" rel="noopener noreferrer">Fuente: American Kennel Club</a></section>':'')+original+'<a class="catalog-source" href="https://dogapi.dog/api/v2/breeds/'+encodeURIComponent(b.id)+'" target="_blank" rel="noopener noreferrer">Fuente de características: Dog API</a></div></article>';
+}
+function catalog(){const q=plain($("search").value),s=$("sizeFilter").value;const found=breeds.filter(b=>plain([b.name,...b.aliases].join(" ")).includes(q)&&sizeMatches(s,b));$("catalogSummary").textContent=found.length+" razas encontradas";$("catalog").innerHTML=found.length?found.slice(0,catalogLimit).map(catalogCard).join(""):breeds.length?'<div class="notice">No hay coincidencias. Cambia los filtros.</div>':empty();$("moreCatalog").hidden=found.length<=catalogLimit}
 function options(chosen,blank=true){return (blank?'<option value="">Selecciona una raza</option>':"")+breeds.map(b=>'<option value="'+esc(b.id)+'" '+(chosen===b.id?"selected":"")+'>'+esc(b.name)+'</option>').join("")}
 function traitProfile(b){return '<section class="trait-section"><div class="trait-section-head"><div><span class="eyebrow">CONOCE SU PERSONALIDAD</span><h3>Características de la raza</h3></div><p>Las tendencias se expresan en cinco niveles. Más puntos no significa que sea mejor para ti.</p></div><div class="trait-grid">'+traitCards.map(([k,n,icon,labels,desc])=>'<article class="trait-card"><div class="trait-card-heading"><span class="trait-icon">'+traitIcon(icon)+'</span><div><h4>'+esc(n)+'</h4><p>'+esc(desc)+'</p></div></div>'+levelVisual(k,b.traits?.[k])+'</article>').join("")+'</div></section>';}
 function compare(){
