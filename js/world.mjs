@@ -40,7 +40,7 @@ export function scene({home="apartment",minutes=60,kids=false,dogs=false}={}){
  const id="lw"+(++sequence), active=minutes>0;
  return '<svg class="lw-scene '+(active?"is-walking":"")+'" viewBox="0 0 440 300" role="img" aria-label="Ilustración animada de '+(home==="house"?"una casa":"un departamento")+' y un perro" xmlns="'+NS+'"><defs><linearGradient id="'+id+'grass" x2=".7" y2="1"><stop stop-color="#dce5ae"/><stop offset="1" stop-color="#a8bf78"/></linearGradient><linearGradient id="'+id+'side" x2="0" y2="1"><stop stop-color="#c6a77d"/><stop offset="1" stop-color="#ab865e"/></linearGradient></defs><ellipse cx="220" cy="260" rx="168" ry="25" fill="#465941" opacity=".13"/><path d="M48 193Q41 210 63 225L184 279Q219 293 251 280L388 217Q407 207 399 190L399 205Q399 223 378 233L250 292Q221 302 184 290L61 235Q46 226 48 208Z" fill="url(#'+id+'side)"/><path d="M48 193Q40 177 64 163L184 105Q217 91 248 105L383 166Q417 181 394 203L250 270Q219 285 187 271L63 215Q43 205 48 193Z" fill="url(#'+id+'grass)"/><path d="M70 196Q135 240 220 245T369 188" fill="none" stroke="#ebddbb" stroke-width="28" stroke-linecap="round"/><path d="M70 196Q135 240 220 245T369 188" fill="none" stroke="#fff1d0" stroke-width="2" stroke-dasharray="5 8" opacity=".7"/>'+tree(302,125,.88)+tree(343,158,.65)+ (home==="house"?house():apartment())+tree(70,150,.55)+'<g transform="translate(325 203)"><ellipse rx="23" ry="7" fill="#6a8d4d" opacity=".25"/><path d="M-15 -3V-24M1 0V-28M15 -3V-20" stroke="#729352" stroke-width="3"/><circle cx="-15" cy="-26" r="5" fill="#e4ad6e"/><circle cx="1" cy="-30" r="6" fill="#fff0bb"/><circle cx="15" cy="-22" r="5" fill="#d79786"/></g>'+(kids?'<g transform="translate(85 211)"><circle r="11" fill="#e6a160"/><path d="M-8 -7 8 7M-10 2 5 -9" stroke="#fff1d7" stroke-width="2"/></g>':'')+(dogs?'<g transform="translate(300 241) scale(.5)"><ellipse rx="29" ry="12" fill="#587a4b"/><ellipse cy="-4" rx="24" ry="9" fill="#d9dfe0"/></g>':'')+'<g transform="translate(241 182) scale(.83)">'+puppy()+'</g></svg>';
 }
-export function mountWorld({form,profile,hero,preview}){
+export function mountWorld({form,profile,preview}){
  let lastPreview="";
  const sceneKey=p=>[p.home,p.kids,p.dogs,p.minutes>0].join("|");
  function update(){
@@ -50,7 +50,6 @@ export function mountWorld({form,profile,hero,preview}){
   const label=preview.parentElement.querySelector("[data-world-label]");if(label)label.textContent=home+" · "+p.minutes+" min de ejercicio al día";
   form.querySelectorAll("[data-home]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.home===p.home)));
  }
- hero.innerHTML=scene({home:"house",minutes:60});
  form.querySelectorAll("[data-home-art]").forEach(el=>{el.innerHTML='<svg viewBox="70 15 220 240" xmlns="'+NS+'" focusable="false">'+(el.dataset.homeArt==="house"?house():apartment())+'</svg>'});
  form.addEventListener("input",update);
  form.addEventListener("click",e=>{const b=e.target.closest("[data-home]");if(!b)return;form.elements.home.value=b.dataset.home;form.elements.home.dispatchEvent(new Event("input",{bubbles:true}))});

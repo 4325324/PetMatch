@@ -5,7 +5,7 @@ import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=11";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=8";
 import {evaluate,rank,validateProfile,sizeClass,sizeMatches,sizeLabel as breedSizeLabel} from "./engine.mjs?v=12";
 import {loadCatalog,readCache} from "./api.mjs?v=10";
-import {mountWorld} from "./world.mjs?v=6";
+import {mountWorld} from "./world.mjs?v=7";
 import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=2";
@@ -202,7 +202,7 @@ function profileChanged(){clearTimeout(carouselTimer);listings.close(false);$("b
 form.addEventListener("input",profileChanged);form.addEventListener("change",profileChanged);form.addEventListener("submit",e=>{e.preventDefault();try{validateProfile(profile())}catch{toast("Revisa tus preferencias antes de continuar.");return}if(!hasLocation(profile())){toast("Completa país, estado, municipio y clima habitual.");return}profileChanged();go("afinidad");climateContext.refresh()});$("start").onclick=()=>go("perfil");$("refresh").onclick=connect;$("enrichBatch").onclick=()=>enrichBatch($("enrichBatch"));$("enrichAll").onclick=()=>enrichBatch($("enrichAll"),true);$("enrichStop").onclick=()=>{stopEnrichment=true;$("enrichStop").disabled=true;$("enrichStatus").textContent="Pausando después de la consulta actual…";};$("theme").onclick=()=>{document.body.classList.toggle("dark");try{localStorage.setItem("petmatch-theme",document.body.classList.contains("dark")?"dark":"light")}catch{}};$("search").oninput=$("sizeFilter").onchange=()=>{catalogLimit=12;catalog()};$("matchFilter").onchange=()=>{matchLimit=12;featuredIndex=0;recommendations()};$("moreMatches").onclick=()=>{matchLimit+=12;recommendations()};$("moreCatalog").onclick=()=>{catalogLimit+=12;catalog()};$("selectors").onchange=e=>{const i=Number(e.target.dataset.slot),v=e.target.value;if(!Number.isInteger(i)||i<0||i>=selected.length)return;if(v&&!lookup(v))return;if(v&&selected.includes(v)&&selected[i]!==v){toast("Selecciona una raza diferente");compare();return}selected[i]=v;compare()};$("reasonBreed").onchange=reasoning;$("closeDetail").onclick=()=>$("detail").close();
 climateContext=mountClimate({getProfile:profile,onChange:()=>{featuredIndex=0;if(active!=="perfil")render();}});
 const listings=mountListings({getProfile:profile,breedImage:image,breedDescription:breedBrief,getAliases:aliasesFor,onClose:()=>{matchStage.scrollIntoView({block:"center",behavior:"instant"});scheduleCarousel();}});
-restore();$("heroGuide").innerHTML=mascotSVG();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview")});syncRange($("minutesRange"),$("minutesOut"));const cache=readCache();if(cache)applyCatalog(cache,false);connect();
+restore();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,preview:$("worldPreview")});syncRange($("minutesRange"),$("minutesOut"));const cache=readCache();if(cache)applyCatalog(cache,false);connect();
 
 /* Profundidad interactiva: sólo dispositivos con puntero fino y movimiento permitido. */
 if(matchMedia("(hover: hover) and (pointer: fine)").matches&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
