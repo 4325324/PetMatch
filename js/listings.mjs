@@ -1,4 +1,4 @@
-import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=5";
+import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=6";
 import {listingReferences} from "./listing-references.mjs?v=4";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
@@ -123,7 +123,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
     const item=settled[k],kind=jobs[k].kind;
     if(item.status!=="fulfilled"){errors.push(item.reason?.message||"Fuente no disponible");if(kind==="catalog")catalogMore=false;continue;}
     success++;const data=item.value;
-    if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push("Una búsqueda web no respondió");}
+    if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push(...data.errors.map(String));}
     else{incoming.push(...data.data.map(d=>({...d,_catalog:true})));catalogMore=data.paginacion?.hay_mas===true&&data.data.length>0;catalogPage++;newTotal=data.paginacion?.total??null;}
    }
    if(!success)throw Error(errors[0]||"No se pudieron consultar las fuentes.");
@@ -132,8 +132,8 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
    hasMore=more;nextStart=newStart;nextOffsets=newOffsets;sourceTotal=newTotal;
    const key=d=>(d._catalog?"catalog":d._mode||input.mode)+":"+(d.uuid||d.url||"");
    const liveKeys=new Set(incoming.filter(d=>d&&typeof d==="object").map(key));raw=raw.filter(d=>!d._reference||!liveKeys.has(key(d)));const seen=new Set(raw.map(key));for(const d of incoming)if(d&&typeof d==="object"&&(d.uuid||d.url)&&!seen.has(key(d))){seen.add(key(d));raw.push(d);}
-   last=input;display();if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Alguna búsqueda no respondió; se muestran los resultados disponibles.";
-  }catch(e){if(ticket===revision){status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append){if(raw.length){display();status.textContent+=" · Sin consulta nueva; referencias guardadas, confirma disponibilidad.";}else results.replaceChildren();}else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
+   last=input;display();if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Consultas no disponibles: "+[...new Set(errors)].join("; ");
+  }catch(e){if(ticket===revision){status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append){if(raw.length){const cause=status.textContent;display();status.textContent+=" · "+cause+" · Solo referencias guardadas.";}else results.replaceChildren();}else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
   finally{clearTimeout(timeout);if(ticket===revision){submit.disabled=false;controller=null;}}
  }
  form.addEventListener("submit",e=>{e.preventDefault();search()});

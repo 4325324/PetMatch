@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from update_prices import shopping
 from breed_sources import key_status, lookup_all
-from listing_sources import search_publications, search_publication_pages
+from listing_sources import search_publications, search_publication_pages, search_all_sources
 from concurrent.futures import ThreadPoolExecutor
 from build_knowledge import ensure_snapshot
 
@@ -19,6 +19,7 @@ PORT = 8000
 ORIGINS = {f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}"}
 last_request = 0.0
 search_lock = threading.Lock()
+listing_lock = threading.Lock()
 breed_lock = threading.Lock()
 mimetypes.add_type('text/javascript', '.mjs')
 
@@ -135,22 +136,17 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {"error": "Consulta inválida. Revisa la raza, ubicación y tipo de anuncio."})
-        if not search_lock.acquire(blocking=False):
+        if not listing_lock.acquire(blocking=False):
             return self.respond(429, {"error": "Ya hay una consulta de SerpApi en curso."})
         try:
-            if time.monotonic() - last_request < 2:
-                return self.respond(429, {"error": "Espera unos segundos antes de buscar."})
-            last_request = time.monotonic()
             nationwide = country == "mx" and not city.strip() and not state.strip() and not place.strip()
             def query_kind(kind, offset):
-                pages = 3 if nationwide and offset == 0 else 1
-                return search_publication_pages(breed.strip(), place.strip(), country, kind, KEY, city.strip(), state.strip(), offset, [a.strip() for a in aliases], pages=pages)
+                return search_all_sources(breed.strip(), place.strip(), country, kind, KEY, city.strip(), state.strip(), offset, [a.strip() for a in aliases])
             if mode != "both":
                 try:
                     result = query_kind(mode, start)
-                except Exception:
-                    return self.respond(502, {"error": "No se pudo consultar SerpApi; revisa conexión, clave y cuota."})
-                last_request = time.monotonic()
+                except ValueError as exc:
+                    return self.respond(502, {"error": str(exc)})
                 return self.respond(200, result)
             results, next_offsets, errors = [], {}, []
             successes = 0
@@ -165,16 +161,17 @@ class Handler(SimpleHTTPRequestHandler):
                         if type(nxt) is int and offsets[kind] < nxt <= 200:
                             next_offsets[kind] = nxt
                         if data.get("errors"):
-                            errors.append(kind)
+                            errors.extend(kind + ": " + reason for reason in data["errors"])
+                    except ValueError as exc:
+                        errors.append(kind + ": " + str(exc))
                     except Exception:
-                        errors.append(kind)
-            last_request = time.monotonic()
+                        errors.append(kind + ": Error de consulta")
             if not successes:
-                return self.respond(502, {"error": "No se pudieron consultar las publicaciones; revisa conexión, clave y cuota."})
+                return self.respond(502, {"error": "; ".join(errors) or "No se pudieron consultar las publicaciones."})
             return self.respond(200, {"results":results,"next_offsets":next_offsets,"errors":errors})
 
         finally:
-            search_lock.release()
+            listing_lock.release()
 
     def breed_sources(self):
         if self.headers.get("Origin") not in ORIGINS or self.headers.get("X-PetMatch") != "breed-sources":

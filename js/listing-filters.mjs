@@ -65,9 +65,9 @@ export function assessListing(d,filters){
  // Chihuahua is both a breed and a state: do not treat the breed name alone as a place.
  if(country==="mx"&&[breed,...aliases].some(n=>normalizeText(n)==="chihuahua"))locationText=locationText.replace(/\bchihuahuas?\b/gi,(word,offset,all)=>/\b(?:en|ubicado en|ciudad de|estado de)\s*$/i.test(all.slice(0,offset))||/^\s*,\s*(?:M[eé]xico|Chih\.?)/i.test(all.slice(offset+word.length))||/\b(?:Ju[aá]rez|Delicias|Parral)\s*,\s*$/i.test(all.slice(0,offset))?word:" ");
  const location=locationEvidence(locationText,{city,state,country});
- const breedMatch=!breed||any(text,[breed,...aliases]);
+ const breedMatch=!breed||any(text,[breed,...aliases])||[breed,...aliases].some(n=>{const v=normalizeText(n);return !!v&&(hasTerm(text,v+"s")||hasTerm(text,v+"es"))});
  const sale=any(text,["en venta","a la venta","se vende","se venden","venta de","for sale","puppies available","available puppies","camada disponible","cachorros disponibles","vendo","venta","venda","filhotes disponíveis","à vendre","chiots disponibles","zu verkaufen","Welpen verfügbar","verkauf","vendo","vendemos","venta","comprar","disponibles","disponible","listos para entrega","available","kaufen"]);
- const adoption=any(text,["en adopción","adopción","adoptar","adopta","adoption","adopt","adoção","vermittlung","tierheim"]);
+ const adoption=any(text,["en adopción","adopción","adoptar","adopta","adoption","adopt","adoção","vermittlung","tierheim","busca hogar","buscan hogar","se da en adopción","se regala","regalo cachorro","regalo perro","rehoming","nuevo hogar"]);
  const breeders=any(text,["criadero","criaderos","criador","criadora","criadores","criadora de perros","dog breeder","breeder","breeders","kennel","élevage","zucht","hundezüchter","canil"]);
  const shelters=any(text,["refugio","refugios","rescate","protectora","animal shelter","dog shelter","rescue","adoption center","centro de adopción","abrigo","tierheim","refuge"]);
  const educational=any(d.title,["cuánto cuesta","cuánto cuestan","precio promedio","guía","how much","price guide","características de la raza","breed information","breed characteristics","consejos","qué saber","what to know","directorio de criaderos","breeder directory"]);

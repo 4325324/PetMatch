@@ -4,6 +4,8 @@ import re
 from urllib.parse import urlencode, urlsplit, parse_qs
 from urllib.request import Request, urlopen
 from datetime import datetime, timezone
+from urllib.error import HTTPError, URLError
+from concurrent.futures import ThreadPoolExecutor
 
 def clean(value, limit=350):
     return value.strip()[:limit] if isinstance(value, str) else ""
@@ -37,17 +39,27 @@ def normalize_results(data):
                      "thumbnail": safe_url(item.get("thumbnail")) or safe_url(item.get("serpapi_thumbnail")), "date": clean(item.get("date"), 80)})
     return rows
 
-def search_publications(breed, place, country, mode, key, city="", state="", start=0, aliases=()):
-    params = publication_params(breed, place, country, mode, key, city, state, start, aliases)
+def search_publications(breed, place, country, mode, key, city="", state="", start=0, aliases=(), channel="web"):
+    params = publication_params(breed, place, country, mode, key, city, state, start, aliases, channel)
     req = Request("https://serpapi.com/search.json?" + urlencode(params),
                   headers={"User-Agent": "PetMatchExpert/1.0", "Accept": "application/json"})
-    with urlopen(req, timeout=20) as response:
-        raw = response.read(4000001)
+    try:
+        with urlopen(req, timeout=20) as response:
+            raw = response.read(4000001)
+    except HTTPError as exc:
+        raise ValueError({401:"Clave de SerpApi no válida",403:"SerpApi denegó el acceso",429:"Cuota o límite de SerpApi alcanzado",400:"SerpApi rechazó la consulta"}.get(exc.code,"SerpApi HTTP "+str(exc.code))) from None
+    except (URLError, TimeoutError):
+        raise ValueError("Sin conexión con SerpApi o tiempo agotado") from None
     if len(raw) > 4000000:
         raise ValueError("Respuesta demasiado grande")
     data = json.loads(raw)
-    if not isinstance(data, dict) or data.get("error"):
-        raise ValueError("Proveedor no disponible")
+    if not isinstance(data, dict):
+        raise ValueError("Respuesta inválida de SerpApi")
+    if data.get("error"):
+        message = str(data["error"]).lower()
+        if "no results" in message or "hasn't returned any results" in message:
+            return {"results":[],"next_start":None}
+        raise ValueError("Cuota de SerpApi alcanzada" if any(x in message for x in ("quota","credit","limit","searches left")) else "SerpApi informó un error en la búsqueda")
     return {"results": normalize_results(data), "next_start": next_offset(data, start), "checked_at": datetime.now(timezone.utc).isoformat()}
 
 
@@ -96,7 +108,7 @@ def next_offset(data, start):
                 pass
     return None
 
-def publication_params(breed, place, country, mode, key, city="", state="", start=0, aliases=()):
+def publication_params(breed, place, country, mode, key, city="", state="", start=0, aliases=(), channel="web"):
     countries = {"mx": ("es", "México"), "us": ("en", "United States"),
                  "ca": ("en", "Canada"), "es": ("es", "España"),
                  "ar": ("es", "Argentina"), "co": ("es", "Colombia"),
@@ -117,13 +129,23 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
     clean_term = lambda x: re.sub(r'[^\w\s.,()\-]', " ", x).strip()
     region = ", ".join(clean_term(x) for x in (city,state) if x.strip()) or clean_term(place)
     search_breed = "Gran Danés" if lang == "es" and breed.strip().casefold() == "great dane" else breed
-    query = " ".join(x for x in (clean_term(search_breed), phrase, region, country_name) if x)
+    names = list(dict.fromkeys(clean_term(x) for x in (search_breed, breed, *aliases) if clean_term(x)))
+    quoted = ['"' + n + '"' for n in names]
+    breed_query = "(" + " OR ".join(quoted) + ")" if len(quoted)>1 else quoted[0]
+    if lang == "es":
+        phrase = "(venta OR vendo OR cachorros OR camada)" if mode == "sale" else '(adopción OR adoptar OR "busca hogar" OR "en adopción")'
+    if channel == "facebook":
+        phrase += " site:facebook.com"
+    elif channel == "classifieds":
+        if lang == "es":
+            phrase += " (anuncio OR criadero OR clasificados OR particulares)" if mode == "sale" else " (refugio OR rescatista OR anuncio OR protectora)"
+        else:
+            phrase += " (classifieds OR breeder OR listing)" if mode == "sale" else " (shelter OR rescue OR listing)"
+    query = " ".join(x for x in (breed_query, phrase, region, country_name) if x)
     params = {"engine": "google", "device":"desktop", "q":query, "hl":lang, "api_key":key, "start":start}
     if country != "world":
         params["gl"] = country
-        if region:
-            params["location"] = ", ".join(x for x in (region, country_name) if x)
-        # Location is also in the query; it never proves a seller is local.
+        # Region remains in query; avoid unsupported provider location names.
     return params
 
 def normalize_places(data):
@@ -159,3 +181,29 @@ def normalize_places(data):
                      "reviews":reviews if type(reviews) is int and reviews >= 0 else None,
                      "source":"Google Maps / SerpApi"})
     return rows
+
+
+def search_all_sources(breed, place, country, mode, key, city="", state="", start=0, aliases=(), fetch_page=None):
+    """Independent public searches; paginate general web results."""
+    fetch_page = fetch_page or search_publications
+    channels = ("web", "facebook", "classifieds") if start == 0 else ("web",)
+    rows, seen, errors, next_start, success = [], set(), [], None, 0
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = {channel:pool.submit(fetch_page,breed,place,country,mode,key,city,state,start,aliases,channel) for channel in channels}
+        for channel, job in jobs.items():
+            try:
+                result = job.result()
+                success += 1
+                if channel == "web":
+                    next_start = result.get("next_start")
+                for row in result.get("results",[]):
+                    url = row.get("url")
+                    if url and url not in seen:
+                        rows.append({**row,"_channel":channel})
+                        seen.add(url)
+            except Exception as exc:
+                message = str(exc) if type(exc) is ValueError and str(exc).startswith(("SerpApi","Clave de SerpApi","Cuota","Sin conexión","Respuesta inválida")) else "No se pudo consultar la fuente"
+                errors.append(channel + ": " + message)
+    if not success:
+        raise ValueError("; ".join(errors))
+    return {"results":rows,"next_start":next_start,"errors":errors,"checked_at":datetime.now(timezone.utc).isoformat()}
