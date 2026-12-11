@@ -140,7 +140,7 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
         phrase += " site:facebook.com"
     elif channel == "classifieds":
         if lang == "es":
-            phrase += " (anuncio OR criadero OR clasificados OR particulares)" if mode == "sale" else " (refugio OR rescatista OR veterinaria OR protectora OR "centro de adopción")"
+            phrase += " (anuncio OR criadero OR clasificados OR particulares)" if mode == "sale" else ' (refugio OR rescatista OR veterinaria OR protectora OR "centro de adopción")'
         else:
             phrase += " (classifieds OR breeder OR listing)" if mode == "sale" else " (shelter OR rescue OR listing)"
     query = " ".join(x for x in (breed_query, phrase, region, country_name) if x)
