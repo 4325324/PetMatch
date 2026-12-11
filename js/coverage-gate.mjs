@@ -1,3 +1,4 @@
+import {sizeMatches} from "./engine.mjs?v=12";
 // Quality gate: complete evidence for every active criterion, not a guarantee of fit.
 export function partitionCoverage(ranked){
  const complete=[],pending=[];
@@ -30,9 +31,7 @@ export function auditBreed(b){
 // Explicit size is a selection constraint, not merely a score bonus.
 // Keep excluded breeds in the catalog and allow independent comparisons.
 export function selectRecommendations(profile,ranked){
- const {complete,pending}=partitionCoverage(ranked);
- const matchesSize=row=>profile.size==="any"||row.breed.size===profile.size;
- const provisional=pending.filter(row=>matchesSize(row)&&row.status==="Compatibilidad moderada"&&row.coverage>=0.8&&!row.facts.some(f=>f.critical&&f.value===null));
- const ids=new Set(provisional.map(r=>r.breed.id));
- return {eligible:ranked.filter(row=>matchesSize(row)&&(complete.includes(row)||ids.has(row.breed.id))),provisional,pending:pending.filter(row=>matchesSize(row)&&!ids.has(row.breed.id)),excludedSize:ranked.filter(row=>!matchesSize(row))};
+ const matching=ranked.filter(row=>sizeMatches(profile.size,row.breed));
+ const eligible=matching.filter(row=>row.score!==null&&row.coverage>=0.6&&row.facts.some(f=>f.id==="R01"&&f.value!==null));
+ const ids=new Set(eligible.map(r=>r.breed.id));return {eligible,provisional:eligible.filter(r=>r.coverage<1),pending:matching.filter(r=>!ids.has(r.breed.id)),excludedSize:ranked.filter(row=>!sizeMatches(profile.size,row.breed))};
 }

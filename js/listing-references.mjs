@@ -1,4 +1,4 @@
-// Referencias web públicas; no son inventario ni aval de vendedores. Verificar vigencia y bienestar animal.
+// Referencias públicas; no inventario ni aval.
 export const listingReferences=[
   {
     "_mode": "sale",
@@ -189,6 +189,36 @@ export const listingReferences=[
     "snippet": "Perfil de adopción de un macho adulto en Coacalco, Estado de México, México. Consultar vigencia y requisitos.",
     "price_mentions": [],
     "source": "buscafuska.com",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Venta de Beagle",
+    "url": "https://www.beagle.mx/venta-de-beagle",
+    "snippet": "Criadero de Beagle en León, Guanajuato, México. Consultar disponibilidad.",
+    "price_mentions": [],
+    "source": "www.beagle.mx",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Beagle en adopción",
+    "url": "https://buscafuska.com/pets/beagle",
+    "snippet": "Perfil de adopción en Ciudad de México, México. Consultar vigencia y requisitos; no niños.",
+    "price_mentions": [],
+    "source": "buscafuska.com",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Beagle cachorro en adopción",
+    "url": "https://www.petzlover.com/mx/hembra-beagle-cachorro-en-adopcion-en-toluca-de-lerdo-m%C3%A9x-698488",
+    "snippet": "Publicación en Toluca de Lerdo, Estado de México, México; verificar vigencia y requisitos.",
+    "price_mentions": [],
+    "source": "www.petzlover.com",
     "date": "Referencia consultada 10/12/2026",
     "_reference": true
   }

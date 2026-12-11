@@ -1,3 +1,4 @@
+import {sizeClass} from "./engine.mjs?v=12";
 // Localización de fichas. No altera los atributos utilizados por el motor.
 const countries=new Map();
 const fold=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
@@ -21,7 +22,7 @@ export function descriptionES(b){
  const translated=translations.get(original);
  if(translated)return {text:translated,kind:"translation",original};
  const t=b.traits||{},parts=[];
- const size={small:"pequeño",medium:"mediano",large:"grande"}[b.size];
+ const size={mini:"mini",small:"pequeño",medium:"mediano",large:"grande",giant:"gigante"}[sizeClass(b)];
  if(size)parts.push("Es una raza de tamaño "+size+" según el peso registrado.");
  if(typeof t.exercise_minutes==="number"&&Number.isFinite(t.exercise_minutes)&&t.exercise_minutes>0)parts.push("El catálogo indica "+t.exercise_minutes+" minutos de ejercicio diario.");
  const scales=[
@@ -44,7 +45,7 @@ const briefTemperament=new Map(Object.entries({
 const joinES=items=>items.length<2?items.join(""):items.slice(0,-1).join(", ")+" y "+items.at(-1);
 export function breedBrief(b){
  const t=b?.traits||{},sentences=[];
- const size=({small:"pequeño",medium:"mediano",large:"grande"})[b?.size];
+ const size=({mini:"mini",small:"pequeño",medium:"mediano",large:"grande",giant:"gigante"})[sizeClass(b)];
  const energy=Number.isInteger(t.energy)&&t.energy>=1&&t.energy<=5?["muy baja","baja","moderada","alta","muy alta"][t.energy-1]:null;
  if(size||energy)sentences.push("Perro "+[size?"de tamaño "+size:null,energy?"de energía "+energy:null].filter(Boolean).join(" y ")+".");
  const tags=Array.isArray(t.temperament)?[...new Set(t.temperament.filter(x=>typeof x==="string").map(x=>briefTemperament.get(x.trim().toLowerCase())).filter(Boolean))].slice(0,3):[];

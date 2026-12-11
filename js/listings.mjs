@@ -1,5 +1,5 @@
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=5";
-import {listingReferences} from "./listing-references.mjs?v=2";
+import {listingReferences} from "./listing-references.mjs?v=3";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -11,7 +11,7 @@ export function individualNotes(p,d){
  for(const [active,key,label] of [[p.kids,"ninos","niños"],[p.dogs,"perros","otros perros"]]){
   if(active){const v=d.convivencia?.[key];notes.push({label:"Convivencia con "+label,status:v===true?"Declarada favorable":v===false?"No recomendada":"No informada"});}
  }
- const sizes={small:"chico",medium:"mediano",large:"grande"};
+ const sizes={mini:"chico",small:"chico",medium:"mediano",large:"grande",giant:"gigante"};
  if(sizes[p.size])notes.push({label:"Tamaño",status:!d.tamano?"No informado":d.tamano===sizes[p.size]||p.size==="large"&&d.tamano==="gigante"?"Coincide":"Diferente"});
  return notes;
 }
@@ -142,6 +142,6 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
 
  function close(notify=true){panel.hidden=true;invalidate();if(notify)onClose?.();}
  $("listingClose").addEventListener("click",close);updateFields();
- return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});$("listingMode").focus({preventScroll:true});}}};
+ return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);const p=getProfile();if([...country.options].some(o=>o.value===p.country)){country.value=p.country;updateFields();if(!state.disabled){const target=[...state.options].find(o=>norm(o.value)===norm(p.state));state.value=target?.value||"";}else if(!region.disabled)region.value=p.state||"";city.value=p.city||"";}updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});$("listingMode").focus({preventScroll:true});}}};
 
 }

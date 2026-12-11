@@ -19,43 +19,23 @@ export function normalizePlaces(data){
 }
 const label=p=>[p.name,p.region,p.country].filter(Boolean).join(", ");
 async function getJSON(base,params,signal){const response=await fetch(base+"?"+new URLSearchParams(params),{signal,headers:{Accept:"application/json"}});if(!response.ok)throw Error("HTTP "+response.status);const d=await response.json();if(d?.error)throw Error("Proveedor no disponible.");return d;}
-export function mountClimate({onChange}){
- const query=$("climateCity"),find=$("climateFind"),select=$("climatePlace"),load=$("climateLoad"),status=$("climateStatus"),out=$("climateResults"),clear=$("climateClear");
- let places=[],chosen=null,history=null,current=null,controller=null,version=0;
- function cancel(){version++;controller?.abort();controller=null;find.disabled=false;load.disabled=!select.value;}
- function reset(){cancel();chosen=null;history=null;current=null;out.replaceChildren();onChange?.();}
- function render(){
-  out.replaceChildren();if(!chosen)return;
-  const add=(name,value)=>{const el=document.createElement("div"),a=document.createElement("small"),b=document.createElement("strong");a.textContent=name;b.textContent=value;el.append(a,b);out.append(el);};
-  add("Ubicación consultada",label(chosen));
-  if(current){if(number(current.temperature))add("Temperatura actual",current.temperature.toFixed(1)+" °C");if(number(current.humidity))add("Humedad actual",current.humidity+"%");if(current.time)add("Hora local del dato",current.time.replace("T"," "));}
-  if(history){add("Periodo histórico",history.period.start.slice(0,4)+"–"+history.period.end.slice(0,4)+" ("+history.days+" días válidos)");add("Máxima / mínima registradas por el modelo",history.max.toFixed(1)+" / "+history.min.toFixed(1)+" °C");add("Días con máxima de 35 °C o más",String(history.hotDays));add("Días con mínima de 0 °C o menos",String(history.freezeDays));}
-  const note=document.createElement("p");note.className="muted";note.textContent="Datos meteorológicos modelados de Open-Meteo. Los umbrales describen el clima, no temperaturas seguras para pasear perros. El riesgo individual depende de salud, edad, humedad, actividad y otros factores.";out.append(note);
+const normalized=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\b(estado de|state of|province of)\b/g,"").replace(/[^a-z0-9]+/g," ").trim();
+export function selectLocality(data,p){const candidates=(Array.isArray(data?.results)?data.results:[]).filter(x=>normalized(x.name)===normalized(p.city)&&normalized(x.admin1)===normalized(p.state)&&String(x.country_code||"").toLowerCase()===p.country&&number(x.latitude)&&number(x.longitude));return candidates.sort((a,b)=>(b.population||0)-(a.population||0))[0]||null;}
+export function mountClimate({onChange,getProfile}){
+ const status=$("climateStatus"),out=$("climateResults"),details=$("climateDetails"),form=$("profile");
+ let history=null,selectedKey="",controller=null,version=0;
+ const key=p=>[p.country,p.state,p.city].map(normalized).join("|");
+ function reset(){version++;controller?.abort();controller=null;history=null;selectedKey="";details.hidden=true;out.replaceChildren();status.textContent="";onChange?.();}
+ for(const name of ["country","state","city"])form.elements[name].addEventListener("input",reset);
+ async function refresh(){
+  const p=getProfile(),k=key(p);if(!p.country||!p.state||!p.city||k===selectedKey&&history)return;
+  reset();selectedKey=k;const ticket=version,abort=new AbortController();controller=abort;status.textContent="Comprobando el historial climático del municipio…";const timer=setTimeout(()=>abort.abort(),30000);
+  try{const data=await getJSON("https://geocoding-api.open-meteo.com/v1/search",{name:p.city,count:"100",language:"es",format:"json",countryCode:p.country.toUpperCase()},abort.signal),loc=selectLocality(data,p);if(!loc)throw Error("Municipio no identificado");
+   const period=historyRange(),raw=await getJSON("https://archive-api.open-meteo.com/v1/archive",{latitude:String(loc.latitude),longitude:String(loc.longitude),timezone:"auto",temperature_unit:"celsius",start_date:period.start,end_date:period.end,daily:"temperature_2m_max,temperature_2m_min"},abort.signal);
+   if(ticket!==version||key(getProfile())!==k)return;history=summarizeHistory(raw,period);
+   for(const [name,value] of [["Municipio",p.city+", "+p.state],["Periodo",period.start.slice(0,4)+"–"+period.end.slice(0,4)],["Máxima y mínima",history.max.toFixed(1)+" / "+history.min.toFixed(1)+" °C"],["Días ≥ 35 °C",history.hotDays],["Días ≤ 0 °C",history.freezeDays]]){const el=document.createElement("div"),aa=document.createElement("small"),bb=document.createElement("strong");aa.textContent=name;bb.textContent=String(value);el.append(aa,bb);out.append(el);}
+   details.hidden=false;status.textContent="Historial incorporado al cálculo de afinidad.";onChange?.();
+  }catch(e){if(ticket===version){status.textContent="No se verificó el historial; se utiliza el clima habitual declarado.";onChange?.();}}finally{clearTimeout(timer);if(ticket===version)controller=null;}
  }
- async function search(){
-  const name=query.value.trim();reset();places=[];select.replaceChildren(new Option("Selecciona una ciudad",""));select.disabled=true;load.disabled=true;
-  if(name.length<2){status.textContent="Escribe el nombre de tu ciudad.";return;}
-  const ticket=version,abort=new AbortController();controller=abort;find.disabled=true;status.textContent="Buscando ciudades…";const timer=setTimeout(()=>abort.abort(),20000);
-  try{places=normalizePlaces(await getJSON("https://geocoding-api.open-meteo.com/v1/search",{name,count:"10",language:"es",format:"json"},abort.signal));if(ticket!==version)return;
-   places.forEach((p,i)=>select.append(new Option(label(p),String(i))));select.disabled=!places.length;status.textContent=places.length?"Selecciona la ciudad correcta y consulta sus condiciones.":"No encontramos esa ciudad. Intenta con otro nombre.";
-  }catch(e){if(ticket===version)status.textContent="No se pudo buscar la ciudad. Puedes usar el clima manual.";}
-  finally{clearTimeout(timer);if(ticket===version){find.disabled=false;controller=null;}}
- }
- async function weather(){
-  const p=select.value!==""?places[Number(select.value)]:null;if(!p)return;
-  reset();chosen=p;const ticket=version,abort=new AbortController();controller=abort;load.disabled=true;status.textContent="Consultando tiempo actual e historial de cinco años…";
-  const coord={latitude:String(p.latitude),longitude:String(p.longitude),timezone:"auto",temperature_unit:"celsius"},period=historyRange(),timer=setTimeout(()=>abort.abort(),35000);
-  try{
-   const [a,b]=await Promise.allSettled([getJSON("https://api.open-meteo.com/v1/forecast",{...coord,current:"temperature_2m,relative_humidity_2m"},abort.signal),getJSON("https://archive-api.open-meteo.com/v1/archive",{...coord,start_date:period.start,end_date:period.end,daily:"temperature_2m_max,temperature_2m_min"},abort.signal).then(d=>summarizeHistory(d,period))]);
-   if(ticket!==version)return;
-   if(a.status==="fulfilled"){const x=a.value.current;if(x&&number(x.temperature_2m))current={temperature:x.temperature_2m,humidity:x.relative_humidity_2m,time:text(x.time)};}
-   if(b.status==="fulfilled")history=b.value;
-   render();status.textContent=current&&history?"Clima local consultado. Se incorporará como orientación de cuidados.":current||history?"Consulta parcial. Los datos no disponibles no se inventan.":"No se obtuvieron datos meteorológicos. Usa el clima manual.";onChange?.();
-  }finally{clearTimeout(timer);if(ticket===version){controller=null;load.disabled=false;}}
- }
- query.addEventListener("input",()=>{reset();places=[];select.replaceChildren(new Option("Selecciona una ciudad",""));select.disabled=true;load.disabled=true;status.textContent="Busca tu ciudad."});
- select.addEventListener("change",()=>{reset();load.disabled=select.value==="";status.textContent="Consulta las condiciones de la ciudad seleccionada.";});
- find.addEventListener("click",search);load.addEventListener("click",weather);
- clear.addEventListener("click",()=>{query.value="";reset();places=[];select.replaceChildren(new Option("Selecciona una ciudad",""));select.disabled=true;load.disabled=true;status.textContent="Ubicación eliminada. Puedes usar el clima manual.";});
- return {flags:()=>climateFlags(history,current),location:()=>chosen&&(history||current)?chosen:null};
+ return {refresh,flags:()=>climateFlags(history,null)};
 }

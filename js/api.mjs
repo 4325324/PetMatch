@@ -1,4 +1,4 @@
-import {normalize} from "./engine.mjs?v=11";
+import {normalize} from "./engine.mjs?v=12";
 import {mergeOpenRegistry} from "./knowledge.mjs?v=1";
 const BASE="https://dogapi.dog/api/v2/breeds";
 const CACHE="petmatch-catalog-v1", PAGE_SIZE=100;
