@@ -9,7 +9,7 @@ import {mountWorld} from "./world.mjs?v=7";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=3";
 import {partitionCoverage,coverageGaps,auditBreed,selectRecommendations} from "./coverage-gate.mjs?v=6";
-import {mountListings} from "./listings.mjs?v=19";
+import {mountListings} from "./listings.mjs?v=20";
 let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
 let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null,guide=null;

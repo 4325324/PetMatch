@@ -1,13 +1,13 @@
-"""Public post search using the official Apify Actor. No login or private groups."""
+"""Public post search using the Automation Craft Actor on Apify. No login or private groups."""
 import json
 import re
-import time
+from datetime import date, timedelta, datetime, timezone
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from listing_sources import safe_url, clean, price_mentions
 
-ACTOR = "apify~facebook-search-scraper"
+ACTOR = "automation_craft~facebook-search-scraper"
 MAX_RESULTS = 40
 MAX_CHARGE_USD = 0.30
 COUNTRIES = {"mx":"México","us":"United States","ca":"Canada","es":"España","ar":"Argentina","co":"Colombia","cl":"Chile","pe":"Perú","au":"Australia","gb":"United Kingdom","br":"Brasil","fr":"France","de":"Deutschland","world":""}
@@ -21,18 +21,18 @@ def actor_input(breed, aliases, city, state, country, mode):
     else:
         sale, adoption = "for sale", "adoption"
     phrases = [sale, adoption] if mode == "both" else [sale if mode == "sale" else adoption]
-    region = ", ".join(x for x in (city, state, COUNTRIES[country]) if x)
+    region = city or state or COUNTRIES[country]
     # Search location is a query hint, never proof of the seller's location.
-    queries = [" ".join(x for x in (n, phrase, region) if x) for phrase in phrases for n in names]
-    return {"categories": queries, "searchType": "posts", "resultsLimit": MAX_RESULTS}
+    queries = list(dict.fromkeys(" ".join(x for x in (n, phrase, region) if x) for phrase in phrases for n in names))
+    return {"searchQueries": queries, "sortBy":"recent", "startDate":"90 days", "maxPostsPerQuery":15, "maxPosts":MAX_RESULTS, "deepSearch":False, "maxConcurrency":3, "maxRunSeconds":90, "includePersonalData":False, "outputFormat":"full"}
 
 
 def normalize_posts(items, mode):
     rows, seen = [], set()
     for item in items:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or item.get("type", "post") != "post":
             continue
-        url = safe_url(item.get("url"))
+        url = safe_url(item.get("url")) or safe_url(item.get("postUrl"))
         if not url:
             continue
         u = urlsplit(url)
@@ -41,39 +41,43 @@ def normalize_posts(items, mode):
             continue
         if not re.search(r"/(?:posts|permalink|reel|videos)/|/(?:story|permalink|photo)\.php|/share/[prv]/|/groups/[^/]+/posts/", u.path, re.I):
             continue
-        text = clean(item.get("text"), 5000)
+        listing = item.get("listing") if isinstance(item.get("listing"), dict) else {}
+        if listing.get("isSold") is True:
+            continue
+        shared = item.get("sharedPost") if isinstance(item.get("sharedPost"), dict) else {}
+        text = clean(" ".join(str(v) for v in (item.get("text"), shared.get("text"), listing.get("title"), listing.get("locationText"), listing.get("priceText")) if isinstance(v,str)), 5000)
         if not text:
             continue
         identity = str(item.get("postId") or url)
         if identity in seen:
             continue
         seen.add(identity)
-        thumbnail = ""
+        thumbnail = safe_url(item.get("imageUrl")) or ""
         media = item.get("media")
         for img in media if isinstance(media, list) else []:
             if not isinstance(img, dict):
                 continue
             image = img.get("image")
-            thumbnail = safe_url(img.get("thumbnail")) or safe_url(image.get("uri") if isinstance(image, dict) else "")
+            thumbnail = safe_url(img.get("imageUrl")) or safe_url(img.get("thumbnail")) or safe_url(image.get("uri") if isinstance(image, dict) else "") or thumbnail
             if thumbnail:
                 break
-        date = clean(item.get("time"), 40)
+        published = clean(item.get("createdAt") or item.get("time"), 40)
         # A neutral title avoids inventing a seller's intent; the actual post is evaluated by the UI.
         title = " ".join(text.split())[:110]
         if len(" ".join(text.split())) > 110:
             title += "…"
         for kind in ("sale","adoption") if mode == "both" else (mode,):
-            rows.append({"title":title,"snippet":text,"url":url,"source":"Facebook / Apify","date":date[:10],"thumbnail":thumbnail,"price_mentions":price_mentions(text),"_mode":kind,"_social":True,"post_id":identity})
-    return rows
+            rows.append({"title":title,"snippet":text,"url":url,"source":"Facebook / Apify","date":published[:10],"thumbnail":thumbnail,"price_mentions":price_mentions(text),"_mode":kind,"_social":True,"post_id":identity})
+    return sorted(rows, key=lambda row: row["date"], reverse=True)
 
 
 def search_social(breed, aliases, city, state, country, mode, token, opener=urlopen):
-    params = urlencode({"timeout":55,"maxTotalChargeUsd":MAX_CHARGE_USD,"limit":MAX_RESULTS,"clean":"true","restartOnError":"false","forcePermissionLevel":"LIMITED_PERMISSIONS"})
+    params = urlencode({"timeout":120,"maxTotalChargeUsd":MAX_CHARGE_USD,"limit":100,"clean":"true","restartOnError":"false","forcePermissionLevel":"LIMITED_PERMISSIONS"})
     req = Request("https://api.apify.com/v2/actors/"+ACTOR+"/run-sync-get-dataset-items?"+params,
                   data=json.dumps(actor_input(breed, aliases, city, state, country, mode),ensure_ascii=False).encode("utf-8"),
                   headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"},method="POST")
     try:
-        with opener(req, timeout=65) as response:
+        with opener(req, timeout=135) as response:
             raw = response.read(8000001)
     except HTTPError as exc:
         raise ValueError({401:"Apify: token inválido",403:"Apify: acceso denegado; revisa los permisos del token",402:"Apify: revisa créditos y facturación",429:"Apify: límite de consultas",408:"Apify: tiempo agotado"}.get(exc.code,"Apify: error HTTP "+str(exc.code))) from None
@@ -84,4 +88,9 @@ def search_social(breed, aliases, city, state, country, mode, token, opener=urlo
     data=json.loads(raw)
     if not isinstance(data,list):
         raise ValueError("Apify: formato de respuesta no reconocido")
-    return {"results":normalize_posts(data[:MAX_RESULTS],mode),"received":len(data),"source":"Apify"}
+    posts = [row for row in data if isinstance(row,dict) and row.get("type","post") == "post"]
+    results = normalize_posts(posts[:MAX_RESULTS],mode)
+    reasons = sorted({str(row.get("stopReason")) for row in data if isinstance(row,dict) and row.get("type") == "coverage" and row.get("stopReason")})
+    if any(isinstance(row,dict) and row.get("type")=="status" and row.get("status")=="invalid" for row in data):
+        raise ValueError("Apify: el buscador rechazó los parámetros.")
+    return {"results":results,"received":len(posts),"normalized":len({row["post_id"] for row in results}),"coverage":reasons,"source":"Apify"}

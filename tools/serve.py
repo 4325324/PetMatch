@@ -186,6 +186,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.respond(200, cached[1])
                 try:
                     result = search_social(breed.strip(), aliases, city.strip(), state.strip(), country, mode, APIFY_TOKEN)
+                    print("Facebook / Apify: "+str(result["received"])+" recibidas; "+str(result["normalized"])+" publicaciones con enlace y texto.", flush=True)
                 except ValueError as exc:
                     return self.respond(502, {"error": str(exc)})
                 except Exception:
