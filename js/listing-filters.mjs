@@ -72,7 +72,8 @@ export function assessListing(d,filters){
  const shelters=any(text,["refugio","refugios","rescate","protectora","animal shelter","dog shelter","rescue","adoption center","centro de adopción","abrigo","tierheim","refuge"]);
  const educational=any(d.title,["cuánto cuesta","cuánto cuestan","precio promedio","guía","how much","price guide","características de la raza","breed information","breed characteristics","consejos","qué saber","what to know","directorio de criaderos","breeder directory"]);
  const breederOffer=any(text,["criadero","criador","breeder","kennel","camada","camadas","puppies","cachorros","cachorritos","cachorritas","filhotes","chiots","welpen"])&&any(text,[breed,...aliases]);
- const kindOk=mode==="sale"?(sale||breederOffer)&&!educational:mode==="adoption"?adoption&&!educational:mode==="breeders"?breeders:mode==="shelters"?shelters:mode==="fcm"?breeders||any(text,["camada","camadas"]):true;
+ const explicitSale=any(text,["en venta","a la venta","se vende","se venden","venta de","for sale","puppies available","available puppies","camada disponible","cachorros disponibles","vendo","vendemos","venta","venda","à vendre","zu verkaufen","verkauf","kaufen"]);
+ const kindOk=mode==="sale"?explicitSale&&!educational:mode==="adoption"?adoption&&!educational:mode==="breeders"?breeders:mode==="shelters"?shelters:mode==="fcm"?breeders||any(text,["camada","camadas"]):true;
  const titleAdoption=any(d.title,["en adopción","adopción","adoptar","adopta","adoption","adopt","adoção","vermittlung"]);
  const titleSale=any(d.title,["en venta","a la venta","se vende","se venden","venta","vendo","for sale","venda","à vendre","verkauf"]);
  const accessories=any(d.title,["peluche","disfraz","figura","llavero","camiseta","taza","juguete","toy figurine","plush","accesorios","croquetas","collar para","ropa para","dog food","stuffed animal","figurine","keychain","puppy training","adiestramiento","servicio de monta","stud service","dog supplies"]);
@@ -80,8 +81,11 @@ export function assessListing(d,filters){
  const homePage=/^https?:\/\/[^/?#]+\/?(?:#.*)?$/i.test(String(d.url??""))&&!sale&&!breederOffer;
  const notSale=mode==="sale"&&any(text,["no está en venta","no están en venta","no se vende","no se venden","not for sale","no puppies available","sin cachorros disponibles","sold out","agotado","todos vendidos"]);
  const shippingOnly=mode==="sale"&&!!city&&shipping.test(text)&&!location.cityOk;
- const serviceOnly=any(d.title,["veterinaria","veterinario","veterinary clinic","animal hospital","veterinarian","pet grooming","estética canina","clínica veterinaria","hotel canino","dog boarding"])&&!breederOffer&&!any(text,["cachorros en venta","perros en venta","puppies for sale","camada disponible"]);
- if(opposite||location.conflict||educational||accessories||homePage||notSale||shippingOnly||serviceOnly||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
+ const serviceOnly=any(d.title,["veterinaria","veterinario","veterinary clinic","animal hospital","veterinarian","pet grooming","estética canina","clínica veterinaria","hotel canino","dog boarding"])&&!(mode==="adoption"&&adoption)&&!any(text,["cachorros en venta","perros en venta","puppies for sale","camada disponible","vendo cachorro"]);
+ const nonListing=/\b(?:pinterest\.|\/photos\/|\/images\/|\/wiki\/|\/wallpaper|\/reels?\/)/i.test(String(d.url??""))&&!any(d.title,["en venta","en adopción","vendo","for sale","adoption"]);
+ const productOnly=any(text,["venta de productos","venta de accesorios","venta de alimento","venta de croquetas","fotos de pug","imágenes de perros","wallpaper"])&&!any(text,["cachorros en venta","perros en venta","en adopción","vendo cachorro"]);
+ const unavailable=any(text,["ya adoptado","ya fue adoptado","adopción cerrada","no disponible para adopción","adopted already"]);
+ if(opposite||location.conflict||educational||accessories||homePage||notSale||shippingOnly||serviceOnly||nonListing||productOnly||unavailable||!kindOk)return {level:"exclude",reasons:["Tipo o ubicación no corresponde"]};
  const reasons=[];
  if(mode==="sale"&&!sale)reasons.push("Consultar disponibilidad");
  if(!location.match)reasons.push("Ubicación exacta no comprobada");
@@ -95,4 +99,11 @@ export function adoptionAssessment(d,filters){
  if(d.especie!=="perro"||coexist||loc.conflict)return {level:"exclude",reasons:["No cumple filtro de convivencia o ubicación"]};
  const reasons=[];if(!loc.match)reasons.push("Ubicación exacta no comprobada");if(!match)reasons.push("Raza declarada diferente o sin confirmar");
  return {level:reasons.length?"uncertain":"match",reasons,breedMatch:match,location:loc};
+}
+
+export function assessContact(d,filters){
+ const loc=locationEvidence([d.address,d.country].join(" "),filters);
+ const text=[d.title,d.category,...(Array.isArray(d.categories)?d.categories:[]),d.description].join(" ");
+ const allowed=filters.mode==="sale"?any(text,["criadero","criador","dog breeder","breeder","kennel","criadores","criaderos","canil"]):any(text,["refugio","refugios","rescate","protectora","animal shelter","dog shelter","rescue","adoption center","centro de adopción","adopción","adopciones","bienestar animal","control animal"]);
+ return !!d.title&&!!d.address&&loc.match&&!loc.conflict&&allowed;
 }

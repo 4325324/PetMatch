@@ -40,6 +40,8 @@ def normalize_results(data):
     return rows
 
 def search_publications(breed, place, country, mode, key, city="", state="", start=0, aliases=(), channel="web"):
+    if channel == "maps":
+        return search_places(breed, place, country, mode, key, city, state)
     params = publication_params(breed, place, country, mode, key, city, state, start, aliases, channel)
     req = Request("https://serpapi.com/search.json?" + urlencode(params),
                   headers={"User-Agent": "PetMatchExpert/1.0", "Accept": "application/json"})
@@ -133,12 +135,12 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
     quoted = ['"' + n + '"' for n in names]
     breed_query = "(" + " OR ".join(quoted) + ")" if len(quoted)>1 else quoted[0]
     if lang == "es":
-        phrase = "(venta OR vendo OR cachorros OR camada)" if mode == "sale" else '(adopción OR adoptar OR "busca hogar" OR "en adopción")'
+        phrase = '(venta OR vendo OR "camada disponible" OR "cachorros disponibles")' if mode == "sale" else '(adopción OR adoptar OR "busca hogar" OR "se regala")'
     if channel == "facebook":
         phrase += " site:facebook.com"
     elif channel == "classifieds":
         if lang == "es":
-            phrase += " (anuncio OR criadero OR clasificados OR particulares)" if mode == "sale" else " (refugio OR rescatista OR anuncio OR protectora)"
+            phrase += " (anuncio OR criadero OR clasificados OR particulares)" if mode == "sale" else " (refugio OR rescatista OR veterinaria OR protectora OR "centro de adopción")"
         else:
             phrase += " (classifieds OR breeder OR listing)" if mode == "sale" else " (shelter OR rescue OR listing)"
     query = " ".join(x for x in (breed_query, phrase, region, country_name) if x)
@@ -152,6 +154,8 @@ def normalize_places(data):
     """Map listings are contact leads, not confirmed inventory or breed matches."""
     rows, seen = [], set()
     items = data.get("local_results", [])
+    if isinstance(items, dict):
+        items = items.get("places", [])
     if not isinstance(items, list):
         items = []
     for item in items[:30]:
@@ -167,7 +171,7 @@ def normalize_places(data):
             continue
         seen.add(dedup)
         params = {"api": 1, "query": title + " " + address}
-        if identity:
+        if identity.startswith("ChIJ"):
             params["query_place_id"] = identity
         rating = item.get("rating")
         reviews = item.get("reviews")
@@ -186,9 +190,9 @@ def normalize_places(data):
 def search_all_sources(breed, place, country, mode, key, city="", state="", start=0, aliases=(), fetch_page=None):
     """Independent public searches; paginate general web results."""
     fetch_page = fetch_page or search_publications
-    channels = ("web", "facebook", "classifieds") if start == 0 else ("web",)
+    channels = ("web", "facebook", "classifieds", "maps") if start == 0 and country != "world" and (city or state or place) else ("web", "facebook", "classifieds") if start == 0 else ("web",)
     rows, seen, errors, next_start, success = [], set(), [], None, 0
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {channel:pool.submit(fetch_page,breed,place,country,mode,key,city,state,start,aliases,channel) for channel in channels}
         for channel, job in jobs.items():
             try:
@@ -207,3 +211,29 @@ def search_all_sources(breed, place, country, mode, key, city="", state="", star
     if not success:
         raise ValueError("; ".join(errors))
     return {"results":rows,"next_start":next_start,"errors":errors,"checked_at":datetime.now(timezone.utc).isoformat()}
+
+
+def search_places(breed, place, country, mode, key, city="", state=""):
+    """Physical contacts only. Never infer that a particular dog is available."""
+    region = ", ".join(x.strip() for x in (city, state) if x.strip()) or place
+    lang = publication_params(breed,place,country,mode,key,city,state)["hl"]
+    country_name = {"mx":"México","us":"United States","es":"España","ca":"Canada","ar":"Argentina","co":"Colombia","cl":"Chile","pe":"Perú","br":"Brasil","gb":"United Kingdom","fr":"France","de":"Deutschland","au":"Australia"}.get(country,"")
+    term = (("criaderos de perros "+breed) if mode=="sale" else "refugios y centros de adopción de perros") if lang=="es" else (("dog breeders "+breed) if mode=="sale" else "dog rescue adoption shelters")
+    query = ", ".join(x for x in (term, region, country_name) if x)
+    params = {"engine":"google_maps","type":"search","q":query,"hl":lang,"gl":country,"api_key":key}
+    req = Request("https://serpapi.com/search.json?"+urlencode(params),headers={"User-Agent":"PetMatch/2.0","Accept":"application/json"})
+    try:
+        with urlopen(req,timeout=20) as response:
+            raw=response.read(4000001)
+    except HTTPError as exc:
+        raise ValueError({401:"Clave de SerpApi no válida",429:"Cuota o límite de SerpApi alcanzado"}.get(exc.code,"SerpApi HTTP "+str(exc.code))) from None
+    except (URLError, TimeoutError):
+        raise ValueError("Sin conexión con SerpApi o tiempo agotado") from None
+    if len(raw)>4000000:
+        raise ValueError("Respuesta demasiado grande")
+    data=json.loads(raw)
+    if not isinstance(data,dict) or data.get("error"):
+        raise ValueError("SerpApi no pudo consultar Google Maps")
+    if isinstance(data.get("place_results"),dict) and not data.get("local_results"):
+        data={"local_results":[data["place_results"]]}
+    return {"results":[{**x,"_place":True} for x in normalize_places(data)],"next_start":None}

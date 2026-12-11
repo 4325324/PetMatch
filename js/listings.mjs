@@ -1,4 +1,4 @@
-import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=6";
+import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=7";
 import {listingReferences} from "./listing-references.mjs?v=4";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
@@ -27,12 +27,12 @@ export function breedEvidence(breed,reported){
 }
 export function mountListings({getProfile,breedImage,breedDescription,getAliases,onClose}){
  const form=$("listingForm"),select=$("listingBreed"),country=$("listingCountry"),mode=$("listingMode"),state=$("listingState"),region=$("listingRegion"),city=$("listingCity"),status=$("listingStatus"),results=$("listingResults"),next=$("listingNext"),submit=$("listingSearch");
- const panel=$("listingPanel"),summary=$("listingChosen"),coexist=$("listingCoexist");
+ const panel=$("listingPanel"),summary=$("listingChosen"),coexist=$("listingCoexist"),contacts=$("listingContacts"),contactResults=$("listingContactResults"),outside=$("listingOutside"),outsideResults=$("listingOutsideResults"),manual=$("listingManual");
  let rows=[],page=1,revision=0,controller=null,signature="",last=null,raw=[],hasMore=false,sourceTotal=null,nextStart=null,catalogPage=1,catalogMore=false,nextOffsets=null;
  const selectedState=()=>state.disabled?(region.disabled?"":region.value.trim()):state.value.trim();
  const selectedRow=()=>rows.find(r=>String(r.breed.id)===select.value);
  function renderSummary(){const r=selectedRow();if(!r){summary.replaceChildren();return;}const b=r.breed;summary.innerHTML='<div class="listing-breed-image">'+breedImage(b)+'</div><div><span class="eyebrow">TU RAZA ELEGIDA</span><h3>'+esc(b.name)+'</h3><b>'+esc(r.status)+(r.score===null?"":" · "+esc(r.score)+"% de afinidad final"+(r.coverage<1?" (provisional)":""))+'</b><p class="muted">'+(r.criticalNeeds?.length?esc("Necesidades esenciales pendientes: "+r.criticalNeeds.join(", ")+". "+(r.adjustment?"Afinidad base "+r.baseScore+"%, ajuste −"+r.adjustment+" puntos. ":"")):"")+'La afinidad no garantiza el comportamiento individual.</p><p>'+esc(breedDescription(b))+'</p></div>';}
- function invalidate(){revision++;controller?.abort();controller=null;submit.disabled=false;next.hidden=true;results.replaceChildren();results.classList.remove("is-empty");$("listingNotice").hidden=true;status.textContent="";last=null;page=1;raw=[];hasMore=false;sourceTotal=null;nextStart=null;catalogPage=1;catalogMore=false;nextOffsets=null;}
+ function invalidate(){revision++;controller?.abort();controller=null;submit.disabled=false;next.hidden=true;results.replaceChildren();contactResults.replaceChildren();outsideResults.replaceChildren();contacts.hidden=true;outside.hidden=true;manual.hidden=true;results.classList.remove("is-empty");$("listingNotice").hidden=true;status.textContent="";last=null;page=1;raw=[];hasMore=false;sourceTotal=null;nextStart=null;catalogPage=1;catalogMore=false;nextOffsets=null;}
  function options(ranked){
   rows=ranked;
   const current=select.value,html='<option value="">Selecciona una raza</option>'+ranked.map(r=>'<option value="'+esc(r.breed.id)+'">'+esc(r.breed.name)+'</option>').join("");
@@ -64,11 +64,13 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").slice(0,3).join(" · "):"";
  return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Venta":"Adopción")+(d._reference?" · Referencia guardada":"")+' · '+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
  }
+ function contactCard(d,kind){const map=safe(d.url);return '<article class="listing-card"><div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Criadero · contacto":"Refugio o centro · contacto")+' · '+esc(d.source||"Lomitos")+'</span><h4>'+esc(d.title)+'</h4><p>'+esc(d.address||"")+'</p>'+(d.phone?'<p>Tel. '+esc(d.phone)+'</p>':"")+'<p class="muted">Pregunta por esta raza; disponibilidad no confirmada.</p><div class="listing-links">'+(map?link(map,d._shelter?"Ver refugio y sus perros":"Ver ubicación en Maps"):"")+' '+link(d.website,"Sitio web")+'</div></div></article>';}
  function display(){
  if(!last)return;
- const known=[],possible=[];
+ const known=[],possible=[],places=[],unverified=[];
  const zone=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");
  for(const d of raw){
+ if(d._place||d._shelter){const kind=d._mode||"adoption";if(d._shelter?locationEvidence(d.address,{...last}).match:assessContact(d,{...last,mode:kind}))places.push({key:d.url,body:contactCard(d,kind)});continue;}
  const local=d._catalog===true;
  const kind=local?"adoption":d._mode||last.mode;
  if(!["sale","adoption"].includes(kind))continue;
@@ -77,7 +79,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  if(assessment.level==="exclude"||!assessment.breedMatch)continue;
  if(local&&assessment.level!=="match")continue;
  const body=local?card(d,last.profile,last.breed):lead(d,zone,assessment,kind);
- if(body)(assessment.level==="match"?known:possible).push({body,key:d.url||d.uuid,kind});
+ if(body){const row={body,key:d.url||d.uuid,kind};if((last.city||last.state)&&!assessment.location?.match)unverified.push(row);else (assessment.level==="match"?known:possible).push(row);}
  }
  const noun=last.mode==="sale"?"publicaciones de venta":last.mode==="adoption"?"publicaciones de adopción":"publicaciones de venta o adopción";
  const seen=new Set();known.push(...possible);const unique=known.filter(x=>{if(seen.has(x.key))return false;seen.add(x.key);return true;});
@@ -85,8 +87,11 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  results.classList.toggle("is-empty",!unique.length);
  results.innerHTML=unique.length?unique.map(x=>x.body).join(""):'<div class="listing-empty"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="20" r="12"/><path d="m29 29 10 10M16 20h8"/></svg><h3>No se encontraron '+esc(noun)+'</h3><p>'+esc(last.breed)+(zone?" · "+esc(zone):"")+'</p><p class="muted">'+(hasMore?"Puedes consultar más resultados o ampliar la zona.":"Prueba otra ciudad o amplía la zona de búsqueda.")+'</p></div>';
  const sales=unique.filter(x=>x.kind==="sale").length,adoptions=unique.length-sales;
- status.textContent=unique.length?(last.mode==="both"?sales+" de venta · "+adoptions+" de adopción":unique.length+" "+noun)+" · "+zone:"";
- $("listingNotice").hidden=!unique.length;
+ const distinct=arr=>{const s=new Set();return arr.filter(x=>x.key&&!s.has(x.key)&&s.add(x.key));};
+ const verifiedPlaces=distinct(places),other=distinct(unverified);contacts.hidden=!verifiedPlaces.length;contactResults.innerHTML=verifiedPlaces.map(x=>x.body).join("");outside.hidden=!other.length;outsideResults.innerHTML=other.map(x=>x.body).join("");
+ const placeQuery=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");const q=[last.breed,last.mode==="adoption"?"en adopción":"en venta",placeQuery].join(" ");manual.hidden=false;manual.innerHTML=link("https://www.google.com/search?q="+encodeURIComponent(q),"Buscar más en Google")+" · "+link("https://www.google.com/search?q="+encodeURIComponent(q+" site:facebook.com"),"Publicaciones públicas de Facebook")+" · "+link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((last.mode==="sale"?"Criaderos de perros "+last.breed:"Refugios y adopción de perros")+", "+placeQuery),"Explorar en Maps");
+ status.textContent=sales+" de venta · "+adoptions+" de adopción · "+verifiedPlaces.length+" establecimientos de contacto · "+zone;
+ $("listingNotice").hidden=!unique.length&&!verifiedPlaces.length&&!other.length;
  $("listingNotice").textContent="Confirma ubicación, fecha, disponibilidad y condiciones de bienestar en la publicación original. Las referencias guardadas no son inventario en tiempo real ni aval del vendedor.";
  next.hidden=!hasMore;next.textContent="Ver más anuncios";
  }
@@ -104,7 +109,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   const nationwide=input.country==="mx"&&!input.state&&!input.city;
   const expanded=nationwide&&!append;
   status.textContent=(raw.length?raw.length+" referencias encontradas · ":"")+(expanded?"Buscando más publicaciones en todo México…":"Buscando publicaciones…");
-  const timeout=setTimeout(()=>abort.abort(),expanded?75000:combined?55000:35000);
+  const timeout=setTimeout(()=>abort.abort(),75000);
   try{
    const jobs=[];
    if(!append||(combined?!!nextOffsets&&Object.keys(nextOffsets).length>0:nextStart!==null))jobs.push({kind:"web",promise:(async()=>{
@@ -116,6 +121,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
     const response=await fetch("https://lomitos.mx/api/publica/v1/mascotas?"+adoptionParams({...input,page:catalogPage}),{signal:abort.signal,headers:{Accept:"application/json"}});
     if(!response.ok)throw Error("Lomitos no disponible");const data=await response.json();if(!Array.isArray(data.data))throw Error("Respuesta inesperada de Lomitos");return data;
    })()});
+   if(useCatalog&&!append)jobs.push({kind:"shelters",promise:(async()=>{const q=new URLSearchParams({por_pagina:"30"});if(input.state)q.set("estado",input.state);if(input.city)q.set("ciudad",input.city);const r=await fetch("https://lomitos.mx/api/publica/v1/refugios?"+q,{signal:abort.signal});if(!r.ok)throw Error("Directorio de refugios no disponible");const d=await r.json();if(!Array.isArray(d.data))throw Error("Respuesta inesperada de refugios");return d;})()});
    const settled=await Promise.allSettled(jobs.map(j=>j.promise));
    if(ticket!==revision)return;
    let incoming=[],newStart=null,newOffsets=null,newTotal=sourceTotal,success=0,errors=[];
@@ -124,6 +130,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
     if(item.status!=="fulfilled"){errors.push(item.reason?.message||"Fuente no disponible");if(kind==="catalog")catalogMore=false;continue;}
     success++;const data=item.value;
     if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push(...data.errors.map(String));}
+    else if(kind==="shelters"){incoming.push(...data.data.filter(d=>d.mascotas_disponibles>0).map(d=>({_shelter:true,_mode:"adoption",title:d.nombre,address:[d.ciudad,d.estado,"México"].filter(Boolean).join(", "),url:d.url,source:"Lomitos"})));}
     else{incoming.push(...data.data.map(d=>({...d,_catalog:true})));catalogMore=data.paginacion?.hay_mas===true&&data.data.length>0;catalogPage++;newTotal=data.paginacion?.total??null;}
    }
    if(!success)throw Error(errors[0]||"No se pudieron consultar las fuentes.");
@@ -133,7 +140,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
    const key=d=>(d._catalog?"catalog":d._mode||input.mode)+":"+(d.uuid||d.url||"");
    const liveKeys=new Set(incoming.filter(d=>d&&typeof d==="object").map(key));raw=raw.filter(d=>!d._reference||!liveKeys.has(key(d)));const seen=new Set(raw.map(key));for(const d of incoming)if(d&&typeof d==="object"&&(d.uuid||d.url)&&!seen.has(key(d))){seen.add(key(d));raw.push(d);}
    last=input;display();if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Consultas no disponibles: "+[...new Set(errors)].join("; ");
-  }catch(e){if(ticket===revision){status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append){if(raw.length){const cause=status.textContent;display();status.textContent+=" · "+cause+" · Solo referencias guardadas.";}else results.replaceChildren();}else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
+  }catch(e){if(ticket===revision){status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append){const cause=status.textContent;last=input;display();status.textContent+=" · "+cause;}else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
   finally{clearTimeout(timeout);if(ticket===revision){submit.disabled=false;controller=null;}}
  }
  form.addEventListener("submit",e=>{e.preventDefault();search()});
@@ -142,5 +149,5 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
 
  function close(notify=true){panel.hidden=true;invalidate();if(notify)onClose?.();}
  $("listingClose").addEventListener("click",close);updateFields();
- return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);country.value="mx";mode.value="both";updateFields();state.value="";region.value="";city.value="";coexist.checked=false;updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});search();}}};
+ return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);country.value="mx";mode.value="both";updateFields();state.value="";region.value="";city.value="";coexist.checked=false;updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});status.textContent="Elige la ubicación y pulsa Buscar.";}}};
 }

@@ -167,8 +167,8 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {"error": "Consulta inválida. Revisa la raza, ubicación y tipo de anuncio."})
-        if not listing_lock.acquire(blocking=False):
-            return self.respond(429, {"error": "Ya hay una consulta de SerpApi en curso."})
+        if not listing_lock.acquire(timeout=25):
+            return self.respond(429, {"error": "La consulta anterior sigue activa. Vuelve a buscar en unos segundos."})
         try:
             nationwide = country == "mx" and not city.strip() and not state.strip() and not place.strip()
             def query_kind(kind, offset):

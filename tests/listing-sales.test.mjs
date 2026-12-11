@@ -1,4 +1,4 @@
-import {assessListing,adoptionAssessment} from "../js/listing-filters.mjs";
+import {assessListing,adoptionAssessment,assessContact} from "../js/listing-filters.mjs";
 import assert from "node:assert/strict";
 let n=0;const ck=(v,k)=>{assert.ok(v,k);n++};
 const b={mode:"sale",country:"mx",state:"Baja California",city:"Mexicali",breed:"Pug",aliases:["Carlino"]};
@@ -8,5 +8,10 @@ ck(assessListing({title:"Pug en venta Mexicali",url:"https://example.org/"},b).l
 for(const [title,country,city,state,want] of [["Pug puppies for sale in Los Angeles, CA","us","Los Angeles","California","match"],["Pug puppies for sale in San Diego, CA","us","San Diego","Texas","exclude"],["Pug cachorros en venta Madrid, España","es","Madrid","Madrid","match"],["Pug en venta Barcelona, España","es","Madrid","Madrid","exclude"],["Pug puppies for sale Vancouver, British Columbia","ca","Vancouver","British Columbia","match"],["Pug puppies for sale Baja California, Mexico","us","","California","exclude"],["Pug puppies for sale Albuquerque, New Mexico","mx","","","exclude"]])ck(assessListing({title},{...b,country,city,state}).level===want,title);
 ck(adoptionAssessment({especie:"perro",raza:"Pug",refugio:{ciudad:"Mexicali",estado:"Baja California"},convivencia:{ninos:true}},{...b,mode:"catalog",kids:true,filter:true}).level==="match","adoption");
 const regional={...b,city:""};
-for(const [title,snippet,want] of [["Pug - Mexicali","Vendo Pug macho joven","match"],["Venta cachorros pug - Tijuana","Se venden cachorros pug tiene 6 semanas","match"],["Ensenada.Net :: Clasificados","Hermosas cachorritas pug en busca de un hogar","uncertain"],["Criadero de Pug en Mexicali","","uncertain"],["Pug cachorros","","uncertain"],["Pug en venta Guadalajara Jalisco","","exclude"],["Pug cachorro en venta","Envíos a Mexicali","uncertain"],["Pug en venta Toronto Canada","","exclude"]])ck(assessListing({title,snippet,url:"https://example.org/item/1"},regional).level===want,title);
+for(const [title,snippet,want] of [["Pug - Mexicali","Vendo Pug macho joven","match"],["Venta cachorros pug - Tijuana","Se venden cachorros pug tiene 6 semanas","match"],["Ensenada.Net :: Clasificados","Hermosas cachorritas pug en busca de un hogar","exclude"],["Criadero de Pug en Mexicali","","exclude"],["Pug cachorros","","exclude"],["Pug en venta Guadalajara Jalisco","","exclude"],["Pug cachorro en venta","Envíos a Mexicali","uncertain"],["Pug en venta Toronto Canada","","exclude"]])ck(assessListing({title,snippet,url:"https://example.org/item/1"},regional).level===want,title);
+ck(assessListing({title:"Pug foto bonita",snippet:"Cachorros Pug disponibles en galería",url:"https://example.org/photos/1"},b).level==="exclude","foto sin oferta");
+ck(assessListing({title:"Veterinaria La Huella: Pug en adopción",snippet:"Mexicali, Baja California",url:"https://example.org/anuncio"}, {...b,mode:"adoption"}).level==="match","veterinaria con adopción explícita");
+ck(assessContact({title:"Refugio de perros",address:"Mexicali, Baja California, México",category:"Refugio"}, {...b,mode:"adoption"}),"refugio local");
+ck(!assessContact({title:"Veterinaria general",address:"Mexicali, Baja California, México",category:"Veterinaria"}, {...b,mode:"adoption"}),"veterinaria sin adopciones");
+ck(!assessContact({title:"Refugio",address:"Tijuana, Baja California, México",category:"Refugio"}, {...b,mode:"adoption"}),"refugio otra ciudad");
 console.log(n+" pruebas aprobadas con anuncios simulados.");
