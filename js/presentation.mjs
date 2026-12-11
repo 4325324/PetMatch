@@ -1,4 +1,23 @@
 import {sizeLabel,thermalRisk} from "./engine.mjs?v=12";
+// Qualitative labels describe a breed tendency, never an individual dog's behaviour or quality.
+export const traitCards=[
+ ["energy","Energía","activity",["Muy tranquila","Tranquila","Moderada","Activa","Muy activa"],"Ritmo y demanda de actividad"],
+ ["trainability","Facilidad de aprendizaje","book",["Muy desafiante","Desafiante","Intermedia","Fácil","Muy fácil"],"Tendencia a responder al entrenamiento"],
+ ["apartment_friendly","Vida en departamento","home",["Muy baja","Baja","Moderada","Alta","Muy alta"],"Adaptación a este tipo de vivienda"],
+ ["good_with_children","Convivencia con niños","family",["Muy baja","Baja","Moderada","Alta","Muy alta"],"Tendencia de convivencia; requiere supervisión"],
+ ["good_with_dogs","Convivencia con perros","paw",["Muy baja","Baja","Moderada","Alta","Muy alta"],"Tendencia de convivencia con otros perros"],
+ ["barking","Frecuencia de ladridos","sound",["Muy baja","Baja","Moderada","Alta","Muy alta"],"Cuánto tiende a vocalizar"],
+ ["grooming","Cuidado del pelaje","brush",["Mínimo","Bajo","Moderado","Alto","Muy alto"],"Necesidades de aseo y cepillado"],
+ ["shedding","Caída de pelo","wind",["Muy poca","Poca","Moderada","Abundante","Muy abundante"],"Cantidad de pelo que tiende a soltar"],
+ ["drooling","Babeo","drop",["Muy poco","Poco","Moderado","Abundante","Muy abundante"],"Tendencia a babear"],
+ ["good_with_strangers","Trato con desconocidos","people",["Muy reservada","Reservada","Moderada","Sociable","Muy sociable"],"Tendencia de sociabilidad con personas nuevas"]
+];
+export function traitLevel(key,value){
+ const n=Number.isInteger(value)&&value>=1&&value<=5?value:null;
+ const row=traitCards.find(r=>r[0]===key);
+ return {level:n,label:n===null?"Sin dato":(row?.[3]||["Muy bajo","Bajo","Moderado","Alto","Muy alto"])[n-1]};
+}
+
 // Presentation helpers: no fabricated values or changes to the affinity formula.
 export function rangeLabel(r,unit){
  if(!Number.isFinite(r?.min)||!Number.isFinite(r?.max)||r.min<=0||r.max<r.min)return "No disponible";
@@ -35,20 +54,20 @@ export function breedRows(b){
 
 export function criterionValues(f,p,b){
  const t=b.traits||{},size={mini:"Mini",small:"Pequeño",medium:"Mediano",large:"Grande (incluye gigantes)",giant:"Gigante"},activity=["","Muy tranquilo","Tranquilo","Moderado","Activo","Muy activo"];
- const rate=k=>ratingLabel(t[k]);
+ const rate=k=>{const v=traitLevel(k,t[k]);return v.level===null?"Sin dato":v.label+" · nivel "+v.level+" de 5";};
  const pairs={
  R01:[p.minutes+" min/día",exerciseLabel(b)],
- R02:[(activity[p.activity]||"No disponible")+" ("+p.activity+"/5)",rate("energy")],
- R03:["Departamento · adaptación ideal ≥ 4/5",rate("apartment_friendly")],
- R04:[(p.training==="little"?"Poco tiempo de educación":"Primer perro")+" · facilidad ≥ 4/5",rate("trainability")],
- R05:["Hay niños · tendencia ≥ 4/5",rate("good_with_children")],
- R06:["Hay otros perros · tendencia ≥ 4/5",rate("good_with_dogs")],
+ R02:[activity[p.activity]||"No disponible",rate("energy")],
+ R03:["Departamento · buena adaptación",rate("apartment_friendly")],
+ R04:[(p.training==="little"?"Poco tiempo para entrenar":"Primer perro")+" · aprendizaje fácil",rate("trainability")],
+ R05:["Convive con niños · buena adaptación",rate("good_with_children")],
+ R06:["Convive con otros perros · buena adaptación",rate("good_with_dogs")],
  R07:[size[p.size]||"Sin preferencia",sizeLabel(b)],
- R08:[p.noise==="low"?"Baja · ideal 1/5":"Moderada · ideal hasta 3/5",rate("barking")],
- R09:["Poco mantenimiento · ideal 1/5",rate("grooming")],
+ R08:[p.noise==="low"?"Prefiere pocos ladridos":"Acepta ladridos ocasionales",rate("barking")],
+ R09:["Prefiere poco mantenimiento",rate("grooming")],
  R13:[({calm:"Tranquilo",playful:"Juguetón",social:"Sociable y cariñoso",independent:"Independiente"})[p.companion]||"Sin preferencia",f.value===null?"No confirmado":f.detail],
  R22:[({inside:"Interior",mixed:"Interior y exterior",outside:"Exterior"})[p.livingArea]+" · refrigeración: "+({yes:"Sí",no:"No",unknown:"Sin confirmar"})[p.cooling],thermalRisk(b).heatReason],R23:[({inside:"Interior",mixed:"Interior y exterior",outside:"Exterior"})[p.livingArea]+" · calefacción: "+({yes:"Sí",no:"No",unknown:"Sin confirmar"})[p.heating],thermalRisk(b).coldReason],R24:[({"under2":"Menos de 2 h","2to4":"2 a 4 h","4to8":"4 a 8 h","over8":"Más de 8 h"})[p.alone],"Necesidad de compañía diaria"],
- R17:["Poca caída · ideal 1/5",rate("shedding")],R18:["Poco babeo · ideal 1/5",rate("drooling")],R19:["Visitas frecuentes · ideal 5/5",rate("good_with_strangers")]
+ R17:["Prefiere poca caída de pelo",rate("shedding")],R18:["Prefiere poco babeo",rate("drooling")],R19:["Prioriza sociabilidad con visitas",rate("good_with_strangers")]
  };
  return pairs[f.id]||["No disponible",f.detail];
 }
