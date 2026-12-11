@@ -14,4 +14,6 @@ ck(assessListing({title:"Veterinaria La Huella: Pug en adopción",snippet:"Mexic
 ck(assessContact({title:"Refugio de perros",address:"Mexicali, Baja California, México",category:"Refugio"}, {...b,mode:"adoption"}),"refugio local");
 ck(!assessContact({title:"Veterinaria general",address:"Mexicali, Baja California, México",category:"Veterinaria"}, {...b,mode:"adoption"}),"veterinaria sin adopciones");
 ck(!assessContact({title:"Refugio",address:"Tijuana, Baja California, México",category:"Refugio"}, {...b,mode:"adoption"}),"refugio otra ciudad");
+ck(!assessContact({title:"Hospital de bienestar animal",address:"Mexicali, Baja California, México",category:"Veterinaria",_vet:true},{...b,mode:"adoption"}),"clínica sin evidencia de adopción");
+ck(assessContact({title:"Veterinaria y centro de adopción",address:"Mexicali, Baja California, México",category:"Veterinaria",_vet:true},{...b,mode:"adoption"}),"clínica con evidencia de adopción");
 console.log(n+" pruebas aprobadas con anuncios simulados.");

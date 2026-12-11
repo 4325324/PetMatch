@@ -104,6 +104,8 @@ export function adoptionAssessment(d,filters){
 export function assessContact(d,filters){
  const loc=locationEvidence([d.address,d.country].join(" "),filters);
  const text=[d.title,d.category,...(Array.isArray(d.categories)?d.categories:[]),d.description].join(" ");
+ const veterinary=any(text,["veterinaria","veterinario","clínica veterinaria","veterinarian","veterinary clinic","animal hospital"]);
+ if(filters.mode==="adoption"&&(d._vet||veterinary)&&!any(text,["adopción","adopciones","adoption","adopt","refugio","rescate","rescue","protectora"]))return false;
  const allowed=filters.mode==="sale"?any(text,["criadero","criador","dog breeder","breeder","kennel","criadores","criaderos","canil"]):any(text,["refugio","refugios","rescate","protectora","animal shelter","dog shelter","rescue","adoption center","centro de adopción","adopción","adopciones","bienestar animal","control animal"]);
  return !!d.title&&!!d.address&&loc.match&&!loc.conflict&&allowed;
 }
