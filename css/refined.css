@@ -209,3 +209,10 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .facebook-direct h3{margin:6px 0}.facebook-direct .field{max-width:420px;margin:12px 0}.facebook-direct .actions{flex-wrap:wrap;gap:10px}.facebook-direct-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#1765c1;color:#fff!important;padding:12px 18px;border-radius:10px;font-weight:700;text-align:center}.facebook-direct-link:hover{background:#1454a0}.facebook-direct-link:focus-visible{outline:3px solid #1877f2;outline-offset:3px}
 
 .facebook-location{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:860px}.facebook-location .field{max-width:none;margin:8px 0}.facebook-location .field[hidden]{display:none}.listing-national-note{grid-column:1/-1;margin:0}@media(max-width:760px){.facebook-location{grid-template-columns:1fr;gap:0}}
+
+/* Affinity detail: display the complete original photograph, including portrait images. */
+.living .fit-hero{grid-template-rows:minmax(0,1fr) auto}
+.living .fit-hero .photo{height:auto;min-height:0;aspect-ratio:auto;align-self:stretch;display:grid;place-items:center;background:var(--sage);padding:12px;box-sizing:border-box}
+.living .fit-hero .photo img{position:relative;inset:auto;width:100%;height:clamp(240px,28vw,380px);object-fit:contain;object-position:center;transform:none;z-index:1}
+.living .fit-hero .photo .fallback{position:absolute}
+@media(max-width:760px){.living .fit-hero .photo img{height:clamp(210px,65vw,340px)}}

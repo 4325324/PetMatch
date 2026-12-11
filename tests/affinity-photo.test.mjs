@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const css=readFileSync(new URL("../css/refined.css",import.meta.url),"utf8");
+const rule=css.match(/\.living \.fit-hero \.photo img\s*\{([^}]+)\}/);
+assert.ok(rule,"Affinity photo override");
+assert.match(rule[1],/object-fit:contain/);
+assert.match(rule[1],/object-position:center/);
+assert.match(rule[1],/position:relative/);
+assert.match(rule[1],/transform:none/);
+console.log("Affinity photograph: full-image CSS rules verified.");
