@@ -188,8 +188,10 @@ class Handler(SimpleHTTPRequestHandler):
                     result = search_social(breed.strip(), aliases, city.strip(), state.strip(), country, mode, APIFY_TOKEN)
                     print("Facebook / Apify: "+str(result["received"])+" recibidas; "+str(result["normalized"])+" publicaciones con enlace y texto.", flush=True)
                 except ValueError as exc:
+                    print(str(exc), flush=True)
                     return self.respond(502, {"error": str(exc)})
-                except Exception:
+                except Exception as exc:
+                    print("Apify: "+type(exc).__name__, flush=True)
                     return self.respond(502, {"error": "Apify: no se pudo completar la consulta."})
                 if len(social_cache) >= 32:
                     social_cache.clear()

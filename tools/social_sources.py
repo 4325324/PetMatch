@@ -24,6 +24,11 @@ def actor_input(breed, aliases, city, state, country, mode):
     region = city or state or COUNTRIES[country]
     # Search location is a query hint, never proof of the seller's location.
     queries = list(dict.fromkeys(" ".join(x for x in (n, phrase, region) if x) for phrase in phrases for n in names))
+    if country in ("mx","es","ar","co","cl","pe"):
+        if mode in ("both","sale"):
+            queries.append(" ".join(x for x in (name,"cachorros disponibles",region) if x))
+        if mode in ("both","adoption"):
+            queries.append(" ".join(x for x in (name,"busca hogar",region) if x))
     return {"searchQueries": queries, "sortBy":"recent", "startDate":"90 days", "maxPostsPerQuery":15, "maxPosts":MAX_RESULTS, "deepSearch":False, "maxConcurrency":3, "maxRunSeconds":90, "includePersonalData":False, "outputFormat":"full"}
 
 
@@ -61,7 +66,7 @@ def normalize_posts(items, mode):
             thumbnail = safe_url(img.get("imageUrl")) or safe_url(img.get("thumbnail")) or safe_url(image.get("uri") if isinstance(image, dict) else "") or thumbnail
             if thumbnail:
                 break
-        published = clean(item.get("createdAt") or item.get("time"), 40)
+        published = clean(shared.get("createdAt") or item.get("createdAt") or item.get("time"), 40)
         # A neutral title avoids inventing a seller's intent; the actual post is evaluated by the UI.
         title = " ".join(text.split())[:110]
         if len(" ".join(text.split())) > 110:
@@ -90,7 +95,8 @@ def search_social(breed, aliases, city, state, country, mode, token, opener=urlo
         raise ValueError("Apify: formato de respuesta no reconocido")
     posts = [row for row in data if isinstance(row,dict) and row.get("type","post") == "post"]
     results = normalize_posts(posts[:MAX_RESULTS],mode)
+    missing_links = sum(1 for row in posts if not (row.get("url") or row.get("postUrl")))
     reasons = sorted({str(row.get("stopReason")) for row in data if isinstance(row,dict) and row.get("type") == "coverage" and row.get("stopReason")})
     if any(isinstance(row,dict) and row.get("type")=="status" and row.get("status")=="invalid" for row in data):
         raise ValueError("Apify: el buscador rechazó los parámetros.")
-    return {"results":results,"received":len(posts),"normalized":len({row["post_id"] for row in results}),"coverage":reasons,"source":"Apify"}
+    return {"results":results,"received":len(posts),"normalized":len({row["post_id"] for row in results}),"coverage":reasons + (["sin enlace público: "+str(missing_links)] if missing_links else []),"source":"Apify"}

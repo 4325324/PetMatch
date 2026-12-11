@@ -195,3 +195,6 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 
 /* Working header and safe hero fallback */
 .living .new-profile{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.living .new-profile svg{width:18px;height:18px;flex:none}.hero-photo-fallback{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(130deg,#e6edcf,#a7c0a0)}.hero-photo-fallback svg{width:min(40%,155px);height:auto;filter:drop-shadow(0 8px 15px #173d3220)}.hero-photo-fallback[hidden],.living .hero-photo-media img[hidden],.living .hero-photo-media figcaption[hidden]{display:none!important}
+
+/* Real listing image or explicitly identified breed reference. */
+.listing-reference-photo{position:relative;padding:8px;background:var(--surface,#f5f5f0);border-radius:12px 12px 0 0}.listing-reference-photo .photo{height:170px;min-height:0;aspect-ratio:auto;overflow:hidden;display:flex;align-items:center;justify-content:center}.listing-reference-photo .photo img{width:100%;height:100%;object-fit:contain}.listing-reference-photo .photo-credit{font-size:10px;line-height:1.2}.listing-reference-photo .listing-photo-label{display:block;position:static;font-size:11px;padding:6px 2px;color:inherit;background:transparent;white-space:normal}.listing-media img{object-fit:contain;max-height:220px;width:100%}

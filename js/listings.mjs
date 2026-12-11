@@ -1,5 +1,6 @@
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=8";
 import {listingReferences} from "./listing-references.mjs?v=5";
+import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=1";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -52,22 +53,23 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   city.required=false;submit.textContent=mode.value==="sale"?"Buscar perros en venta":mode.value==="both"?"Buscar venta y adopción":"Buscar adopciones";
  }
 
- function photo(src,label){const u=safe(src);return u?'<div class="listing-media"><img loading="lazy" referrerpolicy="no-referrer" alt="'+esc(label)+'" src="'+esc(u)+'"><span class="listing-photo-label">'+esc(label)+'</span></div>':"";}
+ function fallbackPhoto(){const b=selectedRow()?.breed;return '<div class="listing-reference-photo">'+(b?breedImage(b):'<div class="photo"><span aria-hidden="true">🐾</span></div>')+'<span class="listing-photo-label">Imagen de referencia de la raza · no es el perro anunciado</span></div>';}
+ function photo(src,label){const u=safe(src);return u?'<div class="listing-media"><img loading="lazy" referrerpolicy="no-referrer" alt="'+esc(label)+'" src="'+esc(u)+'"><span class="listing-photo-label">'+esc(label)+'</span></div>':fallbackPhoto();}
  function card(d,p,breed){
  const u=safe(d.url);if(!u||d.especie!=="perro")return "";
  const loc=[d.refugio?.ciudad,d.refugio?.estado].filter(Boolean).join(", "),facts=[d.raza,d.edad,d.sexo,d.tamano].filter(Boolean).join(" · ");
  const notes=individualNotes(p,d).filter(n=>n.status!=="No informada"&&n.status!=="No informado");
  return '<article class="listing-card">'+photo(d.foto_url,"Foto · Lomitos")+'<div class="listing-content"><span class="listing-source">Adopción · Lomitos</span><h4>'+esc(d.nombre||"Perro en adopción")+'</h4>'+(facts?'<p>'+esc(facts)+'</p>':"")+(loc?'<p>'+esc(loc)+'</p>':"")+(d.refugio?.nombre?'<p class="muted">'+esc(d.refugio.nombre)+'</p>':"")+'<b>Cuota: consultar</b>'+notes.map(n=>'<p class="muted">'+esc(n.label)+': '+esc(n.status)+'</p>').join("")+'<div class="listing-links">'+link(u,"Ver perro")+' '+link(d.solicitud_url,"Solicitar adopción")+'</div></div></article>';
  }
- function lead(d,zone,assessment,kind){
+ function lead(d,zone,assessment,kind,fresh={kind:"recent"}){
  const u=safe(d.url);if(!u)return "";
  const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").slice(0,3).join(" · "):"";
- return '<article class="listing-card">'+photo(d.thumbnail,d._social?"Foto de la publicación · Facebook":"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Venta":"Adopción")+(d._reference?" · Referencia guardada; vigencia por confirmar":"")+' · '+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,d._social?650:180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
+ return '<article class="listing-card">'+photo(d.thumbnail,d._social?"Foto de la publicación · Facebook":"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+(fresh.kind==="breeder"?"Criadero · contacto":fresh.kind==="directory"?"Directorio · consultar anuncios":kind==="sale"?"Venta":"Adopción")+(d._reference?" · Referencia guardada; vigencia por confirmar":"")+' · '+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices&&fresh.kind==="recent"?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(fresh.kind==="breeder"||fresh.kind==="directory"?'<p class="muted">No confirma disponibilidad de un perro. Consulta el sitio original.</p>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,d._social?650:180))+'</p>':"")+'<div class="listing-links">'+link(u,fresh.kind==="recent"?"Ver publicación":"Consultar sitio")+'</div></div></article>';
  }
- function contactCard(d,kind){const map=safe(d.url);return '<article class="listing-card"><div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Criadero · contacto":"Adopción · contacto")+' · '+esc(d.source||"Lomitos")+'</span><h4>'+esc(d.title)+'</h4><p>'+esc(d.address||"")+'</p>'+(d.phone?'<p>Tel. '+esc(d.phone)+'</p>':"")+'<p class="muted">Pregunta por esta raza; disponibilidad no confirmada.</p><div class="listing-links">'+(map?link(map,d._shelter?"Ver refugio y sus perros":"Ver ubicación en Maps"):"")+' '+link(d.website,"Sitio web")+'</div></div></article>';}
+ function contactCard(d,kind){const map=safe(d.url);return '<article class="listing-card">'+photo(d.thumbnail,"Foto del establecimiento · fuente original")+'<div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Criadero · contacto":"Adopción · contacto")+' · '+esc(d.source||"Lomitos")+'</span><h4>'+esc(d.title)+'</h4><p>'+esc(d.address||"")+'</p>'+(d.phone?'<p>Tel. '+esc(d.phone)+'</p>':"")+'<p class="muted">Pregunta por esta raza; disponibilidad no confirmada.</p><div class="listing-links">'+(map?link(map,d._shelter?"Ver refugio y sus perros":"Ver ubicación en Maps"):"")+' '+link(d.website,"Sitio web")+'</div></div></article>';}
  function display(){
  if(!last)return;
- const known=[],possible=[],places=[],unverified=[],national=[];
+ const known=[],possible=[],places=[],unverified=[],national=[];let expired=0,undated=0;
  const zone=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");
  for(const d of [...raw].sort((a,b)=>(b.date||"").localeCompare(a.date||""))){
  if(d._place||d._shelter){const kind=d._mode||"adoption";if(d._shelter?locationEvidence(d.address,{...last}).match:assessContact(d,{...last,mode:kind}))places.push({key:d.url,body:contactCard(d,kind)});continue;}
@@ -75,27 +77,28 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  const kind=local?"adoption":d._mode||last.mode;
  if(!["sale","adoption"].includes(kind))continue;
  const filters={...last,mode:kind};
+ const fresh=listingFreshness(d);if(fresh.kind==="expired"){expired++;continue;}if(fresh.kind==="undated"){undated++;continue;}if(fresh.kind==="directory"&&!titleMatchesDirectory(d,last.breed,last.aliases))continue;
  const assessment=local?adoptionAssessment(d,filters):assessListing(d,filters);
- if(assessment.level==="exclude"||!assessment.breedMatch){if(!local&&last.country==="mx"&&(last.city||last.state)){const alt=assessListing(d,{...filters,city:"",state:""});if(alt.level!=="exclude"&&alt.breedMatch&&alt.location?.match){const body=lead(d,"México",alt,kind);if(body)national.push({body,key:d.url,kind,date:d.date||"",social:!!d._social});}}continue;}
+ if(assessment.level==="exclude"||!assessment.breedMatch){if(!local&&last.country==="mx"&&(last.city||last.state)){const alt=assessListing(d,{...filters,city:"",state:""});if(alt.level!=="exclude"&&alt.breedMatch&&alt.location?.match){const body=lead(d,"México",alt,kind,fresh);if(body){const row={body,key:d.url,kind,time:fresh.time??0,social:!!d._social};if(["breeder","directory"].includes(fresh.kind))places.push(row);else national.push(row);}}}continue;}
  if(local&&assessment.level!=="match")continue;
- const body=local?card(d,last.profile,last.breed):lead(d,zone,assessment,kind);
- if(body){const row={body,key:d.url||d.uuid,kind,date:d.date||"",social:!!d._social};if((last.city||last.state)&&!assessment.location?.match)unverified.push(row);else (assessment.level==="match"?known:possible).push(row);}
+ const body=local?card(d,last.profile,last.breed):lead(d,zone,assessment,kind,fresh);
+ if(body){const row={body,key:d.url||d.uuid,kind,time:fresh.time??0,social:!!d._social};if(["breeder","directory"].includes(fresh.kind)){places.push(row);continue;}if((last.city||last.state)&&!assessment.location?.match)unverified.push(row);else (assessment.level==="match"?known:possible).push(row);}
  }
  const noun=last.mode==="sale"?"publicaciones de venta":last.mode==="adoption"?"publicaciones de adopción":"publicaciones de venta o adopción";
- const seen=new Set();known.push(...possible);known.sort((a,b)=>b.date.localeCompare(a.date));const unique=known.filter(x=>{if(seen.has(x.key))return false;seen.add(x.key);return true;});
+ const seen=new Set();known.push(...possible);known.sort((a,b)=>(b.time||0)-(a.time||0));const unique=known.filter(x=>{if(seen.has(x.key))return false;seen.add(x.key);return true;});
 
  results.classList.toggle("is-empty",!unique.length&&!controller);
  results.innerHTML=unique.length?unique.map(x=>x.body).join(""):controller?'<p class="muted" role="status">Buscando publicaciones en las fuentes disponibles…</p>':'<div class="listing-empty"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="20" r="12"/><path d="m29 29 10 10M16 20h8"/></svg><h3>No se encontraron '+esc(noun)+'</h3><p>'+esc(last.breed)+(zone?" · "+esc(zone):"")+'</p><p class="muted">'+(hasMore?"Puedes consultar más resultados o ampliar la zona.":"Prueba otra ciudad o amplía la zona de búsqueda.")+'</p></div>';
  const sales=unique.filter(x=>x.kind==="sale").length,adoptions=unique.length-sales;
- const distinct=arr=>{const s=new Set();arr.sort((a,b)=>(b.date||"").localeCompare(a.date||""));return arr.filter(x=>x.key&&!s.has(x.key)&&s.add(x.key));};
+ const distinct=arr=>{const s=new Set();arr.sort((a,b)=>(b.time||0)-(a.time||0));return arr.filter(x=>x.key&&!s.has(x.key)&&s.add(x.key));};
  const verifiedPlaces=distinct(places),other=distinct(unverified),elsewhere=distinct(national);contacts.hidden=!verifiedPlaces.length;contactResults.innerHTML=verifiedPlaces.map(x=>x.body).join("");outside.hidden=!other.length&&!elsewhere.length;outside.open=(!unique.length||other.some(x=>x.social)||elsewhere.some(x=>x.social))&&(other.length+elsewhere.length>0);outsideResults.innerHTML=(elsewhere.length?'<h4 style="grid-column:1/-1">Publicaciones en otros estados o ciudades de México</h4>'+elsewhere.map(x=>x.body).join(""):"")+(other.length?'<h4 style="grid-column:1/-1">Ubicación pendiente de confirmar</h4>'+other.map(x=>x.body).join(""):"");
  const placeQuery=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");const q=[last.breed,last.mode==="adoption"?"en adopción":last.mode==="both"?"(venta OR adopción)":"en venta",placeQuery].join(" ");manual.hidden=false;manual.innerHTML=link("https://www.google.com/search?q="+encodeURIComponent(q),"Buscar más en Google")+" · "+link("https://www.google.com/search?q="+encodeURIComponent(q+" site:facebook.com"),"Publicaciones públicas de Facebook")+" · "+link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((last.mode==="sale"?"Criaderos de perros "+last.breed:"Refugios y adopción de perros")+", "+placeQuery),"Explorar en Maps");
- status.textContent=sales+" de venta · "+adoptions+" de adopción · "+verifiedPlaces.length+" establecimientos de contacto · "+zone;
+ status.textContent=sales+" de venta · "+adoptions+" de adopción · "+verifiedPlaces.length+" contactos/directorios · "+zone+(expired||undated?" · "+expired+" anuncios antiguos y "+undated+" sin fecha descartados":"");
  $("listingNotice").hidden=!unique.length&&!verifiedPlaces.length&&!other.length;
  $("listingNotice").textContent="Confirma ubicación, fecha, disponibilidad y condiciones de bienestar en la publicación original. Las referencias guardadas no son inventario en tiempo real ni aval del vendedor.";
  next.hidden=!hasMore;next.textContent="Ver más anuncios";
  }
- results.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.closest(".listing-media")?.remove();},true);
+ for(const container of [results,contactResults,outsideResults])container.addEventListener("error",e=>{if(e.target.tagName==="IMG"){const media=e.target.closest(".listing-media");if(media)media.outerHTML=fallbackPhoto();}},true);
  async function search(append=false){
   if(!append){invalidate();page=1;}
   if(append&&!last)return;
@@ -131,14 +134,14 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
    if(useCatalog&&!append)jobs.push({kind:"shelters",promise:(async()=>{const q=new URLSearchParams({por_pagina:"30"});if(input.state)q.set("estado",input.state);if(input.city)q.set("ciudad",input.city);const r=await fetch("https://lomitos.mx/api/publica/v1/refugios?"+q,{signal:abort.signal});if(!r.ok)throw Error("Directorio de refugios no disponible");const d=await r.json();if(!Array.isArray(d.data))throw Error("Respuesta inesperada de refugios");return d;})()});
    let newStart=null,newOffsets=null,newTotal=sourceTotal,success=0,errors=[],socialStatus="";
    const key=d=>(d._catalog?"catalog":d._mode||input.mode)+":"+(d.uuid||d.url||"");
-   function merge(incoming){const liveKeys=new Set(incoming.filter(d=>d&&typeof d==="object").map(key));raw=raw.filter(d=>!d._reference||!liveKeys.has(key(d)));const seen=new Set(raw.map(key));for(const d of incoming)if(d&&typeof d==="object"&&(d.uuid||d.url)&&!seen.has(key(d))){seen.add(key(d));raw.push(d);}}
+   function merge(incoming){const liveKeys=new Set(incoming.filter(d=>d&&typeof d==="object").map(key));raw=raw.filter(d=>!d._reference||!liveKeys.has(key(d)));const preferred=new Map(incoming.filter(d=>d?._social).map(d=>[key(d),d]));raw=raw.map(d=>preferred.get(key(d))||d);const seen=new Set(raw.map(key));for(const d of incoming)if(d&&typeof d==="object"&&(d.uuid||d.url)&&!seen.has(key(d))){seen.add(key(d));raw.push(d);}}
    await Promise.all(jobs.map(async ({kind,promise})=>{
     let data;
     try{data=await promise;}catch(e){if(ticket===revision){errors.push(e?.message||"Fuente no disponible");if(kind==="catalog")catalogMore=false;if(kind==="social")fb.textContent="Facebook · "+(e?.message||"No disponible");}return;}
     if(ticket!==revision)return;
     if(kind==="social"&&data.disabled){fb.textContent="Facebook · APIFY_TOKEN no configurado en el servidor.";return;}
     success++;const incoming=[];
-    if(kind==="social"){incoming.push(...data.results);socialStatus="Facebook: "+data.received+" publicaciones recibidas, "+(data.normalized??data.results.length)+" con enlace y texto";fb.textContent=socialStatus+(data.coverage?.includes("rate_limited")?" · Facebook limitó la búsqueda.":"")+" · Últimos 90 días; se filtran por raza, ubicación y modalidad.";}
+    if(kind==="social"){incoming.push(...data.results);socialStatus="Facebook: "+data.received+" publicaciones recibidas, "+(data.normalized??data.results.length)+" con enlace y texto";fb.textContent=socialStatus+(data.coverage?.length?" · Estado de búsqueda: "+data.coverage.join(", "):"")+" · Últimos 90 días; se filtran por raza, ubicación y modalidad.";}
     else if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push(...data.errors.map(String));}
     else if(kind==="shelters"){incoming.push(...data.data.filter(d=>d.mascotas_disponibles>0).map(d=>({_shelter:true,_mode:"adoption",title:d.nombre,address:[d.ciudad,d.estado,"México"].filter(Boolean).join(", "),url:d.url,source:"Lomitos"})));}
     else{incoming.push(...data.data.map(d=>({...d,_catalog:true})));catalogMore=data.paginacion?.hay_mas===true&&data.data.length>0;catalogPage++;newTotal=data.paginacion?.total??null;}

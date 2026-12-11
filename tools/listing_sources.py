@@ -145,6 +145,8 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
             phrase += " (classifieds OR breeder OR listing)" if mode == "sale" else " (shelter OR rescue OR listing)"
     query = " ".join(x for x in (breed_query, phrase, region, country_name) if x)
     params = {"engine": "google", "device":"desktop", "q":query, "hl":lang, "api_key":key, "start":start}
+    if channel in ("facebook", "classifieds"):
+        params["tbs"] = "qdr:m3"
     if country != "world":
         params["gl"] = country
         # Region remains in query; avoid unsupported provider location names.
