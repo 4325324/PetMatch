@@ -35,7 +35,7 @@ def advertised_weight(title, description=""):
         return value if value > 0 else None
     return None
 
-MARKETS = {"mx":("México","MXN","es","google.com.mx"),"ar":("Argentina","ARS","es","google.com.ar"),"br":("Brasil","BRL","pt","google.com.br"),"cl":("Chile","CLP","es","google.cl"),"co":("Colombia","COP","es","google.com.co")}
+MARKETS = {"mx":("México","MXN","es","google.com.mx"),"ar":("Argentina","ARS","es","google.com.ar"),"br":("Brasil","BRL","pt","google.com.br"),"cl":("Chile","CLP","es","google.cl"),"co":("Colombia","COP","es","google.com.co"),"us":("United States","USD","en","google.com"),"ca":("Canada","CAD","en","google.ca")}
 def shopping(query, key, fresh=False, country="mx"):
     name,currency,lang,domain = MARKETS[country]
     params = {"engine": "google_shopping", "q": query+" "+name, "gl": country, "hl": lang, "google_domain": domain, "api_key": key}
@@ -53,7 +53,13 @@ def shopping(query, key, fresh=False, country="mx"):
         title = item.get("title")
         store = item.get("source")
         # Mexico-localized $ or explicit MXN; reject explicitly foreign currencies.
-        if not isinstance(label, str) or not re.search(r"\$|"+currency, label, re.I) or re.search(r"USD|US\s*\$|EUR|€|GBP|£|CAD|C\s*\$", label, re.I) or any(other in label.upper() for other in ("MXN","ARS","BRL","CLP","COP") if other != currency) or (country=="br" and not re.search(r"R\$|BRL",label,re.I)) or (country!="br" and "R$" in label.upper()):
+        if not isinstance(label, str) or not re.search(r"\$|"+currency, label, re.I) or re.search(r"EUR|€|GBP|£", label, re.I):
+            continue
+        if any(other in label.upper() for other in ("MXN","ARS","BRL","CLP","COP","USD","CAD") if other != currency):
+            continue
+        if (country!="us" and re.search(r"US\s*\$",label,re.I)) or (country!="ca" and re.search(r"(?<![A-Z])C\s*\$",label,re.I)):
+            continue
+        if (country=="br" and not re.search(r"R\$|BRL",label,re.I)) or (country!="br" and "R$" in label.upper()):
             continue
         if not isinstance(amount, (int, float)) or isinstance(amount, bool) or not 0 < amount < 100000000 or not isinstance(title, str) or not isinstance(store, str):
             continue

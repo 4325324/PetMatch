@@ -119,6 +119,7 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
                  "br": ("pt", "Brasil"), "fr": ("fr", "France"),
                  "de": ("de", "Deutschland"), "world": ("en", "")}
     countries.update({"bo":("es","Bolivia"), "cr":("es","Costa Rica"), "cu":("es","Cuba"), "ec":("es","Ecuador"), "sv":("es","El Salvador"), "gt":("es","Guatemala"), "ht":("fr","Haití"), "hn":("es","Honduras"), "ni":("es","Nicaragua"), "pa":("es","Panamá"), "py":("es","Paraguay"), "do":("es","República Dominicana"), "uy":("es","Uruguay"), "ve":("es","Venezuela")})
+    countries.update({"ag":("en","Antigua and Barbuda"),"bs":("en","Bahamas"),"bb":("en","Barbados"),"bz":("en","Belize"),"dm":("en","Dominica"),"gd":("en","Grenada"),"gy":("en","Guyana"),"jm":("en","Jamaica"),"kn":("en","Saint Kitts and Nevis"),"lc":("en","Saint Lucia"),"vc":("en","Saint Vincent and the Grenadines"),"sr":("en","Suriname"),"tt":("en","Trinidad and Tobago")})
     lang, country_name = countries[country]
     if mode not in ("sale", "adoption"):
         raise ValueError("Solo anuncios de venta o adopción")
@@ -222,7 +223,7 @@ def search_places(breed, place, country, mode, key, city="", state="", veterinar
     """Physical contacts only. Never infer that a particular dog is available."""
     region = ", ".join(x.strip() for x in (city, state) if x.strip()) or place
     lang = publication_params(breed,place,country,mode,key,city,state)["hl"]
-    country_name = {"bo":"Bolivia","cr":"Costa Rica","cu":"Cuba","ec":"Ecuador","sv":"El Salvador","gt":"Guatemala","ht":"Haití","hn":"Honduras","ni":"Nicaragua","pa":"Panamá","py":"Paraguay","do":"República Dominicana","uy":"Uruguay","ve":"Venezuela", "mx":"México","us":"United States","es":"España","ca":"Canada","ar":"Argentina","co":"Colombia","cl":"Chile","pe":"Perú","br":"Brasil","gb":"United Kingdom","fr":"France","de":"Deutschland","au":"Australia"}.get(country,"")
+    country_name = {"ag":"Antigua and Barbuda","bs":"Bahamas","bb":"Barbados","bz":"Belize","dm":"Dominica","gd":"Grenada","gy":"Guyana","jm":"Jamaica","kn":"Saint Kitts and Nevis","lc":"Saint Lucia","vc":"Saint Vincent and the Grenadines","sr":"Suriname","tt":"Trinidad and Tobago", "bo":"Bolivia","cr":"Costa Rica","cu":"Cuba","ec":"Ecuador","sv":"El Salvador","gt":"Guatemala","ht":"Haití","hn":"Honduras","ni":"Nicaragua","pa":"Panamá","py":"Paraguay","do":"República Dominicana","uy":"Uruguay","ve":"Venezuela", "mx":"México","us":"United States","es":"España","ca":"Canada","ar":"Argentina","co":"Colombia","cl":"Chile","pe":"Perú","br":"Brasil","gb":"United Kingdom","fr":"France","de":"Deutschland","au":"Australia"}.get(country,"")
     term = (("criaderos de perros "+breed) if mode=="sale" else "refugios y centros de adopción de perros") if lang=="es" else (("dog breeders "+breed) if mode=="sale" else "dog rescue adoption shelters")
     if veterinary:
         term = "veterinarias con adopción de perros" if lang=="es" else "veterinary clinics with dog adoption"

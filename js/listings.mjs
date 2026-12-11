@@ -1,4 +1,5 @@
-import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=10";
+import {CA_REGIONS} from "./stores.mjs?v=6";
+import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=11";
 import {listingReferences} from "./listing-references.mjs?v=5";
 import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=1";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
@@ -42,8 +43,8 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  }
  let previousCountry=null;
  function updateFields(){
-  if(country.value!==previousCountry){state.innerHTML='<option value="">Todo el país</option>'+(country.value==="mx"?MX_STATES:country.value==="us"?US_STATES:[]).map(x=>'<option>'+esc(x)+'</option>').join("");state.value="";region.value="";previousCountry=country.value;}
-  $("listingStateField").hidden=!["mx","us"].includes(country.value);state.disabled=$("listingStateField").hidden;
+  if(country.value!==previousCountry){state.innerHTML='<option value="">Todo el país</option>'+(country.value==="mx"?MX_STATES:country.value==="us"?US_STATES:country.value==="ca"?CA_REGIONS:[]).map(x=>'<option>'+esc(x)+'</option>').join("");state.value="";region.value="";previousCountry=country.value;}
+  $("listingStateField").hidden=!["mx","us","ca"].includes(country.value);state.disabled=$("listingStateField").hidden;
   $("listingRegionField").hidden=!state.disabled||country.value==="world";region.disabled=$("listingRegionField").hidden;
   for(const option of mode.options)option.disabled=false;
   if(mode.selectedOptions[0]?.disabled)mode.value="adoption";

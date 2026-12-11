@@ -1,6 +1,6 @@
 import {classifyOffer,carePlan,careSources} from "./care.mjs?v=6";
-import {mountStores} from "./stores.mjs?v=5";
-const MARKETS={"mx":"MXN","ar":"ARS","br":"BRL","cl":"CLP","co":"COP"};
+import {mountStores} from "./stores.mjs?v=6";
+const MARKETS={"mx":"MXN","ar":"ARS","br":"BRL","cl":"CLP","co":"COP","us":"USD","ca":"CAD"};
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
 export function openBudgetFor(id,search=false){chooseBreed(id,search)}
@@ -87,12 +87,12 @@ function mount(){
  chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;stageSelect.value="adult";stores.fromProfile();contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",()=>{contextChanged();if(currentBreed()&&stageSelect.value&&!$("liveSearch").disabled)$("liveSearch").click()});
  $("offerQuery").addEventListener("input",drawOffers);
- const originalChains=$("liveChain").innerHTML;market.addEventListener("change",()=>{requestVersion++;liveOfferContext=null;$("liveSearch").disabled=false;$("liveChain").innerHTML=market.value==="mx"?originalChains:'<option value="">Todas las tiendas</option>';offers=referenceOffers.filter(o=>o.currency===MARKETS[market.value]);stores.refreshCountry();contextChanged();});
+ const originalChains=$("liveChain").innerHTML;market.addEventListener("change",()=>{requestVersion++;liveOfferContext=null;$("liveSearch").disabled=false;$("liveChain").innerHTML=market.value==="mx"?originalChains:["us","ca"].includes(market.value)?'<option value="">Todas las tiendas</option><option>Walmart</option><option>Costco</option><option>PetSmart</option>':'<option value="">Todas las tiendas</option>';offers=referenceOffers.filter(o=>o.currency===MARKETS[market.value]);stores.refreshCountry();contextChanged();});
  $("liveSearch").addEventListener("click",async()=>{
   const btn=$("liveSearch"),msg=$("liveStatus"),b=currentBreed(),stage=stageSelect.value;
   if(!b||!stage){msg.textContent="Primero selecciona raza y etapa de vida.";return}
   const country=market.value,startId=b.id,startStage=stage,chain=$("liveChain").value,brand=$("liveQuery").value.trim();
-  const query=country==="br"?["ração para cães",({puppy:"filhotes",adult:"adultos",senior:"idosos"})[stage],({small:"porte pequeno",medium:"porte médio",large:"porte grande"})[b.size],brand,chain].filter(Boolean).join(" "):buildFoodQuery(b,stage,brand,chain);
+  const query=country==="br"?["ração para cães",({puppy:"filhotes",adult:"adultos",senior:"idosos"})[stage],({small:"porte pequeno",medium:"porte médio",large:"porte grande"})[b.size],brand,chain].filter(Boolean).join(" "):["us","ca"].includes(country)?["dog food",({puppy:"puppy",adult:"adult",senior:"senior"})[stage],Math.max(0,...[b.weight?.max,b.weightFemale?.max].filter(Number.isFinite))>45?"giant breed":({small:"small breed",medium:"medium breed",large:"large breed"})[b.size],brand,chain].filter(Boolean).join(" "):buildFoodQuery(b,stage,brand,chain);
   const ticket=++requestVersion;btn.disabled=true;liveOfferContext={id:startId,stage:startStage};const fallback=()=>matchingOffers({offers:referenceOffers},b,stage,chain).filter(o=>o.currency===MARKETS[country]).filter(o=>!brand||(o.title+" "+o.store).toLowerCase().includes(brand.toLowerCase()));apply({offers:fallback()});const details=$("offerCompare").closest("details");if(details)details.open=true;msg.textContent="Consultando ofertas del país seleccionado; las referencias guardadas se muestran mientras tanto…";
   try{
    const r=await fetch("./api/prices",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"prices"},body:JSON.stringify({query,country}),signal:AbortSignal.timeout(35000)});

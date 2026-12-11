@@ -76,3 +76,6 @@ Perros: países latinoamericanos, por estado/provincia o país completo. Aliment
 
 ### Consejos prácticos y ubicación de alimentos
 El plan de cuidados aplica reglas sobre etapa de vida, ejercicio, energía, aseo, muda, educación y convivencia cuando el dato está presente. Añade orientaciones de conformación reconocida (braquicéfalos y talla gigante), con fuentes WSAVA, VCA y AKC enlazadas en cada consejo pertinente. No supone datos ausentes ni prescribe dosis o tratamientos. La búsqueda de sucursales usa exclusivamente el país y estado/provincia/región seleccionados, sin ciudad; Google Maps determina los resultados reales.
+
+### Alcance continental actualizado
+Búsqueda de perros: 35 países soberanos de América (Norteamérica, Centroamérica, Sudamérica y Caribe). Alimentos: siete mercados con pestaña Shopping disponible, México, Estados Unidos, Canadá, Argentina, Brasil, Chile y Colombia; monedas nacionales. Los demás países pueden tener fichas de Merchant Center, pero no se garantiza búsqueda en Shopping. Sin campo de ciudad en las dos funciones. No se garantiza disponibilidad de anuncios ni cobertura de proveedores en todos los países.

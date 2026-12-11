@@ -16,10 +16,13 @@ COUNTRIES = {"mx":"México","us":"United States","ca":"Canada","es":"España","a
 COUNTRIES.update({"bo":"Bolivia","cr":"Costa Rica","cu":"Cuba","ec":"Ecuador","sv":"El Salvador","gt":"Guatemala","ht":"Haití","hn":"Honduras","ni":"Nicaragua","pa":"Panamá","py":"Paraguay","do":"República Dominicana","uy":"Uruguay","ve":"Venezuela"})
 
 
+COUNTRIES.update({"ag":"Antigua and Barbuda","bs":"Bahamas","bb":"Barbados","bz":"Belize","dm":"Dominica","gd":"Grenada","gy":"Guyana","jm":"Jamaica","kn":"Saint Kitts and Nevis","lc":"Saint Lucia","vc":"Saint Vincent and the Grenadines","sr":"Suriname","tt":"Trinidad and Tobago"})
+
+
 def actor_input(breed, aliases, city, state, country, mode):
     name = "Gran Danés" if country in ("mx","es","ar","co","cl","pe") and breed.lower() == "great dane" else breed
     names = list(dict.fromkeys([name, breed, *aliases]))[:2]
-    if country not in ("br","ht","us","ca","gb","au","fr","de","world"):
+    if country not in ("br","ht","us","ca","gb","au","fr","de","world","ag","bs","bb","bz","dm","gd","gy","jm","kn","lc","vc","sr","tt"):
         sale, adoption = "en venta", "en adopción"
     elif country == "br":
         sale, adoption = "filhotes à venda", "adoção"
