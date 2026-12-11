@@ -36,9 +36,13 @@ def advertised_weight(title, description=""):
     return None
 
 MARKETS = {"mx":("México","MXN","es","google.com.mx"),"ar":("Argentina","ARS","es","google.com.ar"),"br":("Brasil","BRL","pt","google.com.br"),"cl":("Chile","CLP","es","google.cl"),"co":("Colombia","COP","es","google.com.co"),"us":("United States","USD","en","google.com"),"ca":("Canada","CAD","en","google.ca")}
-def shopping(query, key, fresh=False, country="mx"):
+def shopping(query, key, fresh=False, country="mx", city="", state=""):
     name,currency,lang,domain = MARKETS[country]
     params = {"engine": "google_shopping", "q": query+" "+name, "gl": country, "hl": lang, "google_domain": domain, "api_key": key}
+    search_location = ""
+    if city and state:
+        search_location = ", ".join((city, state, {"mx":"Mexico","br":"Brazil"}.get(country, name)))
+        params["location"] = search_location
     if fresh:
         params["no_cache"] = "true"
     data = request_json("https://serpapi.com/search.json?" + urlencode(params))
@@ -69,7 +73,7 @@ def shopping(query, key, fresh=False, country="mx"):
                      "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "SerpApi / Google Shopping "+name,
                      "url": item.get("product_link") or item.get("link") or "", "thumbnail": item.get("thumbnail") or "", "source_icon": item.get("source_icon") or "",
                      "description": item.get("snippet") if isinstance(item.get("snippet"), str) else "",
-                     "query": query, "price_label": label})
+                     "query": query, "price_label": label, "search_location": search_location})
     return rows
 
 def petfood(code):

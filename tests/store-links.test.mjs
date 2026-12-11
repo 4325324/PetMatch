@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {localBranches,branchMap,mapsSearch,sellerMap} from "../js/stores.mjs";
+import {localBranches,branchMap,mapsSearch,sellerMap,foodLocation} from "../js/stores.mjs";
 const rows=localBranches("Petco México","Mexicali","Baja California");
 assert.equal(rows.length,2);
 assert.ok(branchMap(rows[0]).includes("query_place_id=ChIJQ0UiNuBx14AR4wa5D1dNY-k"));
@@ -16,3 +16,12 @@ assert.equal(decodeURIComponent(mapsSearch({city:"Mexicali",state:"Baja Californ
 assert.throws(()=>sellerMap("",{city:"Mexicali",state:"Baja California"}));
 assert.ok(decodeURIComponent(sellerMap("Petco",{city:"",state:"Baja California"})).endsWith("Petco, Baja California, México"));
 assert.ok(decodeURIComponent(sellerMap("Petlove",{city:"São Paulo",state:"",country:"Brasil"})).endsWith("Petlove, São Paulo, Brasil"));
+
+for(const [countryCode,country,state,city] of [["mx","México","Baja California","Mexicali"],["mx","México","Jalisco","Guadalajara"],["us","Estados Unidos","California","San Diego"],["co","Colombia","Antioquia","Medellín"],["br","Brasil","São Paulo","Campinas"]]){
+ const loc=foodLocation({countryCode,country,state,city});
+ assert.ok(decodeURIComponent(mapsSearch(loc)).endsWith([city,state,country].join(", ")));
+ assert.ok(decodeURIComponent(sellerMap("Petco",loc)).endsWith([city,state,country].join(", ")));
+}
+assert.throws(()=>foodLocation({country:"México",countryCode:"mx",state:"Baja California",city:""}));
+assert.throws(()=>foodLocation({country:"México",countryCode:"mx",city:"Mexicali",state:""}));
+console.log("Ubicación de alimentos por país, estado y ciudad: OK");

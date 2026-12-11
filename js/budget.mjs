@@ -1,5 +1,5 @@
 import {classifyOffer,carePlan,careSources} from "./care.mjs?v=6";
-import {mountStores} from "./stores.mjs?v=6";
+import {mountStores} from "./stores.mjs?v=7";
 const MARKETS={"mx":"MXN","ar":"ARS","br":"BRL","cl":"CLP","co":"COP","us":"USD","ca":"CAD"};
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
@@ -38,7 +38,7 @@ function mount(){
  if(!$("offerCompare"))return;
  const market=$("foodCountry");const mxn={format(v){return new Intl.NumberFormat("es",{style:"currency",currency:MARKETS[market.value],currencyDisplay:"code"}).format(v)}};
  let offers=[],referenceOffers=[],loaded=false,contextId="",contextStage="",liveOfferContext=null,requestVersion=0;
- const stores=mountStores();
+ const stores=mountStores({onLocationChange:locationChanged});
 
  const breedSelect=$("budgetBreed"),stageSelect=$("budgetStage");const currentBreed=()=>catalog.find(b=>b.id===breedSelect.value);
  const cacheKey="petmatch-food-selection-v1";
@@ -64,14 +64,18 @@ function mount(){
    const price=text(card,"strong",mxn.format(o.price));price.className="food-price";
    const pack=text(card,"p",o.unitPrice===null?"Peso: no disponible":"Bolsa: "+o.kg+" kg · "+mxn.format(o.unitPrice)+"/kg");pack.className="food-pack";
    try{const u=new URL(o.url);if(u.protocol==="https:"){const a=text(card,"a","Ver producto en tienda");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer"}}catch{}
-   text(card,"small",o.source+" · "+new Date(o.checked_at).toLocaleDateString("es-MX")+" · Verifica precio y existencias.");const mapButton=text(card,"button","Ver tiendas y ubicación");mapButton.type="button";mapButton.className="secondary";mapButton.addEventListener("click",()=>stores.openSeller(o.store));
+   text(card,"small",o.source+(o.search_location?" · Búsqueda: "+o.search_location:" · Referencia nacional") +" · "+new Date(o.checked_at).toLocaleDateString("es-MX")+" · Verifica precio y existencias.");const mapButton=text(card,"button","Ver tiendas y ubicación");mapButton.type="button";mapButton.className="secondary";mapButton.addEventListener("click",()=>stores.openSeller(o.store));
   }
  }
  function apply(data){
   offers=validOffers(data);loaded=true;drawOffers();
  }
+ function locationChanged(){
+  requestVersion++;liveOfferContext=null;offers=referenceOffers.filter(o=>o.currency===MARKETS[market.value]);$("liveSearch").disabled=false;drawOffers();
+  $("liveStatus").textContent="Ubicación modificada. Consulta ofertas para esta ciudad; los precios guardados son referencias nacionales.";
+ }
  function contextChanged(){
-  $("liveStatus").textContent="Consulta ofertas según la raza y etapa seleccionadas; los precios se muestran al recibir resultados."
+  $("liveStatus").textContent="Consulta ofertas según raza, etapa y ubicación; las referencias guardadas no confirman stock local."
   const id=breedSelect.value,stage=stageSelect.value;
   if(liveOfferContext&&(liveOfferContext.id!==id||liveOfferContext.stage!==stage)){requestVersion++;offers=referenceOffers.filter(o=>o.currency===MARKETS[market.value]);liveOfferContext=null;$("liveSearch").disabled=false;}
   if(id!==contextId||stage!==contextStage){contextId=id;contextStage=stage;save()}
@@ -91,19 +95,20 @@ function mount(){
  $("liveSearch").addEventListener("click",async()=>{
   const btn=$("liveSearch"),msg=$("liveStatus"),b=currentBreed(),stage=stageSelect.value;
   if(!b||!stage){msg.textContent="Primero selecciona raza y etapa de vida.";return}
+  let loc;try{loc=stores.location()}catch(e){msg.textContent=e.message;return}
   const country=market.value,startId=b.id,startStage=stage,chain=$("liveChain").value,brand=$("liveQuery").value.trim();
   const query=country==="br"?["ração para cães",({puppy:"filhotes",adult:"adultos",senior:"idosos"})[stage],({small:"porte pequeno",medium:"porte médio",large:"porte grande"})[b.size],brand,chain].filter(Boolean).join(" "):["us","ca"].includes(country)?["dog food",({puppy:"puppy",adult:"adult",senior:"senior"})[stage],Math.max(0,...[b.weight?.max,b.weightFemale?.max].filter(Number.isFinite))>45?"giant breed":({small:"small breed",medium:"medium breed",large:"large breed"})[b.size],brand,chain].filter(Boolean).join(" "):buildFoodQuery(b,stage,brand,chain);
-  const ticket=++requestVersion;btn.disabled=true;liveOfferContext={id:startId,stage:startStage};const fallback=()=>matchingOffers({offers:referenceOffers},b,stage,chain).filter(o=>o.currency===MARKETS[country]).filter(o=>!brand||(o.title+" "+o.store).toLowerCase().includes(brand.toLowerCase()));apply({offers:fallback()});const details=$("offerCompare").closest("details");if(details)details.open=true;msg.textContent="Consultando ofertas del país seleccionado; las referencias guardadas se muestran mientras tanto…";
+  const ticket=++requestVersion;btn.disabled=true;liveOfferContext={id:startId,stage:startStage};const fallback=()=>matchingOffers({offers:referenceOffers},b,stage,chain).filter(o=>o.currency===MARKETS[country]).filter(o=>!brand||(o.title+" "+o.store).toLowerCase().includes(brand.toLowerCase()));apply({offers:fallback()});const details=$("offerCompare").closest("details");if(details)details.open=true;msg.textContent="Consultando ofertas para "+loc.city+", "+loc.state+"; las referencias nacionales se muestran mientras tanto…";
   try{
-   const r=await fetch("./api/prices",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"prices"},body:JSON.stringify({query,country}),signal:AbortSignal.timeout(35000)});
+   const r=await fetch("./api/prices",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"prices"},body:JSON.stringify({query,country,city:loc.city,state:loc.state}),signal:AbortSignal.timeout(35000)});
    let result;try{result=await r.json()}catch{throw Error("Para consultar precios, inicia PetMatch con python tools/serve.py y configura la clave SerpApi.") }
    if(!r.ok)throw Error(result.error||"Consulta no disponible.");
    if(ticket!==requestVersion)return;
    if(currentBreed()?.id!==startId||stageSelect.value!==startStage||$("liveChain").value!==chain||$("liveQuery").value.trim()!==brand){msg.textContent="Cambió la raza o etapa durante la consulta. Vuelve a buscar.";return}
    const rows=matchingOffers(result,b,stage,chain).filter(o=>o.currency===MARKETS[country]);
-   if(!rows.length){const saved=fallback();apply({offers:saved});msg.textContent=saved.length?"Sin resultados nuevos; se muestran precios de referencia guardados.":"No se encontraron alimentos para esta búsqueda. Prueba otra tienda o marca.";return}
-   const merged=[...rows,...fallback().filter(o=>!rows.some(v=>v.title===o.title&&v.store===o.store))];apply({offers:merged});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas utilizables recibidas ahora. Verifica las etiquetas y existencias.";
-  }catch(e){if(ticket===requestVersion){const saved=fallback();apply({offers:saved});msg.textContent=(e.name==="TimeoutError"?"La consulta tardó demasiado.":e.message)+(saved.length?" Se conservan referencias guardadas; confirma precios.":"");}}
+   if(!rows.length){const saved=fallback();apply({offers:saved});msg.textContent=saved.length?"Sin resultados nuevos para esta ubicación; se muestran precios de referencia nacionales.":"No se encontraron alimentos para esta ubicación. Prueba otra tienda o marca.";return}
+   const merged=[...rows,...fallback().filter(o=>!rows.some(v=>v.title===o.title&&v.store===o.store))];apply({offers:merged});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas recibidas para "+loc.city+", "+loc.state+". No garantizan inventario local; verifica etiquetas y existencias.";
+  }catch(e){if(ticket===requestVersion){const saved=fallback();apply({offers:saved});msg.textContent=(e.name==="TimeoutError"?"La consulta tardó demasiado.":e.message)+(saved.length?" Se conservan referencias nacionales guardadas; confirma precios.":"");}}
   finally{if(ticket===requestVersion)btn.disabled=false}
  });
  fetch("./data/prices.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(data=>{referenceOffers=validOffers(data);if(!liveOfferContext||!offers.length)apply({offers:referenceOffers})}).catch(()=>{if(!loaded)apply(null)});refreshContext();

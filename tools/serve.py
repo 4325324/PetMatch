@@ -124,6 +124,11 @@ class Handler(SimpleHTTPRequestHandler):
             country = data.get("country", "mx") if isinstance(data, dict) else None
             if country not in ("mx","ar","br","cl","co","us","ca"):
                 raise ValueError("Mercado no admitido")
+            city, state = data.get("city", ""), data.get("state", "")
+            if any(not isinstance(v, str) or len(v) > 100 for v in (city, state)):
+                raise ValueError("Ubicación inválida")
+            if bool(city.strip()) != bool(state.strip()):
+                raise ValueError("Indica ciudad y estado")
             if not isinstance(query, str) or not 3 <= len(query.strip()) <= 180:
                 raise ValueError()
         except (ValueError, TypeError):
@@ -135,7 +140,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(429, {"error": "Espera unos segundos antes de consultar de nuevo."})
             last_request = time.monotonic()
             try:
-                offers = shopping(query.strip(), KEY, fresh=True, country=country)
+                offers = shopping(query.strip(), KEY, fresh=True, country=country, city=city.strip(), state=state.strip())
             except Exception:
                 return self.respond(502, {"error": "No se pudo consultar el proveedor; revisa conexión, clave y cuota."})
             return self.respond(200, {"offers": offers})

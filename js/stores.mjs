@@ -14,15 +14,31 @@ export function sellerMap(store,loc){
  const seller=clean(store);if(!seller)throw Error("Comercio no identificado.");
  return mapsSearch({...loc,store:seller});
 }
-export function mountStores(){
- const $=id=>document.getElementById(id),state=$("storeState"),region=$("storeRegion"),market=$("foodCountry"),link=$("storeMapLink"),notice=$("storeLocationNotice");
- let pendingSeller="";
+export function foodLocation({country,city,state,countryCode}){
+ const loc={country:clean(country),city:clean(city),state:clean(state),countryCode:clean(countryCode)};
+ if(!loc.country||!loc.city||!loc.state||!loc.countryCode)throw Error("Selecciona país e indica estado y ciudad.");
+ return loc;
+}
+export function mountStores({onLocationChange=()=>{}}={}){
+ const $=id=>document.getElementById(id),state=$("storeState"),city=$("storeCity"),regionsList=$("storeRegions"),market=$("foodCountry"),link=$("storeMapLink"),notice=$("storeLocationNotice");
+ let lastProfile=null;
  const regions=()=>market.value==="mx"?MX_STATES:market.value==="us"?US_STATES:market.value==="ca"?CA_REGIONS:[];
- const location=()=>({city:"",state:regions().length?state.value:region.value.trim(),country:market.selectedOptions[0]?.textContent||"México"});
- function refreshCountry(){const list=regions();state.replaceChildren(new Option("Todo el país",""),...list.map(v=>new Option(v,v)));state.hidden=!list.length;region.hidden=!!list.length;region.value="";state.value="";refresh();}
- function fromProfile(){const p=$("profile")?.elements;if(market.value==="mx"&&p?.country?.value==="mx"&&[...state.options].some(o=>norm(o.value)===norm(p.state.value))){state.value=[...state.options].find(o=>norm(o.value)===norm(p.state.value)).value;}refresh();}
- function refresh(){try{link.href=mapsSearch({...location(),category:"tiendas de alimento para perros"});link.hidden=false;notice.textContent="Busca tiendas y sucursales que venden alimento para perros en todo el estado o región seleccionados.";if(pendingSeller)notice.textContent="Ubicación lista. Pulsa el botón del producto nuevamente para abrir solo "+pendingSeller+".";}catch{link.hidden=true;notice.textContent=pendingSeller?"Indica el estado o región para buscar las sucursales de "+pendingSeller+".":"Indica el estado o región."}}
- function openSeller(store){pendingSeller=clean(store);try{const url=sellerMap(store,location());pendingSeller="";refresh();window.open(url,"_blank","noopener,noreferrer");}catch{const details=state.closest("details");if(details)details.open=true;refresh();details?.scrollIntoView({block:"start",behavior:"smooth"});(state.hidden?region:state).focus();}}
- state.addEventListener("change",refresh);region.addEventListener("input",refresh);refresh();
- return {fromProfile,openSeller,refreshCountry};
+ const location=()=>foodLocation({city:city.value,state:state.value,country:market.selectedOptions[0]?.textContent,countryCode:market.value});
+ function refresh(){try{const loc=location();link.href=mapsSearch({...loc,category:"tiendas de alimento para perros"});link.hidden=false;notice.textContent="Tiendas y sucursales en "+[loc.city,loc.state,loc.country].join(", ")+". Confirma horarios y existencias en la tienda.";}catch{link.hidden=true;link.removeAttribute("href");notice.textContent="Indica país, estado y ciudad para buscar tiendas cercanas.";}}
+ function refreshCountry(){regionsList.replaceChildren(...regions().map(v=>new Option(v,v)));state.value="";city.value="";refresh();}
+ function fromProfile(){
+  const p=$("profile")?.elements;if(!p)return;
+  const values=[p.country?.value,p.state?.value?.trim(),p.city?.value?.trim()],key=JSON.stringify(values);
+  if(key===lastProfile)return;lastProfile=key;
+  const [country,region,town]=values;
+  if([...market.options].some(o=>o.value===country)){
+   if(market.value!==country){market.value=country;market.dispatchEvent(new Event("change"));}
+   state.value=region||"";city.value=town||"";
+  }else{state.value="";city.value="";}
+  refresh();onLocationChange();
+ }
+ function openSeller(store){try{window.open(sellerMap(store,location()),"_blank","noopener,noreferrer");}catch{refresh();const field=state.value.trim()?city:state;field.scrollIntoView({block:"center",behavior:"smooth"});field.focus();}}
+ for(const field of [state,city])field.addEventListener("input",()=>{refresh();onLocationChange()});
+ regionsList.replaceChildren(...regions().map(v=>new Option(v,v)));refresh();
+ return {fromProfile,openSeller,refreshCountry,location};
 }
