@@ -1,8 +1,8 @@
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=12";
 import {listingReferences} from "./listing-references.mjs?v=5";
 import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=2";
-import {populateStates,populateCities} from "./location-selects.mjs?v=2";
-import {acquisitionLinks,acquisitionName} from "./acquisition-links.mjs?v=1";
+import {populateStates,populateCities} from "./location-selects.mjs?v=3";
+import {acquisitionLinks,acquisitionName} from "./acquisition-links.mjs?v=2";
 import {facebookSearchLinks} from "./facebook-links.mjs?v=3";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
@@ -45,7 +45,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  }
  const fbCity=$("facebookCity"),fbDirect=$("facebookDirect"),fbState=$("facebookState");
  const facebookState=()=>fbState.value.trim();
- function renderDirect(){const r=selectedRow(),box=$("acquisitionDirect");box.hidden=!r;if(!r)return;const items=acquisitionLinks({breed:r.breed.name,country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:selectedState(),mode:mode.value});$("acquisitionLinks").innerHTML=items.map(d=>'<article class="acquisition-card"><span class="listing-source">'+(d.kind==="sale"?"Venta · consulta":"Adopción · consulta")+'</span><h4>'+esc(d.title)+'</h4><p class="muted">'+esc(d.description)+'</p><div class="listing-links">'+link(d.url,"Consultar fuente")+"</div></article>").join("");}
+ function renderDirect(){const r=selectedRow(),box=$("acquisitionDirect");box.hidden=!r;if(!r)return;const items=acquisitionLinks({breed:r.breed.name,country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:selectedState(),mode:mode.value,aliases:getAliases(r.breed)});$("acquisitionLinks").innerHTML=items.map(d=>'<article class="acquisition-card"><span class="listing-source">'+(d.kind==="sale"?"Venta · consulta":"Adopción · consulta")+'</span><h4>'+esc(d.title)+'</h4><p class="muted">'+esc(d.description)+'</p><div class="listing-links">'+link(d.url,"Buscar esta raza")+(d.home?" · "+link(d.home,"Abrir directorio"):"")+"</div></article>").join("");}
  function renderFacebook(){
   renderDirect();
   const r=selectedRow();fbDirect.hidden=!r;if(!r)return;

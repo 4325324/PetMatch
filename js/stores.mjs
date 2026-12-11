@@ -1,5 +1,5 @@
 // A chain's catalogue is not proof of stock in an individual branch.
-import {populateStates,populateCities} from "./location-selects.mjs?v=2";
+import {populateStates,populateCities} from "./location-selects.mjs?v=3";
 export const CA_REGIONS=["Alberta","British Columbia","Manitoba","New Brunswick","Newfoundland and Labrador","Nova Scotia","Ontario","Prince Edward Island","Quebec","Saskatchewan","Northwest Territories","Nunavut","Yukon"];
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const clean=v=>typeof v==="string"?v.trim().replace(/\s+/g," ").slice(0,250):"";

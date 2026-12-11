@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import {GEOGRAPHY,regionsFor,citiesFor,matchRegion,matchCity,populateStates,populateCities} from "../js/location-selects.mjs";
 import {readFileSync} from "node:fs";
-assert.equal(Object.keys(GEOGRAPHY).length,40);
+assert.equal(Object.keys(GEOGRAPHY).length,1);
 assert.equal(regionsFor("mx").length,32);
 assert.ok(regionsFor("mx").every(s=>citiesFor("mx",s).length>0));
 for(const [state,city] of [["Baja California","Mexicali"],["Baja California","San Felipe"],["Jalisco","Guadalajara"],["Sonora","Hermosillo"],["Ciudad de México","Coyoacán"]])assert.ok(citiesFor("mx",state).includes(city),city);
 assert.equal(matchCity("mx","Sonora","Mexicali"),"");
 assert.equal(matchRegion("mx","Coahuila de Zaragoza"),"Coahuila");
 assert.equal(matchCity("mx","Baja California","mexicali"),"Mexicali");
-assert.ok(citiesFor("us","California").includes("San Diego"));
-assert.ok(citiesFor("co","Antioquia").includes("Medellín"));
-assert.ok(citiesFor("br","São Paulo").includes("Campinas"));
+
+
+
 assert.deepEqual(citiesFor("mx",""),[]);
 globalThis.Option=class{constructor(text,value){this.text=text;this.value=value;}};
 const select=()=>({value:"",disabled:false,options:[],replaceChildren(...opts){this.options=opts;this.value=opts[0]?.value||"";}});
@@ -30,3 +30,6 @@ assert.equal(Object.values(expectedCounts).reduce((a,b)=>a+b,0),2478);
 assert.deepEqual(citiesFor("mx","Baja California"),["Ensenada","Mexicali","Playas de Rosarito","San Felipe","San Quintín","Tecate","Tijuana"]);
 for(const n of ["Ejido Hermosillo","Ciudad Morelos","Vicente Guerrero","Camalú","Valle de Guadalupe"])assert.equal(matchCity("mx","Baja California",n),"");
 for(const n of ["San Juan Mixtepec (Distrito 08)","San Juan Mixtepec (Distrito 26)","San Pedro Mixtepec (Distrito 22)","San Pedro Mixtepec (Distrito 26)"])assert.ok(citiesFor("mx","Oaxaca").includes(n));
+
+for(const code of ["us","ca","ar","br","co","es"])assert.deepEqual(regionsFor(code),[]);
+for(const m of html.matchAll(/<select[^>]*(?:name="country"|id="listingCountry"|id="foodCountry")[^>]*>[\s\S]*?<\/select>/g))assert.deepEqual([...m[0].matchAll(/<option value="([^"]+)"/g)].map(x=>x[1]),["mx"]);

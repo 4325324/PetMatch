@@ -122,7 +122,7 @@ class Handler(SimpleHTTPRequestHandler):
             data = json.loads(self.rfile.read(size))
             query = data.get("query") if isinstance(data, dict) else None
             country = data.get("country", "mx") if isinstance(data, dict) else None
-            if country not in ("mx","ar","br","cl","co","us","ca"):
+            if country != "mx":
                 raise ValueError("Mercado no admitido")
             city, state = data.get("city", ""), data.get("state", "")
             if any(not isinstance(v, str) or len(v) > 100 for v in (city, state)):
@@ -165,7 +165,7 @@ class Handler(SimpleHTTPRequestHandler):
             breed, place, country, mode = [data.get(k) for k in ("breed", "place", "country", "mode")]
             if not isinstance(breed, str) or not 2 <= len(breed.strip()) <= 100 or not isinstance(place, str) or len(place) > 100:
                 raise ValueError()
-            if country not in ("mx","ar","bo","br","cl","co","cr","cu","ec","sv","gt","ht","hn","ni","pa","py","pe","do","uy","ve","us","ca","ag","bs","bb","bz","dm","gd","gy","jm","kn","lc","vc","sr","tt") or mode not in ("sale","adoption","both"):
+            if country != "mx" or mode not in ("sale","adoption","both"):
                 raise ValueError()
             city, state = data.get("city", ""), data.get("state", "")
             if any(not isinstance(x, str) or len(x)>100 for x in (city,state)):

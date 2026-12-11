@@ -1,0 +1,5 @@
+import assert from "node:assert/strict";
+import {acquisitionLinks,acquisitionName} from "../js/acquisition-links.mjs";
+for(const breed of ["Pug","German Shepherd Dog","Great Dane","Chihuahua","Akita","Xoloitzcuintli","Beagle","French Bulldog","Labrador Retriever","American Bulldog"])for(const state of ["","Baja California","Oaxaca"])for(const mode of ["sale","adoption","both"]){const rows=acquisitionLinks({breed,country:"México",countryCode:"mx",state,mode});assert.ok(rows.length>=6);assert.ok(rows.every(r=>r.url.startsWith("https://")&&(mode==="both"||r.kind===mode)));assert.ok(rows.some(r=>decodeURIComponent(r.url).includes(acquisitionName(breed))));if(state)assert.ok(rows.some(r=>decodeURIComponent(r.url).includes(state)));assert.ok(rows.some(r=>r.kind==="sale")=== (mode!=="adoption"));assert.ok(rows.some(r=>r.kind==="adoption")=== (mode!=="sale"));}
+assert.deepEqual(acquisitionLinks({breed:"Pug",country:"Canada",countryCode:"ca"}),[]);
+console.log("90 combinations and Mexico-only: OK");
