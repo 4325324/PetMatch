@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {breedNameES,breedNameLabel,breedNameHTML} from "../js/breed-names.mjs";
+assert.equal(breedNameES("German Shepherd Dog"),"Pastor alemán");
+assert.equal(breedNameES(" FRENCH  BULLDOG "),"Bulldog francés");
+assert.equal(breedNameES("Poodle (Toy)"),"Caniche toy");
+assert.equal(breedNameES("Grand Basset Griffon Vendeen"),"Gran basset grifón vendeano");
+for(const n of ["Chihuahua","Beagle","Rottweiler","unrecognized dog","constructor"])assert.equal(breedNameES(n),"");
+assert.equal(breedNameLabel("German Shepherd"),"German Shepherd (Pastor alemán)");
+assert.equal(breedNameLabel("Beagle"),"Beagle");
+assert.equal(breedNameHTML("<script>"),"&lt;script&gt;");
+assert.equal(breedNameHTML("German Shepherd"),'German Shepherd <span class="breed-name-es" lang="es">(Pastor alemán)</span>');
+assert.equal(breedNameHTML("Beagle"),"Beagle");
+console.log("14 comprobaciones de nombres bilingües superadas.");

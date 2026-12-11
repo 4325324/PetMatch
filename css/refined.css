@@ -239,3 +239,7 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .living .coverage-audit[hidden]{display:none!important}
 
 .living .acquisition-direct[hidden]{display:none!important}.living .acquisition-direct{margin:20px 0;padding:16px;border:1px solid var(--line,#8884);border-radius:16px}.living .acquisition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.living .acquisition-card{min-width:0;padding:14px;border:1px solid var(--line,#8884);border-radius:12px;display:flex;flex-direction:column;gap:6px}.living .acquisition-card h4,.living .acquisition-card p{margin:0}
+
+/* Nombre español secundario, permite salto de línea en tarjetas estrechas. */
+.breed-name-es{font-size:.65em;font-weight:400;opacity:.82;letter-spacing:normal;overflow-wrap:anywhere}
+.stage-side .breed-name-es{font-size:.85em}

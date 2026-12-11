@@ -1,3 +1,4 @@
+import {breedNameLabel} from "./breed-names.mjs?v=1";
 import {classifyOffer} from "./care.mjs?v=6";
 import {mountStores} from "./stores.mjs?v=10";
 const MARKETS={"mx":"MXN","ar":"ARS","br":"BRL","cl":"CLP","co":"COP","us":"USD","ca":"CAD"};
@@ -82,7 +83,7 @@ function mount(){
   if(currentBreed())document.dispatchEvent(new Event("petmatch:breed-selected"));else $("chosenBreedSummary").replaceChildren();
   const wasLoaded=loaded;apply({offers});loaded=wasLoaded;
  }
- refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
+ refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(breedNameLabel(b.name),b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
  chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;stageSelect.value="adult";stores.fromProfile();contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",()=>{contextChanged();if(currentBreed()&&stageSelect.value&&!$("liveSearch").disabled)$("liveSearch").click()});
  $("offerQuery").addEventListener("input",drawOffers);
