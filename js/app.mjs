@@ -1,7 +1,7 @@
 import {mergeEvidence,safeAliases,consultSources,combineResponses,needsLookup,terminalResponse,assessEvidence,sourcesHealth} from "./breed-sources.mjs?v=3";
 import {rangeLabel,exerciseLabel,traitCards,traitLevel,evidence,adjustment,breedRows,criterionValues} from "./presentation.mjs?v=4";
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
-import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=10";
+import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=11";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=8";
 import {evaluate,rank,validateProfile,profileAdvice,sizeClass,sizeMatches,sizeLabel as breedSizeLabel} from "./engine.mjs?v=12";
 import {loadCatalog,readCache} from "./api.mjs?v=10";
@@ -10,7 +10,7 @@ import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=2";
 import {partitionCoverage,coverageGaps,auditBreed,selectRecommendations} from "./coverage-gate.mjs?v=5";
-import {mountListings} from "./listings.mjs?v=12";
+import {mountListings} from "./listings.mjs?v=13";
 let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
 let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null,guide=null;
@@ -200,11 +200,12 @@ function applyCatalog(data,live){primaryBreeds.clear();for(const b of data.breed
 async function connect(){if(loading||sourceBusy)return;loading=true;$("refresh").disabled=true;render();$("status").textContent="Preparando las razas…";try{applyCatalog(await loadCatalog(),true);toast("Catálogo actualizado")}catch(e){const cached=readCache();if(cached){applyCatalog(cached,false);toast("No se pudo actualizar; usando copia local.")}else{$("status").textContent="Catálogo no disponible";$("count").textContent="0";render();toast("No pudimos cargar las razas. Comprueba tu conexión e intenta actualizar.")}}finally{loading=false;$("refresh").disabled=false;render()}}
 document.addEventListener("petmatch:breed-selected",renderChosen);
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.tab||d.go)go(d.tab||d.go);else if(d.find&&lookup(d.find)){if($("detail").open)$("detail").close();go("afinidad");if(!ranked.some(r=>r.breed.id===d.find)){toast("Esta raza no coincide con el tamaño elegido o tiene datos pendientes.");return;} $("budgetPanel").hidden=true;listings.choose(d.find);scheduleCarousel()}else if(d.budget&&lookup(d.budget)){if($("detail").open)$("detail").close();go("afinidad");listings.close(false);$("budgetPanel").hidden=false;openBudgetFor(d.budget,true);scheduleCarousel()}else if(d.enrich&&lookup(d.enrich))enrichBreed(d.enrich,b);else if(d.detail&&lookup(d.detail))detail(lookup(d.detail));else if(d.add&&lookup(d.add)){if(selected.includes(d.add))return toast("Esta raza ya está en el comparador.");const slot=selected.indexOf("");if(slot===-1)return toast("El comparador admite tres razas. Quita una primero.");selected[slot]=d.add;toast("Raza añadida al comparador");if(active==="comparar")compare()}else if(d.reason&&lookup(d.reason)){if($("detail").open)$("detail").close();go("inferir");$("reasonBreed").value=d.reason;reasoning()}});
-function profileChanged(){clearTimeout(carouselTimer);listings.close(false);$("budgetPanel").hidden=true;ranked=[];matchLimit=12;featuredIndex=0;$("matchFilter").value="all";$("minutesOut").textContent=profile().minutes+" min";saveProfile();if(active==="afinidad")recommendations();}
+function syncRange(input,output){const min=Number(input.min),max=Number(input.max),value=Number(input.value);input.style.setProperty("--range-fill",((value-min)/(max-min)*100)+"%");output.textContent=value+" min";}
+function profileChanged(){clearTimeout(carouselTimer);listings.close(false);$("budgetPanel").hidden=true;ranked=[];matchLimit=12;featuredIndex=0;$("matchFilter").value="all";syncRange($("minutesRange"),$("minutesOut"));saveProfile();if(active==="afinidad")recommendations();}
 form.addEventListener("input",profileChanged);form.addEventListener("change",profileChanged);form.addEventListener("submit",e=>{e.preventDefault();try{validateProfile(profile())}catch{toast("Revisa tus preferencias antes de continuar.");return}if(!hasLocation(profile())){toast("Completa país, estado, municipio y clima habitual.");return}profileChanged();go("afinidad");climateContext.refresh()});$("start").onclick=()=>go("perfil");$("refresh").onclick=connect;$("enrichBatch").onclick=()=>enrichBatch($("enrichBatch"));$("enrichAll").onclick=()=>enrichBatch($("enrichAll"),true);$("enrichStop").onclick=()=>{stopEnrichment=true;$("enrichStop").disabled=true;$("enrichStatus").textContent="Pausando después de la consulta actual…";};$("theme").onclick=()=>{document.body.classList.toggle("dark");try{localStorage.setItem("petmatch-theme",document.body.classList.contains("dark")?"dark":"light")}catch{}};$("search").oninput=$("sizeFilter").onchange=()=>{catalogLimit=12;catalog()};$("matchFilter").onchange=()=>{matchLimit=12;featuredIndex=0;recommendations()};$("moreMatches").onclick=()=>{matchLimit+=12;recommendations()};$("moreCatalog").onclick=()=>{catalogLimit+=12;catalog()};$("selectors").onchange=e=>{const i=Number(e.target.dataset.slot),v=e.target.value;if(!Number.isInteger(i)||i<0||i>=selected.length)return;if(v&&!lookup(v))return;if(v&&selected.includes(v)&&selected[i]!==v){toast("Selecciona una raza diferente");compare();return}selected[i]=v;compare()};$("reasonBreed").onchange=reasoning;$("closeDetail").onclick=()=>$("detail").close();
 function simulate(){
  const b=lookup($("reasonBreed").value),p=profile(),minutes=Number($("simMinutes").value);
- $("simMinutesOut").textContent=minutes+" min";
+ syncRange($("simMinutes"),$("simMinutesOut"));
  if(!b){$("simulator").hidden=true;return}
  world?.simulate({...p,minutes});
  const a=evaluate(p,b),s=evaluate({...p,minutes},b),delta=a.score===null||s.score===null?null:s.score-a.score;
@@ -214,7 +215,7 @@ $("simMinutes").oninput=simulate;$("resetSim").onclick=()=>{$("simMinutes").valu
 
 climateContext=mountClimate({getProfile:profile,onChange:()=>{featuredIndex=0;if(active!=="perfil")render();}});
 const listings=mountListings({getProfile:profile,breedImage:image,breedDescription:breedBrief,getAliases:aliasesFor,onClose:()=>{matchStage.scrollIntoView({block:"center",behavior:"instant"});scheduleCarousel();}});
-restore();$("heroGuide").innerHTML=mascotSVG();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview"),simPreview:$("simWorld")});$("minutesOut").textContent=profile().minutes+" min";const cache=readCache();if(cache)applyCatalog(cache,false);connect();
+restore();$("heroGuide").innerHTML=mascotSVG();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview"),simPreview:$("simWorld")});syncRange($("minutesRange"),$("minutesOut"));const cache=readCache();if(cache)applyCatalog(cache,false);connect();
 
 /* Profundidad interactiva: sólo dispositivos con puntero fino y movimiento permitido. */
 if(matchMedia("(hover: hover) and (pointer: fine)").matches&&!matchMedia("(prefers-reduced-motion: reduce)").matches){

@@ -1,5 +1,5 @@
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=5";
-import {listingReferences} from "./listing-references.mjs?v=3";
+import {listingReferences} from "./listing-references.mjs?v=4";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -103,7 +103,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   if(!append&&input.country==="mx"){last=input;raw=listingReferences.filter(d=>(combined||d._mode===input.mode)&&(!input.filter||d._mode!=="adoption")&&assessListing(d,{...input,mode:d._mode}).breedMatch&&assessListing(d,{...input,mode:d._mode}).level!=="exclude");if(raw.length)display();}
   const nationwide=input.country==="mx"&&!input.state&&!input.city;
   const expanded=nationwide&&!append;
-  status.textContent=expanded?"Buscando publicaciones en todo México…":"Buscando publicaciones…";
+  status.textContent=(raw.length?raw.length+" referencias encontradas · ":"")+(expanded?"Buscando más publicaciones en todo México…":"Buscando publicaciones…");
   const timeout=setTimeout(()=>abort.abort(),expanded?75000:combined?55000:35000);
   try{
    const jobs=[];
@@ -142,6 +142,5 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
 
  function close(notify=true){panel.hidden=true;invalidate();if(notify)onClose?.();}
  $("listingClose").addEventListener("click",close);updateFields();
- return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);const p=getProfile();if([...country.options].some(o=>o.value===p.country)){country.value=p.country;updateFields();if(!state.disabled){const target=[...state.options].find(o=>norm(o.value)===norm(p.state));state.value=target?.value||"";}else if(!region.disabled)region.value=p.state||"";city.value=p.city||"";}updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});$("listingMode").focus({preventScroll:true});}}};
-
+ return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);country.value="mx";mode.value="both";updateFields();state.value="";region.value="";city.value="";coexist.checked=false;updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});search();}}};
 }

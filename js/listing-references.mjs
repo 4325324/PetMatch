@@ -1,4 +1,4 @@
-// Referencias públicas; no inventario ni aval.
+// Referencias públicas; confirmar vigencia. No son inventario.
 export const listingReferences=[
   {
     "_mode": "sale",
@@ -219,6 +219,46 @@ export const listingReferences=[
     "snippet": "Publicación en Toluca de Lerdo, Estado de México, México; verificar vigencia y requisitos.",
     "price_mentions": [],
     "source": "www.petzlover.com",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Cachorros Beagle en venta en Ciudad de México",
+    "url": "https://perrosbeagles.com.mx/",
+    "snippet": "Criadero en San Miguel Topilejo, Tlalpan, Ciudad de México, México. Consultar camadas y disponibilidad.",
+    "price_mentions": [],
+    "source": "perrosbeagles.com.mx",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Criadero Beagle en venta, Guadalajara",
+    "url": "https://www.beagle.mx/",
+    "snippet": "Criadero anuncia Beagle en Guadalajara, Jalisco, México. Consultar disponibilidad.",
+    "price_mentions": [],
+    "source": "www.beagle.mx",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Beagles en adopción en Ciudad de México",
+    "url": "https://buscafuska.com/pets/beagles",
+    "snippet": "Ficha de adopción en Ciudad de México, México; verificar vigencia.",
+    "price_mentions": [],
+    "source": "buscafuska.com",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Gran Danés LM en venta · registro FCM",
+    "url": "https://fcm.mx/cachorros/gran-danes-lm/",
+    "snippet": "Referencia de criadero registrado en Federación Canófila Mexicana, Puebla, México; consultar camadas.",
+    "price_mentions": [],
+    "source": "fcm.mx",
     "date": "Referencia consultada 10/12/2026",
     "_reference": true
   }

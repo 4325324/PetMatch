@@ -1,5 +1,5 @@
 import {classifyOffer,careNotes} from "./care.mjs?v=4";
-import {mountStores} from "./stores.mjs?v=1";
+import {mountStores} from "./stores.mjs?v=2";
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
 export function openBudgetFor(id,search=false){chooseBreed(id,search)}
@@ -27,7 +27,7 @@ export function chainMatch(o,c){
 export function buildFoodQuery(b,stage,brand="",chain=""){
  if(!b?.id||!["puppy","adult","senior"].includes(stage))throw Error("Selecciona raza y etapa de vida.");
  const max=Math.max(0,...[b.weight?.max,b.weightFemale?.max].filter(Number.isFinite));
- return ["croquetas alimento para perros",({puppy:"cachorros",adult:"adultos",senior:"senior"})[stage],max>45?"razas gigantes":({small:"razas pequeñas",medium:"razas medianas",large:"razas grandes"})[b.size],String(brand).trim(),String(chain).trim()].filter(Boolean).join(" ").slice(0,180);
+ return ["croquetas alimento para perros",({puppy:"cachorros",adult:"adultos",senior:"senior"})[stage],max>45?"razas gigantes":({small:"razas pequeñas",medium:"razas medianas",large:"razas grandes"})[b.size],String(b.name).toLowerCase()==="pug"?"Pug":"",String(brand).trim(),String(chain).trim()].filter(Boolean).join(" ").slice(0,180);
 }
 export function matchingOffers(data,b,stage,chain=""){
  return validOffers(data).filter(o=>chainMatch(o,chain)&&["candidate","unknown"].includes(classifyOffer(o,b,stage).status));
@@ -75,7 +75,7 @@ function mount(){
    const price=text(card,"strong",mxn.format(o.price));price.className="food-price";
    const pack=text(card,"p",o.unitPrice===null?"Peso: no disponible":"Bolsa: "+o.kg+" kg · "+mxn.format(o.unitPrice)+"/kg");pack.className="food-pack";
    try{const u=new URL(o.url);if(u.protocol==="https:"){const a=text(card,"a","Ver producto en tienda");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer"}}catch{}
-   text(card,"small",o.source+" · "+new Date(o.checked_at).toLocaleDateString("es-MX")+(o.stale?" · Precio de hace más de 7 días: verificar":" · Verificar disponibilidad"));
+   text(card,"small",o.source+" · "+new Date(o.checked_at).toLocaleDateString("es-MX")+" · Verifica precio y existencias.");const mapButton=text(card,"button","Ver tiendas y ubicación");mapButton.type="button";mapButton.className="secondary";mapButton.addEventListener("click",()=>updateStore(o,true));
    const button=text(card,"button","Usar en mi presupuesto");button.type="button";button.className="secondary";button.addEventListener("click",()=>{select.value=String(offers.findIndex(v=>v.title===o.title&&v.store===o.store&&v.price===o.price&&v.checked_at===o.checked_at));select.dispatchEvent(new Event("change"));const details=form.closest("details");if(details)details.open=true;form.scrollIntoView({block:"start",behavior:"smooth"})});
   }
  }
@@ -100,7 +100,7 @@ function mount(){
   const wasLoaded=loaded;apply({offers});loaded=wasLoaded;recalc();
  }
  refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
- chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;if(!stageSelect.value)stageSelect.value="adult";contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
+ chooseBreed=(id,search=false)=>{if(!catalog.some(b=>b.id===id))return;breedSelect.value=id;stageSelect.value="adult";contextChanged();$("budgetPanel").hidden=false;$("budgetPanel").scrollIntoView({block:"start"});if(search&&!$("liveSearch").disabled){$("liveChain").value="";$("liveQuery").value="";$("offerQuery").value="";drawOffers();$("liveSearch").click()}};
  breedSelect.addEventListener("change",contextChanged);stageSelect.addEventListener("change",()=>{contextChanged();if(currentBreed()&&stageSelect.value&&!$("liveSearch").disabled)$("liveSearch").click()});
  form.addEventListener("input",e=>{if(e.target.name==="price"||e.target.name==="kg"){select.value="";updateStore(null);$("offerMeta").replaceChildren()}save();recalc()});$("offerQuery").addEventListener("input",drawOffers);$("clearBudget").addEventListener("click",()=>{form.reset();select.value="";updateStore(null);$("offerMeta").replaceChildren();try{localStorage.removeItem(cacheKey)}catch{}recalc()});form.addEventListener("submit",e=>{e.preventDefault();recalc()});
  $("offersFile").addEventListener("change",async e=>{try{const f=e.target.files[0];if(f.size>2000000)throw Error("Archivo demasiado grande");liveOfferContext=null;requestVersion++;$("liveSearch").disabled=false;referenceOffers=validOffers(JSON.parse(await f.text()));apply({offers:referenceOffers});$("offerMeta").replaceChildren();recalc()}catch{status.textContent="Archivo de precios no válido."}});
@@ -118,7 +118,7 @@ function mount(){
    if(currentBreed()?.id!==startId||stageSelect.value!==startStage||$("liveChain").value!==chain||$("liveQuery").value.trim()!==brand){msg.textContent="Cambió la raza o etapa durante la consulta. Vuelve a buscar.";return}
    const rows=matchingOffers(result,b,stage,chain);
    if(!rows.length){const saved=fallback();apply({offers:saved});msg.textContent=saved.length?"Sin resultados nuevos; se muestran precios de referencia guardados.":"No se encontraron alimentos para esta búsqueda. Prueba otra tienda o marca.";return}
-   apply({offers:rows});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas utilizables recibidas ahora. Verifica las etiquetas y existencias.";
+   const merged=[...rows,...fallback().filter(o=>!rows.some(v=>v.title===o.title&&v.store===o.store))];apply({offers:merged});const compare=$("offerCompare").closest("details");if(compare)compare.open=true;msg.textContent=rows.length+" ofertas utilizables recibidas ahora. Verifica las etiquetas y existencias.";
   }catch(e){if(ticket===requestVersion){const saved=fallback();apply({offers:saved});msg.textContent=(e.name==="TimeoutError"?"La consulta tardó demasiado.":e.message)+(saved.length?" Se conservan referencias guardadas; confirma precios.":"");}}
   finally{if(ticket===requestVersion)btn.disabled=false}
  });
