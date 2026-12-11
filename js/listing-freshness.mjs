@@ -16,7 +16,8 @@ export function publicationTime(value,now=Date.now()){
 export function listingFreshness(row,now=Date.now()){
  if(row._place||row._shelter)return {kind:"contact",time:null};
  const url=norm(row.url),title=norm(row.title),snippet=norm(row.snippet),text=title+" "+snippet;
- const individual=row._individual||row._social||/(?:facebook\.com|fb\.watch)\/.*(?:\/posts\/|\/permalink\/|\/reels?\/|\/videos\/|\/share\/|\.php|\/photos?\/)|\/(?:item|pets|clasificados)\//.test(url)||/adoptaunamascota\.com\.mx\/perros\//.test(url);
+ let individualProvider=false;try{const u=new URL(row.url);individualProvider=(/^(?:www\.)?adoptist\.com$/i.test(u.hostname)&&/^\/listing\/[^/]+\/?$/.test(u.pathname))||(/^(?:www\.)?petzlover\.com$/i.test(u.hostname)&&/^\/mx\/[^/]+-en-venta-en-[^/]+-\d+\/?$/i.test(decodeURIComponent(u.pathname)));}catch{}
+ const individual=individualProvider||row._individual||row._social||/(?:facebook\.com|fb\.watch)\/.*(?:\/posts\/|\/permalink\/|\/reels?\/|\/videos\/|\/share\/|\.php|\/photos?\/)|\/(?:item|pets|clasificados)\//.test(url)||/adoptaunamascota\.com\.mx\/perros\//.test(url);
  // A permanent breeder page is a contact even when it advertises a litter; individual posts never get this exception.
  const breeder=!individual&&row._mode!=="adoption"&&/\b(?:criadero|criadores|criador|breeder|kennel|canil)\b/.test(text);
  const directory=!individual&&(/mundimascota\.com\.mx\/perros-raza\/|petzlover\.com\/.*(?:for-sale|en-venta|sale|venta|adoption)|\/perros-raza\//.test(url)||/\b(?:pagina de anuncios|clasificados de|browse \d+\+ listings)\b/.test(text));

@@ -17,3 +17,6 @@ ck(!assessContact({title:"Refugio",address:"Tijuana, Baja California, México",c
 ck(!assessContact({title:"Hospital de bienestar animal",address:"Mexicali, Baja California, México",category:"Veterinaria",_vet:true},{...b,mode:"adoption"}),"clínica sin evidencia de adopción");
 ck(assessContact({title:"Veterinaria y centro de adopción",address:"Mexicali, Baja California, México",category:"Veterinaria",_vet:true},{...b,mode:"adoption"}),"clínica con evidencia de adopción");
 console.log(n+" pruebas aprobadas con anuncios simulados.");
+
+ck(assessListing({title:"Esme",snippet:"Perrita Pug en Ciudad de México",url:"https://adoptist.com/listing/example/"},{...b,city:"",state:"",mode:"adoption"}).level==="match","ficha individual de adopción");
+ck(assessListing({title:"Cachorros Pug",snippet:"Santiago de Querétaro",url:"https://www.petzlover.com/mx/doguillo-cachorro-en-venta-en-santiago-de-queretaro-qro-123"},{...b,city:"",state:""}).level==="match","ficha individual de venta");

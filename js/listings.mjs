@@ -1,7 +1,7 @@
 import {CA_REGIONS} from "./stores.mjs?v=6";
-import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=11";
+import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=12";
 import {listingReferences} from "./listing-references.mjs?v=5";
-import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=1";
+import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=2";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -91,7 +91,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  results.innerHTML=unique.length?unique.map(x=>x.body).join(""):controller?'<p class="muted" role="status">Buscando publicaciones en las fuentes disponibles…</p>':'<div class="listing-empty"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="20" r="12"/><path d="m29 29 10 10M16 20h8"/></svg><h3>No hay anuncios individuales recientes verificados</h3><p>'+esc(last.breed)+(zone?" · "+esc(zone):"")+'</p><p class="muted">'+(hasMore?"Puedes consultar más resultados o ampliar la zona.":"Consulta los criaderos, directorios y referencias por verificar que aparecen abajo.")+'</p></div>';
  const sales=unique.filter(x=>x.kind==="sale").length,adoptions=unique.length-sales;
  const distinct=arr=>{const s=new Set();arr.sort((a,b)=>(b.time||0)-(a.time||0));return arr.filter(x=>x.key&&!s.has(x.key)&&s.add(x.key));};
- const verifiedPlaces=distinct(places),other=distinct(unverified),elsewhere=distinct(national),pending=distinct(review);$("listingReview").hidden=!pending.length;$("listingReview").open=!unique.length&&pending.length>0;$("listingReviewResults").innerHTML=pending.map(x=>x.body).join("");contacts.hidden=!verifiedPlaces.length;contactResults.innerHTML=verifiedPlaces.map(x=>x.body).join("");outside.hidden=!other.length&&!elsewhere.length;outside.open=(!unique.length||other.some(x=>x.social)||elsewhere.some(x=>x.social))&&(other.length+elsewhere.length>0);outsideResults.innerHTML=(elsewhere.length?'<h4 style="grid-column:1/-1">Publicaciones en otras regiones del país</h4>'+elsewhere.map(x=>x.body).join(""):"")+(other.length?'<h4 style="grid-column:1/-1">Ubicación pendiente de confirmar</h4>'+other.map(x=>x.body).join(""):"");
+ const verifiedPlaces=distinct(places),other=distinct(unverified),elsewhere=distinct(national),pending=distinct(review);$("listingReview").hidden=!pending.length;$("listingReview").open=unique.length<5&&pending.length>0;$("listingReviewResults").innerHTML=pending.map(x=>x.body).join("");contacts.hidden=!verifiedPlaces.length;contactResults.innerHTML=verifiedPlaces.map(x=>x.body).join("");outside.hidden=!other.length&&!elsewhere.length;outside.open=(!unique.length||other.some(x=>x.social)||elsewhere.some(x=>x.social))&&(other.length+elsewhere.length>0);outsideResults.innerHTML=(elsewhere.length?'<h4 style="grid-column:1/-1">Publicaciones en otras regiones del país</h4>'+elsewhere.map(x=>x.body).join(""):"")+(other.length?'<h4 style="grid-column:1/-1">Ubicación pendiente de confirmar</h4>'+other.map(x=>x.body).join(""):"");
  const placeQuery=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");const q=[last.breed,last.mode==="adoption"?"en adopción":last.mode==="both"?"(venta OR adopción)":"en venta",placeQuery].join(" ");manual.hidden=false;manual.innerHTML=link("https://www.google.com/search?q="+encodeURIComponent(q),"Buscar más en Google")+" · "+link("https://www.facebook.com/search/posts/?q="+encodeURIComponent([last.breed,last.mode==="adoption"?"adopción":last.mode==="sale"?"venta":"venta adopción",placeQuery].join(" ")),"Buscar directamente en Facebook")+" · "+link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((last.mode==="sale"?"Criaderos de perros "+last.breed:"Refugios y adopción de perros")+", "+placeQuery),"Explorar en Maps");
  status.textContent=sales+" de venta · "+adoptions+" de adopción · "+verifiedPlaces.length+" contactos/directorios · "+pending.length+" referencias sin fecha verificable · "+zone+(expired?" · "+expired+" anuncios antiguos descartados":"");const fb=$("facebookStatus");if(fb.dataset.base)fb.textContent=fb.dataset.base+" · "+fbCounts.shown.size+" recientes mostradas · "+fbCounts.undated.size+" sin fecha para revisar · "+fbCounts.old.size+" antiguas · "+[...fbCounts.filtered].filter(x=>!fbCounts.shown.has(x)&&!fbCounts.undated.has(x)).length+" sin coincidencia de raza, tipo o zona.";
  $("listingNotice").hidden=!unique.length&&!verifiedPlaces.length&&!other.length;
@@ -111,7 +111,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   if(!append&&input.country==="mx"){last=input;raw=listingReferences.filter(d=>(combined||d._mode===input.mode)&&(!input.filter||d._mode!=="adoption")&&assessListing(d,{...input,city:"",state:"",mode:d._mode}).breedMatch&&assessListing(d,{...input,city:"",state:"",mode:d._mode}).level!=="exclude");}last=input;display();
   const nationwide=input.country==="mx"&&!input.state&&!input.city;
   const expanded=nationwide&&!append;
-  status.textContent=(raw.length?raw.length+" referencias encontradas · ":"")+(expanded?"Buscando más publicaciones en todo México…":"Buscando publicaciones…");
+  status.textContent=(raw.length?raw.length+" referencias encontradas · ":"")+(expanded?"Buscando publicaciones nacionales y por regiones de México…":"Buscando publicaciones…");
   const timeout=setTimeout(()=>abort.abort(),150000);
   const fb=$("facebookStatus");if(!append){fb.hidden=false;fb.textContent="Facebook · consultando publicaciones de los últimos 90 días…";}
   try{
@@ -153,7 +153,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
    const more=(combined?!!newOffsets&&Object.keys(newOffsets).length>0:newStart!==null)||catalogMore;
    if(ticket!==revision)return;
    hasMore=more;nextStart=newStart;nextOffsets=newOffsets;sourceTotal=newTotal;
-   last=input;display();if(socialStatus)status.textContent+=" · "+socialStatus;if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Consultas no disponibles: "+[...new Set(errors)].join("; ");
+   last=input;display();if(socialStatus)status.textContent+=" · "+socialStatus;if(!append&&expanded)status.textContent+=" · Búsqueda nacional y regional; no equivale a inventario completo del país.";if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Consultas no disponibles: "+[...new Set(errors)].join("; ");
   }catch(e){if(ticket===revision){controller=null;status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append){const cause=status.textContent;last=input;display();status.textContent+=" · "+cause;}else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
   finally{clearTimeout(timeout);if(ticket===revision){submit.disabled=false;controller=null;}}
  }

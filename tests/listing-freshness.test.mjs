@@ -17,3 +17,8 @@ assert.equal(publicationTime("Dec 5, 2026",now),Date.UTC(2026,11,5));
 assert.equal(titleMatchesDirectory({title:"Pomerania japonés Cachorros en venta"},"Pug"),false);
 assert.equal(titleMatchesDirectory({title:"Gran Danés en venta"},"Great Dane",["Gran Danés"]),true);
 console.log("Vigencia y coincidencia: OK");
+
+import {listingFreshness as individualFreshness} from "../js/listing-freshness.mjs";
+import individualAssert from "node:assert/strict";
+individualAssert.equal(individualFreshness({url:"https://www.petzlover.com/mx/doguillo-cachorro-en-venta-en-santiago-de-queretaro-qro-123",date:"2026-12-08",_mode:"sale"},Date.UTC(2026,11,11)).kind,"recent");
+individualAssert.equal(individualFreshness({url:"https://www.petzlover.com/mx/doguillo-cachorro-en-venta-en-santiago-de-queretaro-qro-123",date:"2026-01-08",_mode:"sale"},Date.UTC(2026,11,11)).kind,"expired");

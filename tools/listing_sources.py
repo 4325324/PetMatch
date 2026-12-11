@@ -33,10 +33,17 @@ def normalize_results(data):
         if not url or not title or url in seen:
             continue
         seen.add(url)
+        host = (urlsplit(url).hostname or "").lower()
+        path = urlsplit(url).path
+        published = clean(item.get("date"), 80)
+        if host in ("adoptist.com", "www.adoptist.com") and re.fullmatch(r"/listing/[^/]+/?", path):
+            match = re.search(r"\b[Aa]ñadido el\s+(\d{1,2}/\d{1,2}/\d{4})\b", snippet)
+            if match:
+                published = match.group(1)
         rows.append({"title": title, "url": url, "snippet": snippet,
                      "source": urlsplit(url).hostname,
                      "price_mentions": price_mentions(title + " " + snippet),
-                     "thumbnail": safe_url(item.get("thumbnail")) or safe_url(item.get("serpapi_thumbnail")), "date": clean(item.get("date"), 80)})
+                     "thumbnail": safe_url(item.get("thumbnail")) or safe_url(item.get("serpapi_thumbnail")), "date": published})
     return rows
 
 def search_publications(breed, place, country, mode, key, city="", state="", start=0, aliases=(), channel="web"):
@@ -110,6 +117,13 @@ def next_offset(data, start):
                 pass
     return None
 
+# Geographic search hints, not proof of the seller's location.
+MX_REGIONAL_QUERIES = {
+    "regional_north": ("Baja California", "Baja California Sur", "Sonora", "Chihuahua", "Coahuila", "Nuevo León", "Tamaulipas", "Sinaloa", "Durango", "Monterrey", "Tijuana", "Mexicali"),
+    "regional_centre": ("Jalisco", "Nayarit", "Colima", "Michoacán", "Guanajuato", "Aguascalientes", "Zacatecas", "San Luis Potosí", "Querétaro", "Guadalajara", "León"),
+    "regional_south": ("CDMX", "Estado de México", "Hidalgo", "Morelos", "Puebla", "Tlaxcala", "Veracruz", "Guerrero", "Oaxaca", "Chiapas", "Tabasco", "Campeche", "Yucatán", "Quintana Roo"),
+}
+
 def publication_params(breed, place, country, mode, key, city="", state="", start=0, aliases=(), channel="web"):
     countries = {"mx": ("es", "México"), "us": ("en", "United States"),
                  "ca": ("en", "Canada"), "es": ("es", "España"),
@@ -142,12 +156,18 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
         phrase += " site:facebook.com"
     elif channel == "classifieds":
         if lang == "es":
-            phrase += " (site:ciudadanuncios.com.mx OR site:ensenada.net OR site:petzlover.com OR site:mundimascota.com.mx OR site:petshome.app)" if mode == "sale" and country=="mx" else " (site:buscafuska.com OR site:adoptaunamascota.com.mx OR site:adoptamascota.com OR site:lomitos.mx)" if country=="mx" else ""
+            phrase += " (site:ciudadanuncios.com.mx OR site:ensenada.net OR site:petzlover.com/mx/ OR site:mundimascota.com.mx OR site:petshome.app OR site:planetamexico.com.mx)" if mode == "sale" and country=="mx" else " (site:buscafuska.com OR site:adoptaunamascota.com.mx OR site:adoptamascota.com OR site:lomitos.mx OR site:adoptist.com/listing/)" if country=="mx" else ""
         else:
             phrase += " (classifieds OR breeder OR listing)" if mode == "sale" else " (shelter OR rescue OR listing)"
+    if channel in MX_REGIONAL_QUERIES and country == "mx":
+        region = "(" + " OR ".join('"' + v + '"' for v in MX_REGIONAL_QUERIES[channel]) + ")"
+        country_name = ""
+    if channel == "individuals" and country == "mx":
+        phrase = "site:adoptist.com/listing/" if mode == "adoption" else 'site:petzlover.com/mx/ ("cachorros" OR "en venta" OR "disponibles")'
+        country_name = ""
     query = " ".join(x for x in (breed_query, phrase, region, country_name) if x)
     params = {"engine": "google", "device":"desktop", "q":query, "hl":lang, "api_key":key, "start":start}
-    if channel in ("facebook", "classifieds"):
+    if channel in ("facebook", "classifieds", "individuals") or channel in MX_REGIONAL_QUERIES:
         params["tbs"] = "qdr:m3"
     if country != "world":
         params["gl"] = country
@@ -195,10 +215,14 @@ def search_all_sources(breed, place, country, mode, key, city="", state="", star
     """Independent public searches; paginate general web results."""
     fetch_page = fetch_page or search_publications
     channels = ("web", "facebook", "classifieds", "maps") if start == 0 and country != "world" and (city or state or place) else ("web", "facebook", "classifieds") if start == 0 else ("web",)
+    if start == 0 and country == "mx":
+        channels += ("individuals",)
+        if not (city or state or place):
+            channels += tuple(MX_REGIONAL_QUERIES)
     if "maps" in channels and mode == "adoption":
         channels += ("vet_maps",)
     rows, seen, errors, next_start, success = [], set(), [], None, 0
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {channel:pool.submit(fetch_page,breed,place,country,mode,key,city,state,start,aliases,channel) for channel in channels}
         for channel, job in jobs.items():
             try:
