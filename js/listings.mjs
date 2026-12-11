@@ -2,7 +2,7 @@ import {CA_REGIONS} from "./stores.mjs?v=6";
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=12";
 import {listingReferences} from "./listing-references.mjs?v=5";
 import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=2";
-import {facebookSearchLinks} from "./facebook-links.mjs?v=1";
+import {facebookSearchLinks} from "./facebook-links.mjs?v=2";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -47,7 +47,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   const r=selectedRow();fbDirect.hidden=!r;if(!r)return;
   const loc={breed:r.breed.name,country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:selectedState(),city:fbCity.value,mode:mode.value};
   $("facebookDirectContext").textContent=[loc.breed,loc.city.trim(),loc.state,loc.country].filter(Boolean).join(" · ");
-  $("facebookDirectLinks").replaceChildren(...facebookSearchLinks(loc).map(item=>{const a=document.createElement("a");a.className="facebook-direct-link";a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.kind==="sale"?"Buscar publicaciones de venta en Facebook":"Buscar adopciones en Facebook";return a;}));
+  $("facebookDirectLinks").replaceChildren(...facebookSearchLinks(loc).map(item=>{const a=document.createElement("a");a.className="facebook-direct-link";a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.kind==="both"?"Buscar venta y adopción en Facebook":item.kind==="sale"?"Buscar publicaciones de venta en Facebook":"Buscar adopciones en Facebook";return a;}));
  }
  fbCity.addEventListener("input",renderFacebook);
  let previousCountry=null;
