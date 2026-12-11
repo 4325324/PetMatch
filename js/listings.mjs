@@ -2,7 +2,7 @@ import {CA_REGIONS} from "./stores.mjs?v=6";
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=12";
 import {listingReferences} from "./listing-references.mjs?v=5";
 import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=2";
-import {facebookSearchLinks} from "./facebook-links.mjs?v=2";
+import {facebookSearchLinks} from "./facebook-links.mjs?v=3";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -32,7 +32,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  const form=$("listingForm"),select=$("listingBreed"),country=$("listingCountry"),mode=$("listingMode"),state=$("listingState"),region=$("listingRegion"),status=$("listingStatus"),results=$("listingResults"),next=$("listingNext"),submit=$("listingSearch");
  const panel=$("listingPanel"),summary=$("listingChosen"),coexist=$("listingCoexist"),contacts=$("listingContacts"),contactResults=$("listingContactResults"),outside=$("listingOutside"),outsideResults=$("listingOutsideResults"),manual=$("listingManual");
  let rows=[],page=1,revision=0,controller=null,signature="",last=null,raw=[],hasMore=false,sourceTotal=null,nextStart=null,catalogPage=1,catalogMore=false,nextOffsets=null;
- const facebookState=()=>state.disabled?(region.disabled?"":region.value.trim()):state.value.trim();
+ const selectedState=()=>state.disabled?(region.disabled?"":region.value.trim()):state.value.trim();
  const selectedRow=()=>rows.find(r=>String(r.breed.id)===select.value);
  function renderSummary(){const r=selectedRow();if(!r){summary.replaceChildren();return;}const b=r.breed;summary.innerHTML='<div class="listing-breed-image">'+breedImage(b)+'</div><div><span class="eyebrow">TU RAZA ELEGIDA</span><h3>'+esc(b.name)+'</h3><b>'+esc(r.status)+(r.score===null?"":" · "+esc(r.score)+"% de afinidad final"+(r.coverage<1?" (provisional)":""))+'</b><p class="muted">'+(r.criticalNeeds?.length?esc("Necesidades esenciales pendientes: "+r.criticalNeeds.join(", ")+". "+(r.adjustment?"Afinidad base "+r.baseScore+"%, ajuste −"+r.adjustment+" puntos. ":"")):"")+'La afinidad no garantiza el comportamiento individual.</p><p>'+esc(breedDescription(b))+'</p></div>';}
  function invalidate(){$("listingReview").hidden=true;$("listingReviewResults").replaceChildren();$("facebookStatus").hidden=true;$("facebookStatus").textContent="";delete $("facebookStatus").dataset.base;revision++;controller?.abort();controller=null;submit.disabled=false;next.hidden=true;results.replaceChildren();contactResults.replaceChildren();outsideResults.replaceChildren();contacts.hidden=true;outside.hidden=true;manual.hidden=true;results.classList.remove("is-empty");$("listingNotice").hidden=true;status.textContent="";last=null;page=1;raw=[];hasMore=false;sourceTotal=null;nextStart=null;catalogPage=1;catalogMore=false;nextOffsets=null;}
@@ -42,21 +42,33 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   if(html!==signature){signature=html;select.innerHTML=html;select.value=ranked.some(r=>String(r.breed.id)===current)?current:"";if(!select.value&&!panel.hidden){panel.hidden=true;invalidate();}}
   if(!panel.hidden){renderSummary();renderFacebook();}
  }
- const fbCity=$("facebookCity"),fbDirect=$("facebookDirect");
+ const fbCity=$("facebookCity"),fbDirect=$("facebookDirect"),fbState=$("facebookState"),fbRegion=$("facebookRegion");
+ const facebookState=()=>fbState.disabled?(fbRegion.disabled?"":fbRegion.value.trim()):fbState.value.trim();
  function renderFacebook(){
   const r=selectedRow();fbDirect.hidden=!r;if(!r)return;
   const loc={breed:r.breed.name,country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:facebookState(),city:fbCity.value,mode:mode.value};
   $("facebookDirectContext").textContent=[loc.breed,loc.city.trim(),loc.state,loc.country].filter(Boolean).join(" · ");
-  $("facebookDirectLinks").replaceChildren(...facebookSearchLinks(loc).map(item=>{const a=document.createElement("a");a.className="facebook-direct-link";a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.kind==="both"?"Buscar venta y adopción en Facebook":item.kind==="sale"?"Buscar publicaciones de venta en Facebook":"Buscar adopciones en Facebook";return a;}));
+  const links=facebookSearchLinks(loc);
+  $("facebookLocationNotice").textContent=loc.state?"":"Selecciona un estado, provincia o región para buscar en Facebook.";
+  if(!links.length){const b=document.createElement("button");b.type="button";b.className="primary";b.disabled=true;b.textContent=mode.value==="both"?"Buscar venta y adopción en Facebook":mode.value==="sale"?"Buscar venta en Facebook":"Buscar adopciones en Facebook";$("facebookDirectLinks").replaceChildren(b);return;}
+  $("facebookDirectLinks").replaceChildren(...links.map(item=>{const a=document.createElement("a");a.className="facebook-direct-link";a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.kind==="both"?"Buscar venta y adopción en Facebook":item.kind==="sale"?"Buscar publicaciones de venta en Facebook":"Buscar adopciones en Facebook";return a;}));
  }
  fbCity.addEventListener("input",renderFacebook);
- state.addEventListener("change",()=>{fbCity.value="";renderFacebook()});
- region.addEventListener("input",()=>{fbCity.value="";renderFacebook()});
+ fbState.addEventListener("change",()=>{fbCity.value="";renderFacebook()});
+ fbRegion.addEventListener("input",()=>{fbCity.value="";renderFacebook()});
  let previousCountry=null;
  function updateFields(){
-  if(country.value!==previousCountry){state.innerHTML='<option value="">Todo el país</option>'+(country.value==="mx"?MX_STATES:country.value==="us"?US_STATES:country.value==="ca"?CA_REGIONS:[]).map(x=>'<option>'+esc(x)+'</option>').join("");state.value="";region.value="";fbCity.value="";previousCountry=country.value;}
-  $("listingStateField").hidden=!["mx","us","ca"].includes(country.value);state.disabled=$("listingStateField").hidden;
-  $("listingRegionField").hidden=!state.disabled||country.value==="world";region.disabled=$("listingRegionField").hidden;
+  const listed=["mx","us","ca"].includes(country.value);
+  if(country.value!==previousCountry){
+   const choices=(country.value==="mx"?MX_STATES:country.value==="us"?US_STATES:country.value==="ca"?CA_REGIONS:[]).map(x=>'<option>'+esc(x)+'</option>').join("");
+   state.innerHTML='<option value="">Todo el país</option>'+choices;
+   fbState.innerHTML='<option value="">Selecciona un estado</option>'+choices;
+   state.value="";region.value="";fbState.value="";fbRegion.value="";fbCity.value="";previousCountry=country.value;
+  }
+  $("listingStateField").hidden=!listed;state.disabled=!listed;
+  $("listingRegionField").hidden=listed;region.disabled=listed;
+  $("facebookStateField").hidden=!listed;fbState.disabled=!listed;
+  $("facebookRegionField").hidden=listed;fbRegion.disabled=listed;
   for(const option of mode.options)option.disabled=false;
   if(mode.selectedOptions[0]?.disabled)mode.value="adoption";
   const p=getProfile();$("listingCoexistField").hidden=mode.value==="sale"||country.value!=="mx"||!p.kids&&!p.dogs;coexist.disabled=$("listingCoexistField").hidden;
@@ -116,7 +128,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   const chosen=selectedRow();if(!chosen){status.textContent="Primero selecciona una raza de tus recomendaciones.";return;}
   const ticket=++revision,abort=new AbortController();controller=abort;submit.disabled=true;next.hidden=true;
   const p=getProfile(),breed=chosen.breed.name,aliases=listingAliases(breed,getAliases(chosen.breed));
-  const input=append?{...last,page,start:nextStart??0}:{breed,aliases,city:"",state:"",start:0,country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value!=="sale"&&!coexist.disabled&&coexist.checked,profile:p};
+  const input=append?{...last,page,start:nextStart??0}:{breed,aliases,city:"",state:selectedState(),start:0,country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value!=="sale"&&!coexist.disabled&&coexist.checked,profile:p};
   const useCatalog=input.mode!=="sale"&&input.country==="mx";
   const combined=input.mode==="both";
   if(!append&&input.country==="mx"){last=input;raw=listingReferences.filter(d=>(combined||d._mode===input.mode)&&(!input.filter||d._mode!=="adoption")&&assessListing(d,{...input,city:"",state:"",mode:d._mode}).breedMatch&&assessListing(d,{...input,city:"",state:"",mode:d._mode}).level!=="exclude");}last=input;display();
@@ -175,5 +187,5 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
 
  function close(notify=true){panel.hidden=true;invalidate();if(notify)onClose?.();}
  $("listingClose").addEventListener("click",close);updateFields();
- return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);country.value="mx";mode.value="both";updateFields();state.value="";region.value="";coexist.checked=false;updateFields();invalidate();fbCity.value="";panel.hidden=false;renderSummary();renderFacebook();panel.scrollIntoView({block:"start",behavior:"instant"});status.textContent="Selecciona el país y pulsa Buscar. Puedes elegir una zona específica en Facebook.";}}};
+ return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);country.value="mx";mode.value="both";updateFields();state.value="";region.value="";coexist.checked=false;updateFields();invalidate();fbState.value="";fbRegion.value="";fbCity.value="";panel.hidden=false;renderSummary();renderFacebook();panel.scrollIntoView({block:"start",behavior:"instant"});status.textContent="Selecciona país y estado, o busca en todo el país. Facebook tiene su propia ubicación.";}}};
 }
