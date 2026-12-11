@@ -12,3 +12,6 @@ venv/
 # Snapshot público local generado en el equipo
 /data/knowledge.json
 /data/*.tmp
+
+# Licensed photograph cached by the local server
+/data/hero-dog.jpg

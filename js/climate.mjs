@@ -37,5 +37,5 @@ export function mountClimate({onChange,getProfile}){
    details.hidden=false;status.textContent="Historial incorporado al cálculo de afinidad.";onChange?.();
   }catch(e){if(ticket===version){status.textContent="No se verificó el historial; se utiliza el clima habitual declarado.";onChange?.();}}finally{clearTimeout(timer);if(ticket===version)controller=null;}
  }
- return {refresh,flags:()=>climateFlags(history,null)};
+ return {refresh,reset,flags:()=>climateFlags(history,null)};
 }

@@ -4,6 +4,8 @@ import os
 import time
 import threading
 import mimetypes
+import hashlib
+from urllib.request import Request, urlopen
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -21,6 +23,10 @@ last_request = 0.0
 search_lock = threading.Lock()
 listing_lock = threading.Lock()
 breed_lock = threading.Lock()
+hero_lock = threading.Lock()
+HERO_URL = 'https://upload.wikimedia.org/wikipedia/commons/1/12/Golden_Retriever_lying_on_the_grass.jpg'
+HERO_SHA1 = '81b2299355f3e681485223d59b5e0a43bce18933'
+HERO_CACHE = ROOT / 'data' / 'hero-dog.jpg'
 mimetypes.add_type('text/javascript', '.mjs')
 
 class Handler(SimpleHTTPRequestHandler):
@@ -33,7 +39,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def allowed_static(self):
         p = urlsplit(self.path).path
-        return p in ("/", "/index.html", "/data/prices.json", "/data/knowledge.json", "/data/open-registry.json") or (
+        return p in ("/", "/index.html", "/data/prices.json", "/data/knowledge.json", "/data/open-registry.json", "/assets/petmatch-icon.svg") or (
             p.startswith(("/js/", "/css/", "/tests/")) and
             "%" not in p and ".." not in p and "\\" not in p and
             Path(p).suffix in (".mjs", ".js", ".css", ".html")
@@ -41,6 +47,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/assets/hero-dog.jpg":
+            return self.hero_photo()
         if path == "/api/breed-sources/health":
             return self.respond(200, {"providers": key_status()})
         if path == "/api/health":
@@ -49,6 +57,29 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(404)
             return
         super().do_GET()
+
+    def hero_photo(self):
+        # Fixed licensed asset only; no arbitrary URL proxy.
+        try:
+            with hero_lock:
+                body = HERO_CACHE.read_bytes() if HERO_CACHE.is_file() else b""
+                if hashlib.sha1(body).hexdigest() != HERO_SHA1:
+                    req = Request(HERO_URL, headers={"User-Agent":"PetMatch/2.0 (educational local application)", "Accept":"image/jpeg"})
+                    with urlopen(req, timeout=8) as response:
+                        body = response.read(500001)
+                    if len(body) > 500000 or hashlib.sha1(body).hexdigest() != HERO_SHA1:
+                        raise ValueError("Invalid hero photo")
+                    HERO_CACHE.parent.mkdir(parents=True, exist_ok=True)
+                    HERO_CACHE.write_bytes(body)
+        except (OSError, ValueError):
+            self.send_error(503, "Hero photo unavailable")
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_HEAD(self):
         if not self.allowed_static():
