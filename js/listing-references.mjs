@@ -1,4 +1,4 @@
-// Referencias públicas; confirmar vigencia. No son inventario.
+// Public references; not confirmed current availability. Dates are original publication dates where known.
 export const listingReferences=[
   {
     "_mode": "sale",
@@ -261,5 +261,86 @@ export const listingReferences=[
     "source": "fcm.mx",
     "date": "Referencia consultada 10/12/2026",
     "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Pug macho en venta — Mexicali",
+    "url": "https://mexicali.ciudadanuncios.com.mx/item/737986/",
+    "snippet": "Anuncio de venta de un Pug macho joven en Mexicali, Baja California, México. Publicado en 2024; vigencia por confirmar.",
+    "price_mentions": [
+      "MXN 2,000"
+    ],
+    "date": "24/12/2024",
+    "source": "mexicali.ciudadanuncios.com.mx",
+    "_reference": true,
+    "_individual": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Venta de cachorros Pug — Tijuana",
+    "url": "https://tijuana.ciudadanuncios.com.mx/item/699289/",
+    "snippet": "Anuncio de venta de cachorros Pug en Tijuana, Baja California, México. Publicado en 2023; vigencia por confirmar.",
+    "price_mentions": [
+      "MXN 2,000"
+    ],
+    "date": "17/03/2023",
+    "source": "tijuana.ciudadanuncios.com.mx",
+    "_reference": true,
+    "_individual": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Cachorritas Pug en venta — Ensenada",
+    "url": "https://ensenada.net/clasificados/indexAnimales.php?id=562523&ver=display",
+    "snippet": "Anuncio de tres hembras Pug con precio de 2500 cada una en Ensenada, Baja California, México. Vigencia por confirmar.",
+    "price_mentions": [],
+    "date": "23/08/2025",
+    "source": "ensenada.net",
+    "_reference": true,
+    "_individual": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Almendra, Pug en adopción — Ciudad de México",
+    "url": "https://adoptaunamascota.com.mx/perros/pug-almendra-en-adopcion-responsable_17077",
+    "snippet": "Ficha de Pug hembra esterilizada en Cuauhtémoc, Ciudad de México. Disponibilidad y fecha por confirmar.",
+    "price_mentions": [],
+    "date": "",
+    "source": "adoptaunamascota.com.mx",
+    "_reference": true,
+    "_individual": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Dante, Gran Danés en adopción",
+    "url": "https://buscafuska.com/pets/dante-51841082-724e-4b66-a070-321d67df90d5",
+    "snippet": "Ficha individual de Gran Danés en Ciudad de México. Disponibilidad y fecha por confirmar.",
+    "price_mentions": [],
+    "date": "",
+    "source": "buscafuska.com",
+    "_reference": true,
+    "_individual": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Rocco, Gran Danés en adopción",
+    "url": "https://buscafuska.com/pets/rocco-64b76258-f3a7-42ed-8f14-fc7742d708e7",
+    "snippet": "Ficha individual de Gran Danés en Ciudad de México. Disponibilidad y fecha por confirmar.",
+    "price_mentions": [],
+    "date": "",
+    "source": "buscafuska.com",
+    "_reference": true,
+    "_individual": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Capulín, Gran Danés en adopción",
+    "url": "https://buscafuska.com/pets/capulin-afb21297-5b06-431f-a6f8-a27b4ec4ad84",
+    "snippet": "Ficha individual de Gran Danés en Huixquilucan, Estado de México. Disponibilidad y fecha por confirmar.",
+    "price_mentions": [],
+    "date": "",
+    "source": "buscafuska.com",
+    "_reference": true,
+    "_individual": true
   }
 ];
