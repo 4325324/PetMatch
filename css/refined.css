@@ -223,3 +223,14 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .catalog-breed .breedbody{align-content:start}.catalog-facts{display:grid;gap:5px;font-size:.88rem;color:var(--sub)}.catalog-breed .breed-brief{line-height:1.6;margin:4px 0}.catalog-history{border-top:1px solid var(--line);padding-top:12px}.catalog-history h4{margin:0 0 6px;font-size:.95rem}.catalog-history p,.catalog-original p{font-size:.88rem;line-height:1.6;margin:0 0 8px}.catalog-history a,.catalog-source{font-size:.75rem;color:var(--sub)}.catalog-original{border-top:1px solid var(--line);padding-top:10px;font-size:.83rem}.catalog-original summary{cursor:pointer}.catalog-original p{margin-top:8px;overflow-wrap:anywhere}.catalog-breed .photo img{object-fit:contain;background:var(--sage)}.catalog-breed:hover .photo img{transform:none}
 
 .catalog-subtitle{font-size:.95rem;margin:4px 0 0}.catalog-history small,.catalog-history>a{display:block;margin-top:7px}.catalog-original .breed-facts{margin-top:10px;grid-template-columns:1fr 1fr;gap:6px}.catalog-original ul{padding-left:18px;line-height:1.5}.catalog-original li{margin:5px 0;overflow-wrap:anywhere}
+
+/* Final sidebar: full-width navigation blocks, without step numbers. */
+.living .shell>aside nav{gap:10px}
+.living .shell>aside .nav{display:flex;align-items:center;justify-content:flex-start;min-width:0;width:100%;min-height:54px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:15px;font-weight:700;line-height:1.4;text-align:left;white-space:normal;box-shadow:none;transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
+.living .shell>aside .nav:not(.active):hover{background:var(--sage);border-color:var(--green);box-shadow:0 3px 12px #38664618;transform:translateY(-1px)}
+.living .shell>aside .nav.active,.living .shell>aside .nav[aria-current="page"]{background:var(--sage);border-color:#719950;color:var(--ink);font-weight:800;box-shadow:inset 4px 0 #719950,0 3px 14px #71995026}
+.living.dark .shell>aside .nav.active,.living.dark .shell>aside .nav[aria-current="page"]{border-color:#91b878;background:#293b30;box-shadow:inset 4px 0 #91b878,0 0 15px #91b87828}
+.living .shell>aside .nav:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:1100px) and (min-width:761px){.living .shell>aside .nav{font-size:14px;padding:12px 10px}}
+@media(max-width:760px){.living .shell>aside nav{display:flex;overflow-x:auto;gap:8px;padding:4px 3px 8px}.living .shell>aside .nav{flex:0 0 auto;width:auto;min-height:46px;font-size:14px;padding:10px 14px;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.living .shell>aside .nav{transition:none}.living .shell>aside .nav:not(.active):hover{transform:none}}

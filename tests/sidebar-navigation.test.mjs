@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const css=readFileSync(new URL("../css/refined.css",import.meta.url),"utf8");
+const nav=html.match(/<nav aria-label="Secciones">([\s\S]*?)<\/nav>/)[1];
+const order=[...nav.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]);
+assert.deepEqual(order,["perfil","afinidad","inferir","comparar","razas"]);
+assert.doesNotMatch(nav,/<span>\d+<\/span>/);
+assert.match(nav,/aria-current="page">Mi perfil/);
+for(const id of order)assert.match(html,new RegExp('<section id="'+id+'" class="view"'));
+assert.doesNotMatch(html,/<span class="eyebrow">PASO 0[1-5]<\/span>/);
+assert.match(css,/\.living \.shell>aside \.nav\{[^}]*border:1px solid var\(--line\)/);
+assert.match(css,/\.living\.dark \.shell>aside \.nav\.active/);
+assert.match(css,/\.nav:focus-visible/);
+console.log("Sidebar order, section identity, active state and both themes: OK.");
