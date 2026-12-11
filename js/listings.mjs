@@ -31,15 +31,15 @@ export function breedEvidence(breed,reported){
 export function mountListings({getProfile,breedImage,breedDescription,getAliases,onClose}){
  const form=$("listingForm"),select=$("listingBreed"),country=$("listingCountry"),mode=$("listingMode"),state=$("listingState"),status=$("listingStatus"),results=$("listingResults"),next=$("listingNext"),submit=$("listingSearch");
  const panel=$("listingPanel"),summary=$("listingChosen"),coexist=$("listingCoexist"),contacts=$("listingContacts"),contactResults=$("listingContactResults"),outside=$("listingOutside"),outsideResults=$("listingOutsideResults"),manual=$("listingManual");
- let rows=[],page=1,revision=0,controller=null,signature="",last=null,raw=[],hasMore=false,sourceTotal=null,nextStart=null,catalogPage=1,catalogMore=false,nextOffsets=null;
+ let rows=[],recommendedIds=new Set(),page=1,revision=0,controller=null,signature="",last=null,raw=[],hasMore=false,sourceTotal=null,nextStart=null,catalogPage=1,catalogMore=false,nextOffsets=null;
  const selectedState=()=>state.value.trim();
  const selectedRow=()=>rows.find(r=>String(r.breed.id)===select.value);
- function renderSummary(){const r=selectedRow();if(!r){summary.replaceChildren();return;}const b=r.breed;summary.innerHTML='<div class="listing-breed-image">'+breedImage(b)+'</div><div><span class="eyebrow">TU RAZA ELEGIDA</span><h3>'+esc(b.name)+'</h3><b>'+esc(r.status)+(r.score===null?"":" · "+esc(r.score)+"% de afinidad final"+(r.coverage<1?" (provisional)":""))+'</b><p class="muted">'+(r.criticalNeeds?.length?esc("Necesidades esenciales pendientes: "+r.criticalNeeds.join(", ")+". "+(r.adjustment?"Afinidad base "+r.baseScore+"%, ajuste −"+r.adjustment+" puntos. ":"")):"")+'La afinidad no garantiza el comportamiento individual.</p><p>'+esc(breedDescription(b))+'</p></div>';}
+ function renderSummary(){const r=selectedRow();if(!r){summary.replaceChildren();return;}const b=r.breed;summary.innerHTML='<div class="listing-breed-image">'+breedImage(b)+'</div><div><span class="eyebrow">TU RAZA ELEGIDA</span><h3>'+esc(b.name)+'</h3><b>'+esc(r.status)+(r.score===null?"":" · "+esc(r.score)+"% de afinidad final"+(r.coverage<1?" (provisional)":""))+'</b><p class="muted">'+(r.criticalNeeds?.length?esc("Necesidades esenciales pendientes: "+r.criticalNeeds.join(", ")+". "+(r.adjustment?"Afinidad base "+r.baseScore+"%, ajuste −"+r.adjustment+" puntos. ":"")):"")+'La afinidad no garantiza el comportamiento individual.</p>'+(!recommendedIds.has(String(b.id))?'<p class="warning">Esta raza está fuera de tus recomendaciones actuales por tamaño o información insuficiente. Puedes buscarla, pero revisa su afinidad y necesidades antes de elegirla.</p>':'')+'<p>'+esc(breedDescription(b))+'</p></div>';}
  function invalidate(){$("listingReview").hidden=true;$("listingReviewResults").replaceChildren();$("facebookStatus").hidden=true;$("facebookStatus").textContent="";delete $("facebookStatus").dataset.base;revision++;controller?.abort();controller=null;submit.disabled=false;next.hidden=true;results.replaceChildren();contactResults.replaceChildren();outsideResults.replaceChildren();contacts.hidden=true;outside.hidden=true;manual.hidden=true;results.classList.remove("is-empty");$("listingNotice").hidden=true;status.textContent="";last=null;page=1;raw=[];hasMore=false;sourceTotal=null;nextStart=null;catalogPage=1;catalogMore=false;nextOffsets=null;}
- function options(ranked){
-  rows=ranked;
-  const current=select.value,html='<option value="">Selecciona una raza</option>'+ranked.map(r=>'<option value="'+esc(r.breed.id)+'">'+esc(r.breed.name)+'</option>').join("");
-  if(html!==signature){signature=html;select.innerHTML=html;select.value=ranked.some(r=>String(r.breed.id)===current)?current:"";if(!select.value&&!panel.hidden){panel.hidden=true;invalidate();}}
+ function options(all,eligible=all){
+  rows=all;recommendedIds=new Set(eligible.map(r=>String(r.breed.id)));
+  const current=select.value,html='<option value="">Selecciona una raza</option>'+all.map(r=>'<option value="'+esc(r.breed.id)+'">'+esc(r.breed.name)+'</option>').join("");
+  if(html!==signature){signature=html;select.innerHTML=html;select.value=all.some(r=>String(r.breed.id)===current)?current:"";if(!select.value&&!panel.hidden){panel.hidden=true;invalidate();}}
   if(!panel.hidden){renderSummary();renderFacebook();}
  }
  const fbCity=$("facebookCity"),fbDirect=$("facebookDirect"),fbState=$("facebookState");
@@ -119,7 +119,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  async function search(append=false){
   if(!append){invalidate();page=1;}
   if(append&&!last)return;
-  const chosen=selectedRow();if(!chosen){status.textContent="Primero selecciona una raza de tus recomendaciones.";return;}
+  const chosen=selectedRow();if(!chosen){status.textContent="Primero selecciona una raza del catálogo.";return;}
   const ticket=++revision,abort=new AbortController();controller=abort;submit.disabled=true;next.hidden=true;
   const p=getProfile(),breed=chosen.breed.name,aliases=listingAliases(breed,getAliases(chosen.breed));
   const input=append?{...last,page,start:nextStart??0}:{breed,aliases,city:"",state:selectedState(),start:0,country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value!=="sale"&&!coexist.disabled&&coexist.checked,profile:p};
