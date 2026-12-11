@@ -121,6 +121,9 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
             data = json.loads(self.rfile.read(size))
             query = data.get("query") if isinstance(data, dict) else None
+            country = data.get("country", "mx") if isinstance(data, dict) else None
+            if country not in ("mx","ar","br","cl","co"):
+                raise ValueError("Mercado no admitido")
             if not isinstance(query, str) or not 3 <= len(query.strip()) <= 180:
                 raise ValueError()
         except (ValueError, TypeError):
@@ -132,7 +135,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.respond(429, {"error": "Espera unos segundos antes de consultar de nuevo."})
             last_request = time.monotonic()
             try:
-                offers = shopping(query.strip() + " México", KEY, fresh=True)
+                offers = shopping(query.strip(), KEY, fresh=True, country=country)
             except Exception:
                 return self.respond(502, {"error": "No se pudo consultar el proveedor; revisa conexión, clave y cuota."})
             return self.respond(200, {"offers": offers})
@@ -157,7 +160,7 @@ class Handler(SimpleHTTPRequestHandler):
             breed, place, country, mode = [data.get(k) for k in ("breed", "place", "country", "mode")]
             if not isinstance(breed, str) or not 2 <= len(breed.strip()) <= 100 or not isinstance(place, str) or len(place) > 100:
                 raise ValueError()
-            if country not in ("mx","us","ca","es","ar","co","cl","gb","pe","au","br","fr","de","world") or mode not in ("sale","adoption","both"):
+            if country not in ("mx","ar","bo","br","cl","co","cr","cu","ec","sv","gt","ht","hn","ni","pa","py","pe","do","uy","ve") or mode not in ("sale","adoption","both"):
                 raise ValueError()
             city, state = data.get("city", ""), data.get("state", "")
             if any(not isinstance(x, str) or len(x)>100 for x in (city,state)):

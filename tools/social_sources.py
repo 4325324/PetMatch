@@ -13,11 +13,18 @@ MAX_CHARGE_USD = 0.30
 COUNTRIES = {"mx":"México","us":"United States","ca":"Canada","es":"España","ar":"Argentina","co":"Colombia","cl":"Chile","pe":"Perú","au":"Australia","gb":"United Kingdom","br":"Brasil","fr":"France","de":"Deutschland","world":""}
 
 
+COUNTRIES.update({"bo":"Bolivia","cr":"Costa Rica","cu":"Cuba","ec":"Ecuador","sv":"El Salvador","gt":"Guatemala","ht":"Haití","hn":"Honduras","ni":"Nicaragua","pa":"Panamá","py":"Paraguay","do":"República Dominicana","uy":"Uruguay","ve":"Venezuela"})
+
+
 def actor_input(breed, aliases, city, state, country, mode):
     name = "Gran Danés" if country in ("mx","es","ar","co","cl","pe") and breed.lower() == "great dane" else breed
     names = list(dict.fromkeys([name, breed, *aliases]))[:2]
-    if country in ("mx","es","ar","co","cl","pe"):
+    if country not in ("br","ht","us","ca","gb","au","fr","de","world"):
         sale, adoption = "en venta", "en adopción"
+    elif country == "br":
+        sale, adoption = "filhotes à venda", "adoção"
+    elif country == "ht":
+        sale, adoption = "chiots à vendre", "adoption"
     else:
         sale, adoption = "for sale", "adoption"
     phrases = [sale, adoption] if mode == "both" else [sale if mode == "sale" else adoption]
@@ -29,7 +36,7 @@ def actor_input(breed, aliases, city, state, country, mode):
             queries.append(" ".join(x for x in (name,"cachorros disponibles",region) if x))
         if mode in ("both","adoption"):
             queries.append(" ".join(x for x in (name,"busca hogar",region) if x))
-    return {"searchQueries": queries, "sortBy":"recent", "startDate":"90 days", "maxPostsPerQuery":15, "maxPosts":MAX_RESULTS, "deepSearch":False, "maxConcurrency":3, "maxRunSeconds":90, "includePersonalData":False, "outputFormat":"full"}
+    return {"searchQueries": queries, "sortBy":"recent", "startDate":"90 days", "maxPostsPerQuery":15, "maxPosts":MAX_RESULTS, "deepSearch":False, "maxConcurrency":1, "maxRunSeconds":90, "includePersonalData":False, "outputFormat":"full"}
 
 
 def normalize_posts(items, mode):

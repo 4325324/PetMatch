@@ -35,8 +35,10 @@ def advertised_weight(title, description=""):
         return value if value > 0 else None
     return None
 
-def shopping(query, key, fresh=False):
-    params = {"engine": "google_shopping", "q": query, "gl": "mx", "hl": "es", "google_domain": "google.com.mx", "api_key": key}
+MARKETS = {"mx":("México","MXN","es","google.com.mx"),"ar":("Argentina","ARS","es","google.com.ar"),"br":("Brasil","BRL","pt","google.com.br"),"cl":("Chile","CLP","es","google.cl"),"co":("Colombia","COP","es","google.com.co")}
+def shopping(query, key, fresh=False, country="mx"):
+    name,currency,lang,domain = MARKETS[country]
+    params = {"engine": "google_shopping", "q": query+" "+name, "gl": country, "hl": lang, "google_domain": domain, "api_key": key}
     if fresh:
         params["no_cache"] = "true"
     data = request_json("https://serpapi.com/search.json?" + urlencode(params))
@@ -51,14 +53,14 @@ def shopping(query, key, fresh=False):
         title = item.get("title")
         store = item.get("source")
         # Mexico-localized $ or explicit MXN; reject explicitly foreign currencies.
-        if not isinstance(label, str) or not re.search(r"\$|MXN", label, re.I) or re.search(r"USD|US\s*\$|EUR|€|GBP|£|CAD|C\s*\$", label, re.I):
+        if not isinstance(label, str) or not re.search(r"\$|"+currency, label, re.I) or re.search(r"USD|US\s*\$|EUR|€|GBP|£|CAD|C\s*\$", label, re.I) or any(other in label.upper() for other in ("MXN","ARS","BRL","CLP","COP") if other != currency) or (country=="br" and not re.search(r"R\$|BRL",label,re.I)) or (country!="br" and "R$" in label.upper()):
             continue
-        if not isinstance(amount, (int, float)) or isinstance(amount, bool) or not 0 < amount < 100000 or not isinstance(title, str) or not isinstance(store, str):
+        if not isinstance(amount, (int, float)) or isinstance(amount, bool) or not 0 < amount < 100000000 or not isinstance(title, str) or not isinstance(store, str):
             continue
         if item.get("installment") or re.search(r"\b(?:mensualidades|al mes|por mes|msi)\b", label, re.I):
             continue
-        rows.append({"title": title, "store": store, "price": amount, "currency": "MXN", "kg": advertised_weight(title, item.get("snippet") if isinstance(item.get("snippet"), str) else ""),
-                     "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "SerpApi / Google Shopping México",
+        rows.append({"title": title, "store": store, "price": amount, "currency": currency, "country":country, "kg": advertised_weight(title, item.get("snippet") if isinstance(item.get("snippet"), str) else ""),
+                     "checked_at": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "SerpApi / Google Shopping "+name,
                      "url": item.get("product_link") or item.get("link") or "", "thumbnail": item.get("thumbnail") or "", "source_icon": item.get("source_icon") or "",
                      "description": item.get("snippet") if isinstance(item.get("snippet"), str) else "",
                      "query": query, "price_label": label})
