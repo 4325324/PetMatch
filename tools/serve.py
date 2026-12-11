@@ -12,11 +12,15 @@ from urllib.parse import urlsplit
 from update_prices import shopping
 from breed_sources import key_status, lookup_all
 from listing_sources import search_publications, search_publication_pages, search_all_sources
+from social_sources import search_social
 from concurrent.futures import ThreadPoolExecutor
 from build_knowledge import ensure_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
 KEY = os.environ.get("SERPAPI_KEY", "").strip()
+APIFY_TOKEN = os.environ.get("APIFY_TOKEN", "").strip()
+social_lock = threading.Lock()
+social_cache = {}
 PORT = 8000
 ORIGINS = {f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}"}
 last_request = 0.0
@@ -52,7 +56,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/breed-sources/health":
             return self.respond(200, {"providers": key_status()})
         if path == "/api/health":
-            return self.respond(200, {"status": "ok", "key_configured": bool(KEY)})
+            return self.respond(200, {"status": "ok", "key_configured": bool(KEY), "apify_configured": bool(APIFY_TOKEN)})
         if not self.allowed_static():
             self.send_error(404)
             return
@@ -101,6 +105,8 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/listings":
             return self.listings()
+        if path == "/api/social":
+            return self.listings(social=True)
         if path == "/api/breed-sources":
             return self.breed_sources()
         if path != "/api/prices":
@@ -133,11 +139,13 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             search_lock.release()
 
-    def listings(self):
+    def listings(self, social=False):
         global last_request
         if self.headers.get("Origin") not in ORIGINS or self.headers.get("X-PetMatch") != "listings":
             return self.respond(403, {"error": "Consulta local no autorizada"})
-        if not KEY:
+        if social and not APIFY_TOKEN:
+            return self.respond(503, {"error": "Apify: configura APIFY_TOKEN en PowerShell."})
+        if not social and not KEY:
             return self.respond(503, {"error": "Configura SERPAPI_KEY para buscar publicaciones."})
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -167,6 +175,27 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {"error": "Consulta inválida. Revisa la raza, ubicación y tipo de anuncio."})
+        if social:
+            cache_key = (breed.strip().casefold(), tuple(aliases), city.strip().casefold(), state.strip().casefold(), country, mode)
+            if not social_lock.acquire(blocking=False):
+                return self.respond(429, {"error": "Apify: ya hay una búsqueda en curso; consulta el resultado antes de repetir."})
+            try:
+                now = time.monotonic()
+                cached = social_cache.get(cache_key)
+                if cached and now - cached[0] < 600:
+                    return self.respond(200, cached[1])
+                try:
+                    result = search_social(breed.strip(), aliases, city.strip(), state.strip(), country, mode, APIFY_TOKEN)
+                except ValueError as exc:
+                    return self.respond(502, {"error": str(exc)})
+                except Exception:
+                    return self.respond(502, {"error": "Apify: no se pudo completar la consulta."})
+                if len(social_cache) >= 32:
+                    social_cache.clear()
+                social_cache[cache_key] = (time.monotonic(), result)
+                return self.respond(200, result)
+            finally:
+                social_lock.release()
         if not listing_lock.acquire(timeout=25):
             return self.respond(429, {"error": "La consulta anterior sigue activa. Vuelve a buscar en unos segundos."})
         try:
@@ -234,4 +263,5 @@ if __name__ == "__main__":
     ensure_snapshot()
     print("PetMatch local: http://127.0.0.1:8000")
     print("Búsquedas de precios: " + ("clave configurada" if KEY else "sin clave; disponible búsqueda manual"))
+    print("Publicaciones de Facebook / Apify: " + ("token configurado" if APIFY_TOKEN else "sin token"))
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

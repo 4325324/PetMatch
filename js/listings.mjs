@@ -62,7 +62,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  function lead(d,zone,assessment,kind){
  const u=safe(d.url);if(!u)return "";
  const prices=Array.isArray(d.price_mentions)?d.price_mentions.filter(x=>typeof x==="string").slice(0,3).join(" · "):"";
- return '<article class="listing-card">'+photo(d.thumbnail,"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Venta":"Adopción")+(d._reference?" · Referencia guardada; vigencia por confirmar":"")+' · '+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
+ return '<article class="listing-card">'+photo(d.thumbnail,d._social?"Foto de la publicación · Facebook":"Miniatura · Google")+'<div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Venta":"Adopción")+(d._reference?" · Referencia guardada; vigencia por confirmar":"")+' · '+esc(d.source)+(d.date?" · "+esc(d.date):"")+'</span><h4>'+esc(d.title)+'</h4>'+(zone?'<p class="muted">'+esc(assessment.location?.match?(assessment.location.label||zone):"Ubicación por confirmar")+'</p>':"")+(assessment.reasons?.includes("Consultar disponibilidad")?'<p class="muted">Consultar disponibilidad</p>':"")+(prices?'<b>Precio mencionado: '+esc(prices)+'</b>':"")+(d.snippet?'<p class="listing-snippet">'+esc(d.snippet.slice(0,d._social?650:180))+'</p>':"")+'<div class="listing-links">'+link(u,"Ver publicación")+'</div></div></article>';
  }
  function contactCard(d,kind){const map=safe(d.url);return '<article class="listing-card"><div class="listing-content"><span class="listing-source">'+(kind==="sale"?"Criadero · contacto":"Adopción · contacto")+' · '+esc(d.source||"Lomitos")+'</span><h4>'+esc(d.title)+'</h4><p>'+esc(d.address||"")+'</p>'+(d.phone?'<p>Tel. '+esc(d.phone)+'</p>':"")+'<p class="muted">Pregunta por esta raza; disponibilidad no confirmada.</p><div class="listing-links">'+(map?link(map,d._shelter?"Ver refugio y sus perros":"Ver ubicación en Maps"):"")+' '+link(d.website,"Sitio web")+'</div></div></article>';}
  function display(){
@@ -112,6 +112,12 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   const timeout=setTimeout(()=>abort.abort(),75000);
   try{
    const jobs=[];
+   if(!append)jobs.push({kind:"social",promise:(async()=>{
+    const health=await fetch("/api/health",{signal:abort.signal}).then(r=>r.json());
+    if(!health.apify_configured)return {results:[],received:0,disabled:true};
+    const r=await fetch("/api/social",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"listings"},body:JSON.stringify({breed:input.breed,aliases:input.aliases,place:[input.city,input.state].filter(Boolean).join(", ").slice(0,100),city:input.city,state:input.state,country:input.country,mode:input.mode}),signal:abort.signal});
+    const data=await r.json();if(!r.ok)throw Error(data.error||"Apify no disponible");if(!Array.isArray(data.results))throw Error("Apify: respuesta inesperada");return data;
+   })()});
    if(!append||(combined?!!nextOffsets&&Object.keys(nextOffsets).length>0:nextStart!==null))jobs.push({kind:"web",promise:(async()=>{
     const response=await fetch("/api/listings",{method:"POST",headers:{"Content-Type":"application/json","X-PetMatch":"listings"},body:JSON.stringify({breed:input.breed,aliases:input.aliases,place:[input.city,input.state].filter(Boolean).join(", ").slice(0,100),city:input.city,state:input.state,country:input.country,mode:input.mode,start:input.start,...(combined?{offsets:append?nextOffsets:{sale:0,adoption:0}}:{})}),signal:abort.signal});
     const data=await response.json();if(!response.ok)throw Error(data.error||"Error del proveedor");if(!Array.isArray(data.results))throw Error("Respuesta inesperada");
@@ -122,18 +128,20 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
     if(!response.ok)throw Error("Lomitos no disponible");const data=await response.json();if(!Array.isArray(data.data))throw Error("Respuesta inesperada de Lomitos");return data;
    })()});
    if(useCatalog&&!append)jobs.push({kind:"shelters",promise:(async()=>{const q=new URLSearchParams({por_pagina:"30"});if(input.state)q.set("estado",input.state);if(input.city)q.set("ciudad",input.city);const r=await fetch("https://lomitos.mx/api/publica/v1/refugios?"+q,{signal:abort.signal});if(!r.ok)throw Error("Directorio de refugios no disponible");const d=await r.json();if(!Array.isArray(d.data))throw Error("Respuesta inesperada de refugios");return d;})()});
-   let newStart=null,newOffsets=null,newTotal=sourceTotal,success=0,errors=[];
+   let newStart=null,newOffsets=null,newTotal=sourceTotal,success=0,errors=[],socialStatus="";
    const key=d=>(d._catalog?"catalog":d._mode||input.mode)+":"+(d.uuid||d.url||"");
    function merge(incoming){const liveKeys=new Set(incoming.filter(d=>d&&typeof d==="object").map(key));raw=raw.filter(d=>!d._reference||!liveKeys.has(key(d)));const seen=new Set(raw.map(key));for(const d of incoming)if(d&&typeof d==="object"&&(d.uuid||d.url)&&!seen.has(key(d))){seen.add(key(d));raw.push(d);}}
    await Promise.all(jobs.map(async ({kind,promise})=>{
     let data;
     try{data=await promise;}catch(e){if(ticket===revision){errors.push(e?.message||"Fuente no disponible");if(kind==="catalog")catalogMore=false;}return;}
     if(ticket!==revision)return;
+    if(kind==="social"&&data.disabled)return;
     success++;const incoming=[];
-    if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push(...data.errors.map(String));}
+    if(kind==="social"){incoming.push(...data.results);socialStatus="Facebook: "+data.received+" publicaciones recibidas antes del filtro";}
+    else if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push(...data.errors.map(String));}
     else if(kind==="shelters"){incoming.push(...data.data.filter(d=>d.mascotas_disponibles>0).map(d=>({_shelter:true,_mode:"adoption",title:d.nombre,address:[d.ciudad,d.estado,"México"].filter(Boolean).join(", "),url:d.url,source:"Lomitos"})));}
     else{incoming.push(...data.data.map(d=>({...d,_catalog:true})));catalogMore=data.paginacion?.hay_mas===true&&data.data.length>0;catalogPage++;newTotal=data.paginacion?.total??null;}
-    merge(incoming);display();status.textContent+=" · Consultando fuentes restantes…";
+    merge(incoming);display();status.textContent+=(socialStatus?" · "+socialStatus:"")+" · Consultando fuentes restantes…";
    }));
    if(ticket!==revision)return;
    controller=null;
@@ -141,7 +149,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
    const more=(combined?!!newOffsets&&Object.keys(newOffsets).length>0:newStart!==null)||catalogMore;
    if(ticket!==revision)return;
    hasMore=more;nextStart=newStart;nextOffsets=newOffsets;sourceTotal=newTotal;
-   last=input;display();if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Consultas no disponibles: "+[...new Set(errors)].join("; ");
+   last=input;display();if(socialStatus)status.textContent+=" · "+socialStatus;if(errors.length)status.textContent+=(status.textContent?" · ":"")+"Consultas no disponibles: "+[...new Set(errors)].join("; ");
   }catch(e){if(ticket===revision){controller=null;status.textContent=e.name==="AbortError"?"La consulta tardó demasiado. Intenta nuevamente.":String(e.message||"No se pudo consultar la fuente.");if(!append){const cause=status.textContent;last=input;display();status.textContent+=" · "+cause;}else{page=Math.max(1,page-1);next.hidden=!hasMore;}}}
   finally{clearTimeout(timeout);if(ticket===revision){submit.disabled=false;controller=null;}}
  }
