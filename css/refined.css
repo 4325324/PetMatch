@@ -234,3 +234,6 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 @media(max-width:1100px) and (min-width:761px){.living .shell>aside .nav{font-size:14px;padding:12px 10px}}
 @media(max-width:760px){.living .shell>aside nav{display:flex;overflow-x:auto;gap:8px;padding:4px 3px 8px}.living .shell>aside .nav{flex:0 0 auto;width:auto;min-height:46px;font-size:14px;padding:10px 14px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.living .shell>aside .nav{transition:none}.living .shell>aside .nav:not(.active):hover{transform:none}}
+
+/* Diagnostic panel remains available to internal application logic. */
+.living .coverage-audit[hidden]{display:none!important}
