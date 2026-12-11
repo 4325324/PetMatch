@@ -216,3 +216,5 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .living .fit-hero .photo img{position:relative;inset:auto;width:100%;height:clamp(240px,28vw,380px);object-fit:contain;object-position:center;transform:none;z-index:1}
 .living .fit-hero .photo .fallback{position:absolute}
 @media(max-width:760px){.living .fit-hero .photo img{height:clamp(210px,65vw,340px)}}
+
+.affinity-care{margin:18px 0;border:1px solid var(--line);border-radius:16px;padding:16px}.affinity-care summary{font-weight:700;cursor:pointer}.affinity-care .field{max-width:420px;margin-top:14px}.facebook-location select:disabled,.food-search select:disabled,#profile select:disabled{opacity:.65;cursor:not-allowed}

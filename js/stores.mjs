@@ -1,5 +1,5 @@
 // A chain's catalogue is not proof of stock in an individual branch.
-import {US_STATES,MX_STATES} from "./listing-filters.mjs?v=10";
+import {populateStates,populateCities} from "./location-selects.mjs?v=1";
 export const CA_REGIONS=["Alberta","British Columbia","Manitoba","New Brunswick","Newfoundland and Labrador","Nova Scotia","Ontario","Prince Edward Island","Quebec","Saskatchewan","Northwest Territories","Nunavut","Yukon"];
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const clean=v=>typeof v==="string"?v.trim().replace(/\s+/g," ").slice(0,250):"";
@@ -20,12 +20,12 @@ export function foodLocation({country,city,state,countryCode}){
  return loc;
 }
 export function mountStores({onLocationChange=()=>{}}={}){
- const $=id=>document.getElementById(id),state=$("storeState"),city=$("storeCity"),regionsList=$("storeRegions"),market=$("foodCountry"),link=$("storeMapLink"),notice=$("storeLocationNotice");
+ const $=id=>document.getElementById(id),state=$("storeState"),city=$("storeCity"),market=$("foodCountry"),link=$("storeMapLink"),notice=$("storeLocationNotice");
  let lastProfile=null;
- const regions=()=>market.value==="mx"?MX_STATES:market.value==="us"?US_STATES:market.value==="ca"?CA_REGIONS:[];
  const location=()=>foodLocation({city:city.value,state:state.value,country:market.selectedOptions[0]?.textContent,countryCode:market.value});
  function refresh(){try{const loc=location();link.href=mapsSearch({...loc,category:"tiendas de alimento para perros"});link.hidden=false;notice.textContent="Tiendas y sucursales en "+[loc.city,loc.state,loc.country].join(", ")+". Confirma horarios y existencias en la tienda.";}catch{link.hidden=true;link.removeAttribute("href");notice.textContent="Indica país, estado y ciudad para buscar tiendas cercanas.";}}
- function refreshCountry(){regionsList.replaceChildren(...regions().map(v=>new Option(v,v)));state.value="";city.value="";refresh();}
+ function selectLocation(region="",town=""){populateStates(market.value,state,{value:region});populateCities(market.value,state.value,city,{value:town});}
+ function refreshCountry(){selectLocation();refresh();}
  function fromProfile(){
   const p=$("profile")?.elements;if(!p)return;
   const values=[p.country?.value,p.state?.value?.trim(),p.city?.value?.trim()],key=JSON.stringify(values);
@@ -33,12 +33,13 @@ export function mountStores({onLocationChange=()=>{}}={}){
   const [country,region,town]=values;
   if([...market.options].some(o=>o.value===country)){
    if(market.value!==country){market.value=country;market.dispatchEvent(new Event("change"));}
-   state.value=region||"";city.value=town||"";
-  }else{state.value="";city.value="";}
+   selectLocation(region,town);
+  }else{selectLocation();}
   refresh();onLocationChange();
  }
  function openSeller(store){try{window.open(sellerMap(store,location()),"_blank","noopener,noreferrer");}catch{refresh();const field=state.value.trim()?city:state;field.scrollIntoView({block:"center",behavior:"smooth"});field.focus();}}
- for(const field of [state,city])field.addEventListener("input",()=>{refresh();onLocationChange()});
- regionsList.replaceChildren(...regions().map(v=>new Option(v,v)));refresh();
+ state.addEventListener("input",()=>{populateCities(market.value,state.value,city);refresh();onLocationChange()});
+ city.addEventListener("input",()=>{refresh();onLocationChange()});
+ selectLocation();refresh();
  return {fromProfile,openSeller,refreshCountry,location};
 }
