@@ -16,3 +16,13 @@ console.log("Facebook: enlaces por raza, modalidad, país, estado y ciudad corre
 
 assert.equal(facebookSearchLinks({...base,country:"United States",countryCode:"us",state:"",city:""})[0].query,"Pug sale adoption United States");
 assert.equal(facebookSearchLinks({...base,country:"Brasil",countryCode:"br",state:"",city:""})[0].query,"Pug venda adoção Brasil");
+
+// General search has no regional controls; Facebook location lives outside its form.
+import {readFileSync} from "node:fs";
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const general=html.match(/<form id="listingForm"[\s\S]*?<\/form>/)[0];
+const fb=html.match(/<section class="facebook-direct"[\s\S]*?<\/section>/)[0];
+for(const id of ["listingState","listingRegion","facebookCity"]){assert.ok(!general.includes('id="'+id+'"'));assert.ok(fb.includes('id="'+id+'"'));}
+const source=readFileSync(new URL("../js/listings.mjs",import.meta.url),"utf8");
+assert.ok(source.includes('city:"",state:"",start:0'));
+assert.ok(source.includes('state:facebookState(),city:fbCity.value'));
