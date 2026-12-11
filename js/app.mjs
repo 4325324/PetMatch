@@ -3,9 +3,9 @@ import {rangeLabel,exerciseLabel,traitCards,traitLevel,evidence,adjustment,breed
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
 import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=11";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=8";
-import {evaluate,rank,validateProfile,profileAdvice,sizeClass,sizeMatches,sizeLabel as breedSizeLabel} from "./engine.mjs?v=12";
+import {evaluate,rank,validateProfile,sizeClass,sizeMatches,sizeLabel as breedSizeLabel} from "./engine.mjs?v=12";
 import {loadCatalog,readCache} from "./api.mjs?v=10";
-import {mountWorld} from "./world.mjs?v=4";
+import {mountWorld} from "./world.mjs?v=5";
 import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=2";
@@ -69,7 +69,7 @@ function recommendations(){
  const p=profile(),all=rank(p,breeds),{eligible,pending,provisional}=selectRecommendations(p,all);
  ranked=eligible;listings.options(ranked);
  if(!$("budgetPanel").hidden&&!eligible.some(r=>r.breed.id===$("budgetBreed").value))$("budgetPanel").hidden=true;
- updateCoverage();renderProfileAdvice($("profileAdvice"),[]);
+ updateCoverage();
  const good=ranked.filter(r=>r.status==="Compatible").length;
  const sizeLabel={mini:"mini",small:"pequeñas",medium:"medianas",large:"grandes y gigantes",giant:"gigantes"}[p.size];
  const scope=sizeLabel?"razas "+sizeLabel:"razas";
@@ -124,7 +124,6 @@ function compare(){
  const results=arr.map(b=>evaluate(p,b)),rows=[["Afinidad",...results.map(r=>r.score===null?"No disponible":r.score+"%")],["Resultado",...results.map(r=>r.status)],["Evidencia",...results.map(evidenceLine)],["Origen",...arr.map(b=>originES(b.origin))],...breedRows(arr[0]).map(([label],i)=>[label,...arr.map(b=>breedRows(b)[i][1])])];
  $("comparison").innerHTML='<div class="comparison-grid" style="--n:'+arr.length+'">'+arr.map(b=>'<article class="compare-item">'+image(b)+'<h3>'+esc(b.name)+'</h3><button class="secondary" data-reason="'+esc(b.id)+'">Ver coincidencias y ajustes</button></article>').join("")+'</div><div class="comparison-scroll"><table class="comparison-table"><thead><tr><th scope="col">Característica</th>'+arr.map(b=>'<th scope="col">'+esc(b.name)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr><th scope="row">'+esc(row[0])+'</th>'+row.slice(1).map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+traitCards.map(([k,label,icon])=>'<tr class="trait-compare-row"><th scope="row"><span class="trait-compare-label"><span class="trait-icon">'+traitIcon(icon)+'</span>'+esc(label)+'</span></th>'+arr.map(b=>'<td>'+levelVisual(k,b.traits?.[k],true)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div><p class="muted">Los cinco niveles describen tendencias de la raza; no representan una calificación de calidad ni sustituyen la afinidad personal.</p>';
 }
-function renderProfileAdvice(box,notes){box.hidden=!notes.length;box.innerHTML=notes.length?'<h3>Antes de elegir a tu compañero</h3><div class="readiness-grid">'+notes.map(n=>'<article><b>'+esc(n.label)+'</b><p>'+esc(n.detail)+'</p><a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">Fuente de orientación</a></article>').join("")+'</div>':"";}
 function friendlyFact(f,p,b){
  const labels={R01:"Tiempo para paseos",R02:"Ritmo de vida",R03:"Tu vivienda",R04:"Educación y aprendizaje",R05:"Convivencia familiar",R06:"Otros perros",R07:"Tamaño",R08:"Ruido en casa",R09:"Cuidado del pelaje",R13:"Tipo de compañero",R17:"Caída de pelo",R18:"Babeo",R19:"Convivencia con visitas"};
  const names={match:"Encaja contigo",partial:"Conviene considerar",mismatch:"Necesita atención",unknown:"Información no disponible"};
@@ -135,11 +134,9 @@ function friendlyFact(f,p,b){
 function reasoning(){
  const current=$("reasonBreed").value,chosen=lookup(current)||rank(profile(),breeds)[0]?.breed;
  $("reasonBreed").innerHTML=options(chosen?.id,false);
- if(!chosen){$("reasonAdvice").hidden=true;$("reasoning").innerHTML=empty();$("simulator").hidden=true;return}
+ if(!chosen){$("reasoning").innerHTML=empty();return}
  const r=evaluate(profile(),chosen),p=profile(),positive=r.facts.filter(f=>f.status==="match"),other=r.facts.filter(f=>f.status!=="match"&&f.status!=="unknown"),unknown=r.facts.filter(f=>f.status==="unknown");
  $("reasoning").innerHTML='<div class="fit-hero">'+image(chosen)+'<div class="fit-copy"><span class="eyebrow">TU CONEXIÓN PERSONAL</span><h3>'+esc(chosen.name)+'</h3><div class="scoreline">'+affinityMark(r.score)+'<div><b>'+esc(r.status)+'</b><div class="muted">'+esc(evidenceLine(r))+'</div></div></div>'+(r.coverage<1?'<p class="muted">Hay características sin información suficiente.</p>':'')+r.warnings.map(w=>'<p class="warning">'+esc(w.replace("Hay necesidades importantes sin cubrir:","Necesidades que conviene atender:").replace("Información insuficiente para una recomendación firme.","Aún no contamos con información suficiente para recomendar esta raza con confianza."))+'</p>').join("")+'</div></div><h3>Coincidencias confirmadas ('+positive.length+')</h3><div class="fit-grid">'+(positive.length?positive.map(f=>friendlyFact(f,p,chosen)).join(""):'<p class="muted">No encontramos coincidencias claras con la información disponible.</p>')+'</div><h3>Diferencias y ajustes ('+other.length+')</h3><div class="fit-grid">'+(other.length?other.map(f=>friendlyFact(f,p,chosen)).join(""):'<p class="muted">No se detectaron otros ajustes en los aspectos evaluados. Conoce siempre al perro individualmente.</p>')+'</div>'+(unknown.length?'<h3>Datos por confirmar ('+unknown.length+')</h3><div class="fit-grid">'+unknown.map(f=>friendlyFact(f,p,chosen)).join("")+'</div>':"")+'<p class="muted">Cada perro es único. Su salud, educación y socialización también influyen en la convivencia. Las ponderaciones y umbrales son reglas del proyecto, no escalas veterinarias validadas.</p><p class="muted">Datos de la raza: <a href="https://dogapi.dog/api/v2/breeds/'+encodeURIComponent(chosen.id)+'" target="_blank" rel="noopener noreferrer">registro de Dog API</a>. <a href="https://avma.org/resources/pet-owners/petcare/selecting-pet-dog" target="_blank" rel="noopener noreferrer">Orientación AVMA</a>.</p><button class="secondary" data-go="perfil">Editar mis preferencias</button>';
- renderProfileAdvice($("reasonAdvice"),r.advice);
- $("simulator").hidden=false;$("simMinutes").value=p.minutes;simulate()
 }
 const sourceSessions=new Map(),primaryBreeds=new Map();
 let stopEnrichment=false;
@@ -203,19 +200,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 function syncRange(input,output){const min=Number(input.min),max=Number(input.max),value=Number(input.value);input.style.setProperty("--range-fill",((value-min)/(max-min)*100)+"%");output.textContent=value+" min";}
 function profileChanged(){clearTimeout(carouselTimer);listings.close(false);$("budgetPanel").hidden=true;ranked=[];matchLimit=12;featuredIndex=0;$("matchFilter").value="all";syncRange($("minutesRange"),$("minutesOut"));saveProfile();if(active==="afinidad")recommendations();}
 form.addEventListener("input",profileChanged);form.addEventListener("change",profileChanged);form.addEventListener("submit",e=>{e.preventDefault();try{validateProfile(profile())}catch{toast("Revisa tus preferencias antes de continuar.");return}if(!hasLocation(profile())){toast("Completa país, estado, municipio y clima habitual.");return}profileChanged();go("afinidad");climateContext.refresh()});$("start").onclick=()=>go("perfil");$("refresh").onclick=connect;$("enrichBatch").onclick=()=>enrichBatch($("enrichBatch"));$("enrichAll").onclick=()=>enrichBatch($("enrichAll"),true);$("enrichStop").onclick=()=>{stopEnrichment=true;$("enrichStop").disabled=true;$("enrichStatus").textContent="Pausando después de la consulta actual…";};$("theme").onclick=()=>{document.body.classList.toggle("dark");try{localStorage.setItem("petmatch-theme",document.body.classList.contains("dark")?"dark":"light")}catch{}};$("search").oninput=$("sizeFilter").onchange=()=>{catalogLimit=12;catalog()};$("matchFilter").onchange=()=>{matchLimit=12;featuredIndex=0;recommendations()};$("moreMatches").onclick=()=>{matchLimit+=12;recommendations()};$("moreCatalog").onclick=()=>{catalogLimit+=12;catalog()};$("selectors").onchange=e=>{const i=Number(e.target.dataset.slot),v=e.target.value;if(!Number.isInteger(i)||i<0||i>=selected.length)return;if(v&&!lookup(v))return;if(v&&selected.includes(v)&&selected[i]!==v){toast("Selecciona una raza diferente");compare();return}selected[i]=v;compare()};$("reasonBreed").onchange=reasoning;$("closeDetail").onclick=()=>$("detail").close();
-function simulate(){
- const b=lookup($("reasonBreed").value),p=profile(),minutes=Number($("simMinutes").value);
- syncRange($("simMinutes"),$("simMinutesOut"));
- if(!b){$("simulator").hidden=true;return}
- world?.simulate({...p,minutes});
- const a=evaluate(p,b),s=evaluate({...p,minutes},b),delta=a.score===null||s.score===null?null:s.score-a.score;
- $("simResult").innerHTML='<div class="notice"><div class="scoreline">'+affinityMark(a.score)+'<span>Actual: '+esc(a.status)+'</span></div><div class="scoreline">'+affinityMark(s.score)+'<span>Hipotético: '+esc(s.status)+(delta===null?'':' · '+(delta>0?'+':'')+delta+' puntos')+'</span></div><p>'+esc(s.facts.find(f=>f.id==="R01")?.detail||"")+'</p><small>Simulación de un solo factor; no modifica tu perfil ni garantiza compatibilidad real.</small></div>';
-}
-$("simMinutes").oninput=simulate;$("resetSim").onclick=()=>{$("simMinutes").value=profile().minutes;simulate()};
-
 climateContext=mountClimate({getProfile:profile,onChange:()=>{featuredIndex=0;if(active!=="perfil")render();}});
 const listings=mountListings({getProfile:profile,breedImage:image,breedDescription:breedBrief,getAliases:aliasesFor,onClose:()=>{matchStage.scrollIntoView({block:"center",behavior:"instant"});scheduleCarousel();}});
-restore();$("heroGuide").innerHTML=mascotSVG();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview"),simPreview:$("simWorld")});syncRange($("minutesRange"),$("minutesOut"));const cache=readCache();if(cache)applyCatalog(cache,false);connect();
+restore();$("heroGuide").innerHTML=mascotSVG();guide=mountGuide({art:$("guideArt"),message:$("guideMessage"),petButton:$("petGuide")});world=mountWorld({form,profile,hero:$("worldHero"),preview:$("worldPreview")});syncRange($("minutesRange"),$("minutesOut"));const cache=readCache();if(cache)applyCatalog(cache,false);connect();
 
 /* Profundidad interactiva: sólo dispositivos con puntero fino y movimiento permitido. */
 if(matchMedia("(hover: hover) and (pointer: fine)").matches&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
