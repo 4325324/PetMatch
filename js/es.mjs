@@ -1,4 +1,4 @@
-import {sizeClass} from "./engine.mjs?v=12";
+import {sizeClass} from "./engine.mjs?v=13";
 // Localización de fichas. No altera los atributos utilizados por el motor.
 const countries=new Map();
 const fold=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();

@@ -1,4 +1,4 @@
-import {sizeLabel,thermalRisk} from "./engine.mjs?v=12";
+import {sizeLabel,thermalRisk} from "./engine.mjs?v=13";
 // Qualitative labels describe a breed tendency, never an individual dog's behaviour or quality.
 export const traitCards=[
  ["energy","Energía","activity",["Muy tranquila","Tranquila","Moderada","Activa","Muy activa"],"Ritmo y demanda de actividad"],

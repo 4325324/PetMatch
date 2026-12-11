@@ -1,4 +1,4 @@
-import {sizeMatches} from "./engine.mjs?v=12";
+import {sizeMatches} from "./engine.mjs?v=13";
 // Quality gate: complete evidence for every active criterion, not a guarantee of fit.
 export function partitionCoverage(ranked){
  const complete=[],pending=[];

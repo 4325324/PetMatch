@@ -81,5 +81,16 @@ tests.push(
  ["ausencia total no se presenta como dato",()=>{const r=evaluate(p,{...b,size:null,traits:{}});return r.score===null&&r.scoreMin===0&&r.scoreMax===100}]
 );
 
+tests.push(
+ ["una necesidad crítica limita una media alta",()=>{const r=evaluate({...p,minutes:45},change({exercise_minutes:60}));return r.baseScore>80&&r.score===75&&r.scoreCap===75&&r.adjustment===r.baseScore-75&&r.status==="Requiere ajustes"}],
+ ["un déficit leve nunca se presenta como afinidad alta",()=>{const r=evaluate({...p,minutes:29},b);return r.score<=79&&r.status==="Requiere ajustes"}],
+ ["no hay ajuste adicional si todas las necesidades se cubren",()=>{const r=evaluate(p,b);return r.score===r.baseScore&&r.adjustment===0}],
+ ["cero ejercicio impide compensar con preferencias",()=>evaluate({...p,minutes:0},b).score===0],
+ ["la necesidad crítica más afectada fija el límite",()=>evaluate(p,change({apartment_friendly:3,good_with_children:2})).score===33],
+ ["explicación del ajuste trazable",()=>evaluate({...p,minutes:15},b).rules.some(r=>r.id==="R25"&&r.conclusion.includes("afinidad final"))],
+ ["intervalo de afinidad ajustado coherente",()=>{const r=evaluate({...p,minutes:15},change({barking:null}));return r.scoreMin<=r.score&&r.score<=r.scoreMax&&r.scoreMax<=50}],
+ ["una coincidencia firme supera un promedio alto con necesidad incumplida",()=>{const rows=rank({...p,minutes:45},[{...change({exercise_minutes:60}),id:"needs"},{...change({energy:2,barking:2}),id:"fit"}]);return rows[0].breed.id==="fit"&&rows[0].score>rows[1].score}]
+);
+
 for(const [name,fn] of tests){assert.ok(fn(),name);console.log("OK",name)}
 console.log(tests.length+" pruebas superadas; fixtures sintéticos, no validación veterinaria.");

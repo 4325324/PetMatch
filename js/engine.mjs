@@ -90,11 +90,20 @@ function evaluate(profile, breed) {
   const sourceFields={R01:"traits.exercise_minutes",R02:"traits.energy",R03:"traits.apartment_friendly",R04:"traits.trainability",R05:"traits.good_with_children",R06:"traits.good_with_dogs",R07:"size",R08:"traits.barking",R09:"traits.grooming",R13:profile.companion==="playful"&&rating(t.playfulness)!==null?"traits.playfulness":"traits.temperament",R17:"traits.shedding",R18:"traits.drooling",R19:"traits.good_with_strangers"};
   for(const f of facts){const source=breed.evidenceSources?.[sourceFields[f.id]];if(source&&f.value!==null){f.source=source;const rule=rules.find(r=>r.id===f.id);if(rule)rule.source=source.url;}}
   const total=facts.reduce((s,f)=>s+f.weight,0), known=facts.filter(f=>f.value!==null), kw=known.reduce((s,f)=>s+f.weight,0);
-  const coverage=kw/total, score=kw?Math.round(100*known.reduce((s,f)=>s+f.weight*f.value,0)/kw):null;
+  const weighted=known.reduce((s,f)=>s+f.weight*f.value,0);
+  const coverage=kw/total, baseScore=kw?Math.round(100*weighted/kw):null;
   const critical=facts.filter(f=>f.critical&&f.value!==null&&f.value<(f.id==="R01"?1:0.75));
   const missingCritical=facts.filter(f=>f.critical&&f.value===null);
   if(critical.length){warnings.push("Hay necesidades importantes sin cubrir: "+critical.map(f=>f.label).join(", ")+".");rules.push({id:"R10",label:"Necesidades importantes",conclusion:warnings.at(-1),status:"mismatch"});}
   if(facts.some(f=>f.value===null)){warnings.push("Información insuficiente para una recomendación firme.");rules.push({id:"R11",label:"Suficiencia de datos",conclusion:warnings.at(-1),status:"unknown"});}
+  // R25: a weighted average cannot compensate for an unmet essential need.
+  // Cap at one point below the existing Compatible threshold and at the
+  // least fulfilled critical criterion, relative to its own required threshold.
+  const criticalFulfillment=critical.length?Math.min(...critical.map(f=>f.value/(f.id==="R01"?1:0.75))):1;
+  const scoreCap=critical.length?Math.min(79,Math.floor(100*criticalFulfillment+1e-9)):100;
+  const score=baseScore===null?null:Math.min(baseScore,scoreCap);
+  const adjustment=baseScore===null?0:baseScore-score;
+  if(critical.length)rules.push({id:"R25",label:"Límite por necesidades esenciales",conclusion:"Afinidad base: "+baseScore+"%; límite: "+scoreCap+"%; afinidad final: "+score+"%. Necesidades: "+critical.map(f=>f.label).join(", ")+".",status:"mismatch"});
   let status;
   if(critical.length)status="Requiere ajustes";
   else if(coverage<0.8||missingCritical.length||score===null)status="Datos insuficientes";
@@ -102,9 +111,9 @@ function evaluate(profile, breed) {
   else if(score>=55)status="Compatibilidad moderada";
   else status="Baja compatibilidad";
   rules.push({id:"R12",label:"Conclusión inferida",conclusion:status,status:status==="Compatible"?"match":status==="Datos insuficientes"?"unknown":status==="Requiere ajustes"||status==="Baja compatibilidad"?"mismatch":"partial"});
-  const scoreMin=Math.round(100*known.reduce((s,f)=>s+f.weight*f.value,0)/total);
-  const scoreMax=Math.round(100*(known.reduce((s,f)=>s+f.weight*f.value,0)+total-kw)/total);
-  return {breed,score,scoreMin,scoreMax,coverage,status,facts,rules,warnings,advice};
+  const scoreMin=missingCritical.length?0:Math.min(scoreCap,Math.round(100*weighted/total));
+  const scoreMax=Math.min(scoreCap,Math.round(100*(weighted+total-kw)/total));
+  return {breed,score,baseScore,scoreCap,adjustment,criticalFulfillment,criticalNeeds:critical.map(f=>f.label),scoreMin,scoreMax,coverage,status,facts,rules,warnings,advice};
 }
 
 function normalize(record){
@@ -117,7 +126,7 @@ function normalize(record){
 
 function rank(profile,breeds){
   const order={"Compatible":0,"Compatibilidad moderada":1,"Baja compatibilidad":2,"Requiere ajustes":3,"Datos insuficientes":4};
-  return breeds.map(b=>evaluate(profile,b)).sort((a,b)=>order[a.status]-order[b.status]||b.scoreMin-a.scoreMin||b.coverage-a.coverage||(b.score??-1)-(a.score??-1)||a.breed.name.localeCompare(b.breed.name));
+  return breeds.map(b=>evaluate(profile,b)).sort((a,b)=>order[a.status]-order[b.status]||(b.score??-1)-(a.score??-1)||b.scoreMin-a.scoreMin||b.coverage-a.coverage||a.breed.name.localeCompare(b.breed.name));
 }
 
 export {evaluate,normalize,rank,validateProfile,profileAdvice,sizeClass,sizeMatches,sizeLabel,thermalRisk};
