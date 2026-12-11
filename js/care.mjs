@@ -12,15 +12,15 @@ export function breedNeeds(b,stage){
 }
 export function classifyOffer(o,b,stage){
  const needs=breedNeeds(b,stage),title=clean(o?.title),description=clean(o?.description);
- const dog=/\b(perr[oa]s?|canin[oa]s?|dogs?|cachorr[oa]s?|pupp(?:y|ies))\b/.test(title);
- const food=/\b(croquetas?|alimentos?|comida|pienso|kibble|food)\b/.test(title);
+ const dog=/\b(perr[oa]s?|canin[oa]s?|dogs?|cachorr[oa]s?|pupp(?:y|ies)|caes|cao|filhotes?)\b/.test(title);
+ const food=/\b(croquetas?|alimentos?|comida|pienso|kibble|food|racao|racoes)\b/.test(title);
  if(!dog||!food||/\b(gat[oa]s?|cats?|felinos?|premios?|snacks?|treats?|suplementos?|vitaminas?)\b/.test(title))return {status:"other",reason:"No se identifica como alimento canino de mantenimiento por su título."};
  const attributes=value=>{
  value=value.replace(/\b(razas?\s+medianas?)\s*[/–-]\s*(grandes?)\b/g,"$1 razas $2");
  const allStages=/\b(todas las etapas|all life stages)\b/.test(value);
- const listedStages=[[/\b(cachorr[oa]s?|pupp(?:y|ies)|junior)\b/,"puppy"],[/\b(adult[oa]s?|adult)\b/,"adult"],[/\b(senior|madur[oa]s?)\b/,"senior"]].filter(([re])=>re.test(value)).map(([,v])=>v);
+ const listedStages=[[/\b(cachorr[oa]s?|pupp(?:y|ies)|junior|filhotes?)\b/,"puppy"],[/\b(adult[oa]s?|adult)\b/,"adult"],[/\b(senior|madur[oa]s?|idos[oa]s?)\b/,"senior"]].filter(([re])=>re.test(value)).map(([,v])=>v);
  const allSizes=/\b(todos los tamanos|todas las razas|all breeds|all sizes)\b/.test(value);
- const listedSizes=[[/\b(?:razas?|tamanos?|breed|size)\s+(?:pequenas?|pequenos?|mini|small|toy)\b|\b(?:small|mini|toy)\s+breed\b/,"small"],[/\b(?:razas?|tamanos?|breed|size)\s+(?:medianas?|medianos?|medium)\b|\bmedium\s+breed\b/,"medium"],[/\b(?:razas?|tamanos?|breed|size)\s+(?:grandes?|large|giant|gigantes?)\b|\b(?:large|giant)\s+breed\b/,"large"]].filter(([re])=>re.test(value)).map(([,v])=>v);
+ const listedSizes=[[/\b(?:razas?|tamanos?|breed|size|porte)\s+(?:pequenas?|pequenos?|mini|small|toy)\b|\b(?:small|mini|toy)\s+breed\b/,"small"],[/\b(?:razas?|tamanos?|breed|size|porte)\s+(?:medianas?|medianos?|medios?|medium)\b|\bmedium\s+breed\b/,"medium"],[/\b(?:razas?|tamanos?|breed|size|porte)\s+(?:grandes?|large|giant|gigantes?)\b|\b(?:large|giant)\s+breed\b/,"large"]].filter(([re])=>re.test(value)).map(([,v])=>v);
  return {allStages,listedStages,allSizes,listedSizes};
  };
  const t=attributes(title),d=attributes(description);

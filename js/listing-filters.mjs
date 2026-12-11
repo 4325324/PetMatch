@@ -48,7 +48,7 @@ export function locationEvidence(text,{city="",state="",country="mx"}={}){
  const foreignCountry=country!=="world"&&Object.entries(countryNames).some(([k,names])=>k!==country&&any(countryText,names))&&!any(countryText,countryNames[country]||[]);
  const foreign=foreignMexico||foreignUS||foreignCountry;
  const internationalCity=!!city&&cityOk&&(internationalCities[country]||[]).some(x=>normalizeText(x)===normalizeText(city));
- const regionOnly=country==="us"?US_STATES.some(s=>usStatePresent(countryText,s)):country==="mx"&&regionEvidence;
+ const regionOnly=country==="us"?US_STATES.some(s=>usStatePresent(countryText,s)):country==="mx"?regionEvidence:!!state&&stateOk&&!foreign;
  const countryOk=!foreign&&(country==="world"||any(countryText,countryNames[country]||[])||regionOnly||!!city&&cityOk&&!!inferredState||internationalCity);
 
  const detectedRegions=regions.filter(s=>present(s)||mentionedCities.some(([,v])=>v===s));

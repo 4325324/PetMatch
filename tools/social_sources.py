@@ -64,7 +64,8 @@ def normalize_posts(items, mode):
         if identity in seen:
             continue
         seen.add(identity)
-        thumbnail = safe_url(item.get("imageUrl")) or ""
+        preview = item.get("link") if isinstance(item.get("link"), dict) else {}
+        thumbnail = safe_url(item.get("imageUrl")) or safe_url(preview.get("imageUrl")) or ""
         media = item.get("media")
         for img in media if isinstance(media, list) else []:
             if not isinstance(img, dict):

@@ -14,4 +14,5 @@ for(const store of ["Chedraui","Petco México","AniMALL","Perro Gato y Más","Wa
 }
 assert.equal(decodeURIComponent(mapsSearch({city:"Mexicali",state:"Baja California",category:"tiendas de alimento para perros"})),"https://www.google.com/maps/search/?api=1&query=tiendas de alimento para perros, Mexicali, Baja California, México");
 assert.throws(()=>sellerMap("",{city:"Mexicali",state:"Baja California"}));
-assert.throws(()=>sellerMap("Petco",{city:"",state:"Baja California"}));
+assert.ok(decodeURIComponent(sellerMap("Petco",{city:"",state:"Baja California"})).endsWith("Petco, Baja California, México"));
+assert.ok(decodeURIComponent(sellerMap("Petlove",{city:"São Paulo",state:"",country:"Brasil"})).endsWith("Petlove, São Paulo, Brasil"));

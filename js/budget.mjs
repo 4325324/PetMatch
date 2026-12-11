@@ -1,4 +1,4 @@
-import {classifyOffer,careNotes} from "./care.mjs?v=4";
+import {classifyOffer,careNotes} from "./care.mjs?v=5";
 import {mountStores} from "./stores.mjs?v=4";
 const MARKETS={"mx":"MXN","ar":"ARS","br":"BRL","cl":"CLP","co":"COP"};
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
