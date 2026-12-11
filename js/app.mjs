@@ -10,7 +10,7 @@ import {mountWorld} from "./world.mjs?v=7";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=3";
 import {partitionCoverage,coverageGaps,auditBreed,selectRecommendations} from "./coverage-gate.mjs?v=6";
-import {mountListings} from "./listings.mjs?v=31";
+import {mountListings} from "./listings.mjs?v=32";
 import {mountLocation} from "./location-selects.mjs?v=1";
 import {carePlan,careSources} from "./care.mjs?v=6";
 let climateContext=null,detailCareStage="adult";
