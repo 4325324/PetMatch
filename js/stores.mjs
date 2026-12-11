@@ -13,13 +13,13 @@ export function sellerMap(store,loc){
  return mapsSearch({...loc,store:seller});
 }
 export function mountStores(){
- const $=id=>document.getElementById(id),city=$("storeCity"),state=$("storeState"),region=$("storeRegion"),market=$("foodCountry"),link=$("storeMapLink"),notice=$("storeLocationNotice");
+ const $=id=>document.getElementById(id),state=$("storeState"),region=$("storeRegion"),market=$("foodCountry"),link=$("storeMapLink"),notice=$("storeLocationNotice");
  let pendingSeller="";
- const location=()=>({city:city.value.trim(),state:market.value==="mx"?state.value:region.value.trim(),country:market.selectedOptions[0]?.textContent||"México"});
- function refreshCountry(){state.hidden=market.value!=="mx";region.hidden=market.value==="mx";city.value="";region.value="";state.value="";refresh();}
- function fromProfile(){const p=$("profile")?.elements;if(market.value==="mx"&&p?.country?.value==="mx"&&p.city?.value.trim()&&[...state.options].some(o=>norm(o.value)===norm(p.state.value))){state.value=[...state.options].find(o=>norm(o.value)===norm(p.state.value)).value;city.value=p.city.value.trim();}refresh();}
- function refresh(){try{link.href=mapsSearch({...location(),category:"tiendas de alimento para perros"});link.hidden=false;notice.textContent="Busca tiendas y sucursales que venden alimento para perros en la ciudad.";if(pendingSeller)notice.textContent="Ubicación lista. Pulsa el botón del producto nuevamente para abrir solo "+pendingSeller+".";}catch{link.hidden=true;notice.textContent=pendingSeller?"Indica estado y ciudad para buscar las sucursales de "+pendingSeller+".":"Indica estado y ciudad."}}
- function openSeller(store){pendingSeller=clean(store);try{const url=sellerMap(store,location());pendingSeller="";refresh();window.open(url,"_blank","noopener,noreferrer");}catch{const details=city.closest("details");if(details)details.open=true;refresh();details?.scrollIntoView({block:"start",behavior:"smooth"});city.focus();}}
- city.addEventListener("input",refresh);state.addEventListener("change",refresh);region.addEventListener("input",refresh);refresh();
+ const location=()=>({city:"",state:market.value==="mx"?state.value:region.value.trim(),country:market.selectedOptions[0]?.textContent||"México"});
+ function refreshCountry(){state.hidden=market.value!=="mx";region.hidden=market.value==="mx";region.value="";state.value="";refresh();}
+ function fromProfile(){const p=$("profile")?.elements;if(market.value==="mx"&&p?.country?.value==="mx"&&[...state.options].some(o=>norm(o.value)===norm(p.state.value))){state.value=[...state.options].find(o=>norm(o.value)===norm(p.state.value)).value;}refresh();}
+ function refresh(){try{link.href=mapsSearch({...location(),category:"tiendas de alimento para perros"});link.hidden=false;notice.textContent="Busca tiendas y sucursales que venden alimento para perros en todo el estado o región seleccionados.";if(pendingSeller)notice.textContent="Ubicación lista. Pulsa el botón del producto nuevamente para abrir solo "+pendingSeller+".";}catch{link.hidden=true;notice.textContent=pendingSeller?"Indica el estado o región para buscar las sucursales de "+pendingSeller+".":"Indica el estado o región."}}
+ function openSeller(store){pendingSeller=clean(store);try{const url=sellerMap(store,location());pendingSeller="";refresh();window.open(url,"_blank","noopener,noreferrer");}catch{const details=state.closest("details");if(details)details.open=true;refresh();details?.scrollIntoView({block:"start",behavior:"smooth"});(state.hidden?region:state).focus();}}
+ state.addEventListener("change",refresh);region.addEventListener("input",refresh);refresh();
  return {fromProfile,openSeller,refreshCountry};
 }

@@ -73,3 +73,6 @@ Los anuncios individuales con fecha conocida deben tener como máximo 90 días; 
 
 ### Búsqueda regional
 Perros: países latinoamericanos, por estado/provincia o país completo. Alimentos: México, Argentina, Brasil, Chile y Colombia, mercados latinoamericanos admitidos por Google Shopping; moneda local según mercado y sin mezclar referencias entre mercados. Lomitos se consulta solo en México. Las fotos faltantes se señalan sin repetir una fotografía de raza como si fuera del anuncio. Las referencias sin fecha se separan para revisión manual y no se cuentan como anuncios recientes. Facebook muestra su límite de consulta y los resultados filtrados.
+
+### Consejos prácticos y ubicación de alimentos
+El plan de cuidados aplica reglas sobre etapa de vida, ejercicio, energía, aseo, muda, educación y convivencia cuando el dato está presente. Añade orientaciones de conformación reconocida (braquicéfalos y talla gigante), con fuentes WSAVA, VCA y AKC enlazadas en cada consejo pertinente. No supone datos ausentes ni prescribe dosis o tratamientos. La búsqueda de sucursales usa exclusivamente el país y estado/provincia/región seleccionados, sin ciudad; Google Maps determina los resultados reales.

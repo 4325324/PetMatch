@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {breedNeeds,classifyOffer,careNotes} from "../js/care.mjs";
+import {breedNeeds,classifyOffer,careNotes,carePlan} from "../js/care.mjs";
 const dog=size=>({id:"fixture-"+size,name:"Raza de prueba",size,traits:{exercise_minutes:45,grooming:4},weight:{min:5,max:8}});
 const offer=title=>({title});
 const cases=[
@@ -23,6 +23,9 @@ const cases=[
  ["datos faltantes no se inventan",()=>breedNeeds({traits:{}},"adult").exercise===null],
  ["plan usa aseo real",()=>careNotes(dog("small"),"adult").some(x=>x.includes("4/5"))],
  ["plan no presupone peso",()=>!careNotes({traits:{}},"adult").some(x=>x.includes("kg"))],
+ ["Pug: calor y pliegues",()=>carePlan({...dog("small"),name:"Pug"},"adult").some(x=>x.title==="Respiración y calor")&&carePlan({...dog("small"),name:"Pug"},"adult").some(x=>x.title==="Pliegues y ojos")],
+ ["Gran Danés cachorro: crecimiento y digestión",()=>carePlan({...dog("large"),name:"Great Dane",weight:{min:45,max:70}},"puppy").some(x=>x.advice.includes("calcio"))&&carePlan({...dog("large"),name:"Great Dane",weight:{min:45,max:70}},"puppy").some(x=>x.title==="Prevención de urgencias digestivas")],
+ ["datos ausentes no disparan consejos específicos",()=>!carePlan({name:"Desconocida",traits:{}},"adult").some(x=>x.title==="Respiración y calor"||x.title==="Pelaje e higiene")],
  ["cualquier ID de raza",()=>Array.from({length:500},(_,i)=>({...dog(["small","medium","large",null][i%4]),id:String(i),name:"Fixture "+i})).every(b=>careNotes(b,"adult").length>0)]
 ];
 for(const [name,fn] of cases)assert.ok(fn(),name);

@@ -1,5 +1,5 @@
-import {classifyOffer,careNotes} from "./care.mjs?v=5";
-import {mountStores} from "./stores.mjs?v=4";
+import {classifyOffer,carePlan,careSources} from "./care.mjs?v=6";
+import {mountStores} from "./stores.mjs?v=5";
 const MARKETS={"mx":"MXN","ar":"ARS","br":"BRL","cl":"CLP","co":"COP"};
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
@@ -75,7 +75,12 @@ function mount(){
   const id=breedSelect.value,stage=stageSelect.value;
   if(liveOfferContext&&(liveOfferContext.id!==id||liveOfferContext.stage!==stage)){requestVersion++;offers=referenceOffers.filter(o=>o.currency===MARKETS[market.value]);liveOfferContext=null;$("liveSearch").disabled=false;}
   if(id!==contextId||stage!==contextStage){contextId=id;contextStage=stage;save()}
-  if(currentBreed())document.dispatchEvent(new Event("petmatch:breed-selected"));else $("chosenBreedSummary").replaceChildren();const box=$("breedCare");box.replaceChildren();if(currentBreed())for(const note of careNotes(currentBreed(),stage))text(box,"p",note);
+  if(currentBreed())document.dispatchEvent(new Event("petmatch:breed-selected"));else $("chosenBreedSummary").replaceChildren();const box=$("breedCare");box.replaceChildren();if(currentBreed()){
+   const plan=carePlan(currentBreed(),stage);const intro=text(box,"p","Consejos para "+currentBreed().name+" según su etapa de vida y los datos disponibles de la raza. Ajusta los cuidados al perro individual.");intro.className="care-intro";
+   const grid=document.createElement("div");grid.className="care-grid";box.append(grid);
+   for(const note of plan){const item=document.createElement("article");item.className="care-tip";grid.append(item);text(item,"h4",note.title);text(item,"p",note.advice);const basis=text(item,"small",note.basis);basis.className="muted";for(const key of note.refs){const src=careSources[key];if(src){const link=text(item,"a",src.label);link.href=src.url;link.target="_blank";link.rel="noopener noreferrer";}}}
+   text(box,"small","Orientación educativa, no diagnóstico ni sustituto de la consulta veterinaria. Las recomendaciones se adaptan a rasgos conocidos; los datos ausentes no se inventan.");
+  }
   const wasLoaded=loaded;apply({offers});loaded=wasLoaded;
  }
  refreshContext=()=>{breedSelect.replaceChildren(new Option("Seleccionar raza",""));for(const b of catalog)breedSelect.add(new Option(b.name,b.id));breedSelect.value=contextId;if(catalog.length)contextChanged()};
