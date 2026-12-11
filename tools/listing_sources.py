@@ -214,12 +214,12 @@ def normalize_places(data):
 def search_all_sources(breed, place, country, mode, key, city="", state="", start=0, aliases=(), fetch_page=None):
     """Independent public searches; paginate general web results."""
     fetch_page = fetch_page or search_publications
-    channels = ("web", "facebook", "classifieds", "maps") if start == 0 and country != "world" and (city or state or place) else ("web", "facebook", "classifieds") if start == 0 else ("web",)
+    channels = ("web", "facebook", "classifieds", "maps") if start == 0 and country != "world" else ("web", "facebook", "classifieds") if start == 0 else ("web",)
     if start == 0 and country == "mx":
         channels += ("individuals",)
         if not (city or state or place):
             channels += tuple(MX_REGIONAL_QUERIES)
-    if "maps" in channels and mode == "adoption":
+    if "maps" in channels and mode == "adoption" and (city or state or place):
         channels += ("vet_maps",)
     rows, seen, errors, next_start, success = [], set(), [], None, 0
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -249,6 +249,8 @@ def search_places(breed, place, country, mode, key, city="", state="", veterinar
     lang = publication_params(breed,place,country,mode,key,city,state)["hl"]
     country_name = {"ag":"Antigua and Barbuda","bs":"Bahamas","bb":"Barbados","bz":"Belize","dm":"Dominica","gd":"Grenada","gy":"Guyana","jm":"Jamaica","kn":"Saint Kitts and Nevis","lc":"Saint Lucia","vc":"Saint Vincent and the Grenadines","sr":"Suriname","tt":"Trinidad and Tobago", "bo":"Bolivia","cr":"Costa Rica","cu":"Cuba","ec":"Ecuador","sv":"El Salvador","gt":"Guatemala","ht":"Haití","hn":"Honduras","ni":"Nicaragua","pa":"Panamá","py":"Paraguay","do":"República Dominicana","uy":"Uruguay","ve":"Venezuela", "mx":"México","us":"United States","es":"España","ca":"Canada","ar":"Argentina","co":"Colombia","cl":"Chile","pe":"Perú","br":"Brasil","gb":"United Kingdom","fr":"France","de":"Deutschland","au":"Australia"}.get(country,"")
     term = (("criaderos de perros "+breed) if mode=="sale" else "refugios y centros de adopción de perros") if lang=="es" else (("dog breeders "+breed) if mode=="sale" else "dog rescue adoption shelters")
+    if lang=="es" and mode=="sale" and breed.strip().casefold() in ("german shepherd","german shepherd dog"):
+        term = "criaderos de pastor alemán"
     if veterinary:
         term = "veterinarias con adopción de perros" if lang=="es" else "veterinary clinics with dog adoption"
     query = ", ".join(x for x in (term, region, country_name) if x)

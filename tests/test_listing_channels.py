@@ -25,7 +25,7 @@ class ListingChannels(unittest.TestCase):
                 raise ValueError("Cuota de SerpApi alcanzada")
             return {"results":[{"url":"https://example.com/1"},{"url":"https://example.com/"+channel}],"next_start":10}
         r=search_all_sources("Pug","","mx","sale","test",fetch_page=fake)
-        self.assertEqual(len(r["results"]),7)
+        self.assertEqual(len(r["results"]),8)
         self.assertEqual(r["next_start"],10)
         self.assertEqual(len(r["errors"]),1)
     def test_regional_and_individual_queries(self):
@@ -35,7 +35,7 @@ class ListingChannels(unittest.TestCase):
                 called.append(args[-1])
                 return {"results":[{"url":"https://example.com/"+args[-1]}],"next_start":None}
             search_all_sources("Beagle","","mx",mode,"test",fetch_page=fake)
-            self.assertEqual(set(called), {"web","facebook","classifieds","individuals","regional_north","regional_centre","regional_south"})
+            self.assertEqual(set(called), {"web","facebook","classifieds","individuals","regional_north","regional_centre","regional_south","maps"})
             q = publication_params("Beagle","","mx",mode,"test",channel="regional_north")
             self.assertIn("Mexicali",q["q"])
             self.assertIn("Monterrey",q["q"])

@@ -2,6 +2,7 @@ import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessCon
 import {listingReferences} from "./listing-references.mjs?v=5";
 import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=2";
 import {populateStates,populateCities} from "./location-selects.mjs?v=2";
+import {acquisitionLinks,acquisitionName} from "./acquisition-links.mjs?v=1";
 import {facebookSearchLinks} from "./facebook-links.mjs?v=3";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
@@ -18,7 +19,7 @@ export function individualNotes(p,d){
  if(sizes[p.size])notes.push({label:"Tamaño",status:!d.tamano?"No informado":d.tamano===sizes[p.size]||p.size==="large"&&d.tamano==="gigante"?"Coincide":"Diferente"});
  return notes;
 }
-export function listingAliases(breed,aliases=[]){const translated=norm(breed)==="great dane"?["Gran Danés","Dogo alemán"]:[];return [...new Set([...translated,...aliases])].slice(0,2);}
+export function listingAliases(breed,aliases=[]){const translated=norm(breed)==="great dane"?["Gran Danés","Dogo alemán"]:acquisitionName(breed)!==breed?[acquisitionName(breed)]:[];return [...new Set([...translated,...aliases])].slice(0,2);}
 export function adoptionParams({breed,city,state,page,kids,dogs,filter}){
  const p=new URLSearchParams({especie:"perro",por_pagina:"12",pagina:String(page)});
  if(breed)p.set("q",(norm(breed)==="great dane"?"Gran Danés":breed).slice(0,80));if(city)p.set("ciudad",city);if(state)p.set("estado",state);
@@ -44,9 +45,11 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  }
  const fbCity=$("facebookCity"),fbDirect=$("facebookDirect"),fbState=$("facebookState");
  const facebookState=()=>fbState.value.trim();
+ function renderDirect(){const r=selectedRow(),box=$("acquisitionDirect");box.hidden=!r;if(!r)return;const items=acquisitionLinks({breed:r.breed.name,country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:selectedState(),mode:mode.value});$("acquisitionLinks").innerHTML=items.map(d=>'<article class="acquisition-card"><span class="listing-source">'+(d.kind==="sale"?"Venta · consulta":"Adopción · consulta")+'</span><h4>'+esc(d.title)+'</h4><p class="muted">'+esc(d.description)+'</p><div class="listing-links">'+link(d.url,"Consultar fuente")+"</div></article>").join("");}
  function renderFacebook(){
+  renderDirect();
   const r=selectedRow();fbDirect.hidden=!r;if(!r)return;
-  const loc={breed:r.breed.name,country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:facebookState(),city:fbCity.value,mode:mode.value};
+  const loc={breed:acquisitionName(r.breed.name),country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:facebookState(),city:fbCity.value,mode:mode.value};
   $("facebookDirectContext").textContent=[loc.breed,loc.city.trim(),loc.state,loc.country].filter(Boolean).join(" · ");
   const links=facebookSearchLinks(loc);
   $("facebookLocationNotice").textContent=loc.state?"":"Selecciona un estado, provincia o región para buscar en Facebook.";
@@ -160,7 +163,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
     success++;const incoming=[];
     if(kind==="social"){incoming.push(...data.results);socialStatus="Facebook: "+data.received+" publicaciones recibidas, "+(data.normalized??data.results.length)+" con enlace y texto";fb.dataset.base=socialStatus+(data.coverage?.length?" · Estado de búsqueda: "+data.coverage.map(x=>x==="rate_limited"?"Facebook limitó temporalmente las consultas":x).join(", "):"")+" · Últimos 90 días; se filtran por raza, ubicación y modalidad.";fb.textContent=fb.dataset.base;}
     else if(kind==="web"){incoming.push(...data.results.filter(d=>!combined||["sale","adoption"].includes(d?._mode)));if(combined){newOffsets=Object.fromEntries(Object.entries(data.next_offsets||{}).filter(([k,v])=>["sale","adoption"].includes(k)&&Number.isInteger(v)&&v>(append?nextOffsets?.[k]??0:0)&&v<=200));}else newStart=Number.isInteger(data.next_start)&&data.next_start>input.start&&data.next_start<=200?data.next_start:null;if(Array.isArray(data.errors)&&data.errors.length)errors.push(...data.errors.map(String));}
-    else if(kind==="shelters"){incoming.push(...data.data.filter(d=>d.mascotas_disponibles>0).map(d=>({_shelter:true,_mode:"adoption",title:d.nombre,address:[d.ciudad,d.estado,"México"].filter(Boolean).join(", "),url:d.url,source:"Lomitos"})));}
+    else if(kind==="shelters"){incoming.push(...data.data.filter(d=>d.nombre&&d.url).map(d=>({_shelter:true,_mode:"adoption",title:d.nombre,address:[d.ciudad,d.estado,"México"].filter(Boolean).join(", "),url:d.url,source:"Lomitos"})));}
     else{incoming.push(...data.data.map(d=>({...d,_catalog:true})));catalogMore=data.paginacion?.hay_mas===true&&data.data.length>0;catalogPage++;newTotal=data.paginacion?.total??null;}
     merge(incoming);display();status.textContent+=(socialStatus?" · "+socialStatus:"")+" · Consultando fuentes restantes…";
    }));
