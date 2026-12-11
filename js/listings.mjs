@@ -2,6 +2,7 @@ import {CA_REGIONS} from "./stores.mjs?v=6";
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=12";
 import {listingReferences} from "./listing-references.mjs?v=5";
 import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=2";
+import {facebookSearchLinks} from "./facebook-links.mjs?v=1";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -39,11 +40,19 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   rows=ranked;
   const current=select.value,html='<option value="">Selecciona una raza</option>'+ranked.map(r=>'<option value="'+esc(r.breed.id)+'">'+esc(r.breed.name)+'</option>').join("");
   if(html!==signature){signature=html;select.innerHTML=html;select.value=ranked.some(r=>String(r.breed.id)===current)?current:"";if(!select.value&&!panel.hidden){panel.hidden=true;invalidate();}}
-  if(!panel.hidden)renderSummary();
+  if(!panel.hidden){renderSummary();renderFacebook();}
  }
+ const fbCity=$("facebookCity"),fbDirect=$("facebookDirect");
+ function renderFacebook(){
+  const r=selectedRow();fbDirect.hidden=!r;if(!r)return;
+  const loc={breed:r.breed.name,country:country.selectedOptions[0]?.textContent,countryCode:country.value,state:selectedState(),city:fbCity.value,mode:mode.value};
+  $("facebookDirectContext").textContent=[loc.breed,loc.city.trim(),loc.state,loc.country].filter(Boolean).join(" · ");
+  $("facebookDirectLinks").replaceChildren(...facebookSearchLinks(loc).map(item=>{const a=document.createElement("a");a.className="facebook-direct-link";a.href=item.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=item.kind==="sale"?"Buscar publicaciones de venta en Facebook":"Buscar adopciones en Facebook";return a;}));
+ }
+ fbCity.addEventListener("input",renderFacebook);
  let previousCountry=null;
  function updateFields(){
-  if(country.value!==previousCountry){state.innerHTML='<option value="">Todo el país</option>'+(country.value==="mx"?MX_STATES:country.value==="us"?US_STATES:country.value==="ca"?CA_REGIONS:[]).map(x=>'<option>'+esc(x)+'</option>').join("");state.value="";region.value="";previousCountry=country.value;}
+  if(country.value!==previousCountry){state.innerHTML='<option value="">Todo el país</option>'+(country.value==="mx"?MX_STATES:country.value==="us"?US_STATES:country.value==="ca"?CA_REGIONS:[]).map(x=>'<option>'+esc(x)+'</option>').join("");state.value="";region.value="";fbCity.value="";previousCountry=country.value;}
   $("listingStateField").hidden=!["mx","us","ca"].includes(country.value);state.disabled=$("listingStateField").hidden;
   $("listingRegionField").hidden=!state.disabled||country.value==="world";region.disabled=$("listingRegionField").hidden;
   for(const option of mode.options)option.disabled=false;
@@ -92,7 +101,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  const sales=unique.filter(x=>x.kind==="sale").length,adoptions=unique.length-sales;
  const distinct=arr=>{const s=new Set();arr.sort((a,b)=>(b.time||0)-(a.time||0));return arr.filter(x=>x.key&&!s.has(x.key)&&s.add(x.key));};
  const verifiedPlaces=distinct(places),other=distinct(unverified),elsewhere=distinct(national),pending=distinct(review);$("listingReview").hidden=!pending.length;$("listingReview").open=unique.length<5&&pending.length>0;$("listingReviewResults").innerHTML=pending.map(x=>x.body).join("");contacts.hidden=!verifiedPlaces.length;contactResults.innerHTML=verifiedPlaces.map(x=>x.body).join("");outside.hidden=!other.length&&!elsewhere.length;outside.open=(!unique.length||other.some(x=>x.social)||elsewhere.some(x=>x.social))&&(other.length+elsewhere.length>0);outsideResults.innerHTML=(elsewhere.length?'<h4 style="grid-column:1/-1">Publicaciones en otras regiones del país</h4>'+elsewhere.map(x=>x.body).join(""):"")+(other.length?'<h4 style="grid-column:1/-1">Ubicación pendiente de confirmar</h4>'+other.map(x=>x.body).join(""):"");
- const placeQuery=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");const q=[last.breed,last.mode==="adoption"?"en adopción":last.mode==="both"?"(venta OR adopción)":"en venta",placeQuery].join(" ");manual.hidden=false;manual.innerHTML=link("https://www.google.com/search?q="+encodeURIComponent(q),"Buscar más en Google")+" · "+link("https://www.facebook.com/search/posts/?q="+encodeURIComponent([last.breed,last.mode==="adoption"?"adopción":last.mode==="sale"?"venta":"venta adopción",placeQuery].join(" ")),"Buscar directamente en Facebook")+" · "+link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((last.mode==="sale"?"Criaderos de perros "+last.breed:"Refugios y adopción de perros")+", "+placeQuery),"Explorar en Maps");
+ const placeQuery=[last.city,last.state,country.selectedOptions[0]?.textContent].filter(Boolean).join(", ");const q=[last.breed,last.mode==="adoption"?"en adopción":last.mode==="both"?"(venta OR adopción)":"en venta",placeQuery].join(" ");manual.hidden=false;manual.innerHTML=link("https://www.google.com/search?q="+encodeURIComponent(q),"Buscar más en Google")+" · "+link("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((last.mode==="sale"?"Criaderos de perros "+last.breed:"Refugios y adopción de perros")+", "+placeQuery),"Explorar en Maps");
  status.textContent=sales+" de venta · "+adoptions+" de adopción · "+verifiedPlaces.length+" contactos/directorios · "+pending.length+" referencias sin fecha verificable · "+zone+(expired?" · "+expired+" anuncios antiguos descartados":"");const fb=$("facebookStatus");if(fb.dataset.base)fb.textContent=fb.dataset.base+" · "+fbCounts.shown.size+" recientes mostradas · "+fbCounts.undated.size+" sin fecha para revisar · "+fbCounts.old.size+" antiguas · "+[...fbCounts.filtered].filter(x=>!fbCounts.shown.has(x)&&!fbCounts.undated.has(x)).length+" sin coincidencia de raza, tipo o zona.";
  $("listingNotice").hidden=!unique.length&&!verifiedPlaces.length&&!other.length;
  $("listingNotice").textContent="Confirma ubicación, fecha, disponibilidad y condiciones de bienestar en la publicación original. Las referencias guardadas no son inventario en tiempo real ni aval del vendedor.";
@@ -159,9 +168,10 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
  }
  form.addEventListener("submit",e=>{e.preventDefault();search()});
  next.addEventListener("click",()=>{if(last&&!submit.disabled&&hasMore){page++;search(true)}});
- form.addEventListener("input",()=>{updateFields();invalidate()});
+ form.addEventListener("input",e=>{if(e.target===state||e.target===region)fbCity.value="";updateFields();invalidate();renderFacebook()});
+ form.addEventListener("change",renderFacebook);
 
  function close(notify=true){panel.hidden=true;invalidate();if(notify)onClose?.();}
  $("listingClose").addEventListener("click",close);updateFields();
- return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);country.value="mx";mode.value="both";updateFields();state.value="";region.value="";coexist.checked=false;updateFields();invalidate();panel.hidden=false;renderSummary();panel.scrollIntoView({block:"start",behavior:"instant"});status.textContent="Elige la ubicación y pulsa Buscar.";}}};
+ return {options,invalidate,close,choose(id){if(rows.some(r=>String(r.breed.id)===String(id))){select.value=String(id);country.value="mx";mode.value="both";updateFields();state.value="";region.value="";coexist.checked=false;updateFields();invalidate();fbCity.value="";panel.hidden=false;renderSummary();renderFacebook();panel.scrollIntoView({block:"start",behavior:"instant"});status.textContent="Elige la ubicación y pulsa Buscar.";}}};
 }

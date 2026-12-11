@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {facebookSearchLinks} from "../js/facebook-links.mjs";
+const base={breed:"Pug",country:"México",countryCode:"mx",state:"Baja California",city:"Mexicali",mode:"both"};
+for(const breed of ["Pug","Beagle","Gran Danés","Pastor Alemán","Chihuahua"]){
+ const links=facebookSearchLinks({...base,breed});
+ assert.equal(links.length,2);
+ for(const link of links){assert.ok(link.query.includes(breed));assert.ok(link.query.endsWith("Mexicali Baja California México"));assert.equal(decodeURIComponent(link.url.split("?q=")[1]),link.query);}
+}
+assert.equal(facebookSearchLinks({...base,mode:"sale",state:"",city:""})[0].query,"Pug perros en venta México");
+assert.equal(facebookSearchLinks({...base,mode:"adoption",country:"United States",countryCode:"us",state:"California",city:"San Diego"})[0].query,"Pug dogs for adoption San Diego California United States");
+assert.equal(facebookSearchLinks({...base,mode:"adoption",country:"Brasil",countryCode:"br",state:"São Paulo",city:"Campinas"})[0].query,"Pug cães para adoção Campinas São Paulo Brasil");
+assert.deepEqual(facebookSearchLinks({...base,breed:""}),[]);
+console.log("Facebook: enlaces por raza, modalidad, país, estado y ciudad correctos.");

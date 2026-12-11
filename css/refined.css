@@ -202,3 +202,8 @@ body.living.dark{--bg:#141b18;--paper:#202923;--ink:#f0f3eb;--sub:#a8b9ac;--line
 .listing-platform{display:block;font-size:14px;font-weight:800;margin-bottom:6px;color:inherit}.listing-no-photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:74px;background:rgba(120,130,120,.09);border-radius:12px 12px 0 0;color:inherit}.listing-no-photo span{font-size:22px}.listing-no-photo small{font-size:12px}.listing-content .listing-source{display:block}
 
 .care-plan{padding:12px 0}.care-intro{margin:0 0 12px}.care-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px;margin-bottom:12px}.care-tip{border:1px solid rgba(110,130,110,.25);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:7px}.care-tip h4,.care-tip p{margin:0}.care-tip h4{font-size:1rem}.care-tip p{font-size:.92rem}.care-tip a{font-size:.76rem}.care-tip small{font-size:.75rem}
+
+/* Native Facebook discovery, independent of the results and API status. */
+.facebook-direct{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(24,119,242,.045)}
+.facebook-direct[hidden]{display:none}
+.facebook-direct h3{margin:6px 0}.facebook-direct .field{max-width:420px;margin:12px 0}.facebook-direct .actions{flex-wrap:wrap;gap:10px}.facebook-direct-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#1765c1;color:#fff!important;padding:12px 18px;border-radius:10px;font-weight:700;text-align:center}.facebook-direct-link:hover{background:#1454a0}.facebook-direct-link:focus-visible{outline:3px solid #1877f2;outline-offset:3px}
