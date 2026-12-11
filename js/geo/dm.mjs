@@ -1,0 +1,2 @@
+// Derived location data; ODbL 1.0. See data/GEOGRAPHY-SOURCES.md.
+export default {"Saint Andrew":["Calibishie","Marigot","Wesley","Woodford Hill"],"Saint David":["Castle Bruce","Rosalie"],"Saint George":["Roseau"],"Saint John":["Portsmouth"],"Saint Joseph":["Saint Joseph","Salisbury"],"Saint Luke":["Pointe Michel"],"Saint Mark":["Soufrière"],"Saint Patrick":["Berekua","La Plaine"],"Saint Paul":["Mahaut","Pont Cassé"],"Saint Peter":["Colihaut"]};

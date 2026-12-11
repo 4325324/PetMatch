@@ -1,0 +1,2 @@
+// Derived location data; ODbL 1.0. See data/GEOGRAPHY-SOURCES.md.
+export default {"Belize":["Belize City","San Pedro"],"Cayo":["Belmopan","Benque Viejo el Carmen","San Ignacio","Valley of Peace"],"Corozal":["Corozal"],"Orange Walk":["Hopelchén","Orange Walk","Shipyard"],"Stann Creek":["Dangriga","Placencia"],"Toledo":["Punta Gorda"]};
