@@ -24,6 +24,12 @@ export function classifyOffer(o,b,stage){
  return {allStages,listedStages,allSizes,listedSizes};
  };
  const t=attributes(title),d=attributes(description);
+ const pugFormula=/\b(?:raza\s+pug|pug\s+adult[oa]?)\b/.test(title);
+ if(pugFormula&&clean(b?.name)!=="pug")return {status:"excluded",reason:"Fórmula anunciada específicamente para Pug."};
+ if(pugFormula&&clean(b?.name)==="pug"&&!t.listedSizes.length)t.listedSizes.push("small");
+ const giantFormula=/\b(?:razas?|tallas?|tamanos?)\s+gigantes?\b|\bgiant\s+adult\b/.test(title);
+ const adultMax=Math.max(0,...[b?.weight?.max,b?.weightFemale?.max].filter(Number.isFinite));
+ if(giantFormula&&adultMax>0&&adultMax<=45)return {status:"excluded",reason:"Fórmula anunciada para talla gigante."};
  const stageData=t.allStages||t.listedStages.length?t:d, sizeData=t.allSizes||t.listedSizes.length?t:d;
  const {allStages,listedStages}=stageData,{allSizes,listedSizes}=sizeData;
  const ambiguous=(t.listedStages.length>0&&d.listedStages.length>0&&!t.allStages&&!d.allStages&&!t.listedStages.some(x=>d.listedStages.includes(x)))||(t.listedSizes.length>0&&d.listedSizes.length>0&&!t.allSizes&&!d.allSizes&&!t.listedSizes.some(x=>d.listedSizes.includes(x)));

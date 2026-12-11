@@ -141,5 +141,55 @@ export const listingReferences=[
     "source": "adoptaunamascota.com.mx",
     "date": "Referencia consultada 10/12/2026",
     "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Gran Danés LM: venta de cachorros",
+    "url": "https://www.grandaneslm.com/",
+    "snippet": "Criadero ubicado en Puebla, México. Consultar próximas camadas y disponibilidad.",
+    "price_mentions": [],
+    "source": "www.grandaneslm.com",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Castillejos: cachorros de Gran Danés",
+    "url": "https://www.grandanes.mx/cachorros-gran-danes.html",
+    "snippet": "Criadero de Gran Danés en México; consultar disponibilidad y condiciones de entrega.",
+    "price_mentions": [],
+    "source": "www.grandanes.mx",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "sale",
+    "title": "Gran Danés en venta en México",
+    "url": "https://www.mundimascota.com.mx/perros-raza/gran_danes",
+    "snippet": "Clasificados de Gran Danés en México. Revisar fecha de los anuncios.",
+    "price_mentions": [],
+    "source": "www.mundimascota.com.mx",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Douglas, Gran Danés en adopción",
+    "url": "https://buscafuska.com/pets/douglas",
+    "snippet": "Perfil de adopción de un macho adulto en Ciudad de México, México. Consultar vigencia y requisitos.",
+    "price_mentions": [],
+    "source": "buscafuska.com",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
+  },
+  {
+    "_mode": "adoption",
+    "title": "Ling Ling, Gran Danés en adopción",
+    "url": "https://buscafuska.com/pets/ling-ling",
+    "snippet": "Perfil de adopción de un macho adulto en Coacalco, Estado de México, México. Consultar vigencia y requisitos.",
+    "price_mentions": [],
+    "source": "buscafuska.com",
+    "date": "Referencia consultada 10/12/2026",
+    "_reference": true
   }
 ];

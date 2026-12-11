@@ -1,7 +1,7 @@
 import {mergeEvidence,safeAliases,consultSources,combineResponses,needsLookup,terminalResponse,assessEvidence,sourcesHealth} from "./breed-sources.mjs?v=3";
 import {rangeLabel,exerciseLabel,ratingLabel,evidence,adjustment,breedRows,criterionValues} from "./presentation.mjs?v=2";
 import {captureCarousel,animateCarousel,finishCarousel} from "./carousel-motion.mjs?v=1";
-import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=9";
+import {setBudgetBreeds,openBudgetFor} from "./budget.mjs?v=10";
 import {originES,descriptionES,breedBrief} from "./es.mjs?v=7";
 import {evaluate,rank,validateProfile,profileAdvice} from "./engine.mjs?v=11";
 import {loadCatalog,readCache} from "./api.mjs?v=9";
@@ -10,7 +10,7 @@ import {mascotSVG} from "./mascot.mjs?v=5";
 import {mountGuide} from "./guide-roam.mjs?v=2";
 import {mountClimate} from "./climate.mjs?v=1";
 import {partitionCoverage,coverageGaps,auditBreed,selectRecommendations} from "./coverage-gate.mjs?v=4";
-import {mountListings} from "./listings.mjs?v=10";
+import {mountListings} from "./listings.mjs?v=11";
 let climateContext=null;
 const $=id=>document.getElementById(id), form=$("profile"), sizeNames={small:"Pequeño",medium:"Mediano",large:"Grande"};
 let breeds=[], ranked=[], matchLimit=12,catalogLimit=12,selected=["","",""],active="perfil",loading=false,featuredIndex=0,world=null,guide=null;

@@ -1,4 +1,4 @@
-import {classifyOffer,careNotes} from "./care.mjs?v=3";
+import {classifyOffer,careNotes} from "./care.mjs?v=4";
 import {mountStores} from "./stores.mjs?v=1";
 let catalog=[],refreshContext=()=>{},chooseBreed=()=>{};
 export function setBudgetBreeds(breeds){catalog=breeds.slice();refreshContext()}
@@ -26,7 +26,8 @@ export function chainMatch(o,c){
 }
 export function buildFoodQuery(b,stage,brand="",chain=""){
  if(!b?.id||!["puppy","adult","senior"].includes(stage))throw Error("Selecciona raza y etapa de vida.");
- return ["croquetas alimento para perros",({puppy:"cachorros",adult:"adultos",senior:"senior"})[stage],({small:"razas pequeñas",medium:"razas medianas",large:"razas grandes"})[b.size],String(brand).trim(),String(chain).trim()].filter(Boolean).join(" ").slice(0,180);
+ const max=Math.max(0,...[b.weight?.max,b.weightFemale?.max].filter(Number.isFinite));
+ return ["croquetas alimento para perros",({puppy:"cachorros",adult:"adultos",senior:"senior"})[stage],max>45?"razas gigantes":({small:"razas pequeñas",medium:"razas medianas",large:"razas grandes"})[b.size],String(brand).trim(),String(chain).trim()].filter(Boolean).join(" ").slice(0,180);
 }
 export function matchingOffers(data,b,stage,chain=""){
  return validOffers(data).filter(o=>chainMatch(o,chain)&&["candidate","unknown"].includes(classifyOffer(o,b,stage).status));

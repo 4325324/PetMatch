@@ -98,6 +98,28 @@
       "source": "Petco México · referencia de catálogo indexado, no precio en vivo",
       "checked_at": "2026-10-10",
       "description": "Precio publicado en una copia indexada consultada el 10/12/2026; la fecha de indexación es aproximada. Confirma precio, presentación y disponibilidad en la tienda."
+    },
+    {
+      "title": "Royal Canin Alimento Seco para Perro Adulto Raza Pug, 4.5 kg",
+      "store": "Petco México",
+      "kg": 4.5,
+      "price": 1460,
+      "url": "https://www.petco.com.mx/petco/en/App/Mascotas/Perro/Royal-Canin-Alimento-Seco-Para-Perro-Adulto-Raza-Pug%2C-4-5-kg/p/104867",
+      "description": "Fórmula específica para Pug adulto; comprobar edad y ración en la etiqueta.",
+      "currency": "MXN",
+      "checked_at": "2026-12-03",
+      "source": "Petco México · catálogo indexado https://www.petco.com.mx/MARCAS/Royal-Canin/c/Royal-Canin · precio de referencia, no en vivo"
+    },
+    {
+      "title": "Royal Canin Alimento Seco para Perro Adulto Raza Gigante, 13.6 kg",
+      "store": "Petco México",
+      "kg": 13.6,
+      "price": 2800,
+      "url": "https://www.petco.com.mx/petco/en/App/Mascotas/Perro/Royal-Canin-Alimento-Seco-para-Perro-Adulto-Raza-Gigante%2C-13-6-kg/p/BP_104857",
+      "description": "Fórmula para perros adultos de talla gigante; revisar presentación, edad y etiqueta.",
+      "currency": "MXN",
+      "checked_at": "2026-12-03",
+      "source": "Petco México · catálogo indexado https://www.petco.com.mx/MARCAS/Royal-Canin/c/Royal-Canin · precio de referencia, no en vivo"
     }
   ]
 }

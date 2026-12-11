@@ -116,7 +116,8 @@ def publication_params(breed, place, country, mode, key, city="", state="", star
     phrase = terms[lang][0 if mode == "sale" else 1]
     clean_term = lambda x: re.sub(r'[^\w\s.,()\-]', " ", x).strip()
     region = ", ".join(clean_term(x) for x in (city,state) if x.strip()) or clean_term(place)
-    query = " ".join(x for x in (clean_term(breed), phrase, region, country_name) if x)
+    search_breed = "Gran Danés" if lang == "es" and breed.strip().casefold() == "great dane" else breed
+    query = " ".join(x for x in (clean_term(search_breed), phrase, region, country_name) if x)
     params = {"engine": "google", "device":"desktop", "q":query, "hl":lang, "api_key":key, "start":start}
     if country != "world":
         params["gl"] = country

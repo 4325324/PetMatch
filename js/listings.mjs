@@ -1,5 +1,5 @@
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment} from "./listing-filters.mjs?v=5";
-import {listingReferences} from "./listing-references.mjs?v=1";
+import {listingReferences} from "./listing-references.mjs?v=2";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -15,9 +15,10 @@ export function individualNotes(p,d){
  if(sizes[p.size])notes.push({label:"Tamaño",status:!d.tamano?"No informado":d.tamano===sizes[p.size]||p.size==="large"&&d.tamano==="gigante"?"Coincide":"Diferente"});
  return notes;
 }
+export function listingAliases(breed,aliases=[]){const translated=norm(breed)==="great dane"?["Gran Danés","Dogo alemán"]:[];return [...new Set([...translated,...aliases])].slice(0,2);}
 export function adoptionParams({breed,city,state,page,kids,dogs,filter}){
  const p=new URLSearchParams({especie:"perro",por_pagina:"12",pagina:String(page)});
- if(breed)p.set("q",breed.slice(0,80));if(city)p.set("ciudad",city);if(state)p.set("estado",state);
+ if(breed)p.set("q",(norm(breed)==="great dane"?"Gran Danés":breed).slice(0,80));if(city)p.set("ciudad",city);if(state)p.set("estado",state);
  if(filter&&kids)p.set("apto_ninos","true");if(filter&&dogs)p.set("apto_perros","true");return p;
 }
 export function breedEvidence(breed,reported){
@@ -95,7 +96,7 @@ export function mountListings({getProfile,breedImage,breedDescription,getAliases
   if(append&&!last)return;
   const chosen=selectedRow();if(!chosen){status.textContent="Primero selecciona una raza de tus recomendaciones.";return;}
   const ticket=++revision,abort=new AbortController();controller=abort;submit.disabled=true;next.hidden=true;
-  const p=getProfile(),breed=chosen.breed.name,aliases=getAliases(chosen.breed);
+  const p=getProfile(),breed=chosen.breed.name,aliases=listingAliases(breed,getAliases(chosen.breed));
   const input=append?{...last,page,start:nextStart??0}:{breed,aliases,city:city.value.trim(),state:selectedState(),start:0,country:country.value,mode:mode.value,page,kids:p.kids,dogs:p.dogs,filter:mode.value!=="sale"&&!coexist.disabled&&coexist.checked,profile:p};
   const useCatalog=input.mode!=="sale"&&input.country==="mx";
   const combined=input.mode==="both";
