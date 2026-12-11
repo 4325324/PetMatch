@@ -2,7 +2,34 @@
 const NS="http://www.w3.org/2000/svg";
 let sequence=0;
 function tree(x,y,s=1){return '<g transform="translate('+x+' '+y+') scale('+s+')"><ellipse cx="0" cy="35" rx="25" ry="9" fill="#37573b" opacity=".15"/><path d="M-5 34V-12H5V34Z" fill="#a27851"/><circle cx="-10" cy="-16" r="25" fill="#87a956"/><circle cx="14" cy="-19" r="23" fill="#648d47"/><circle cx="0" cy="-39" r="25" fill="#abc574"/><path d="M-13 -46Q-2 -58 12 -48" fill="none" stroke="#d4e4a4" stroke-width="4" stroke-linecap="round"/></g>'}
-function house(){return '<g><path d="M78 181 178 126 284 184 181 239Z" fill="#637e4d" opacity=".22"/><path d="M99 109 181 62 181 181 99 228Z" fill="#e2c4a2"/><path d="M181 62 265 109 265 181 181 228Z" fill="#f8ebd8"/><path d="M91 110 144 50 191 29 181 73 99 121Z" fill="#a65d45"/><path d="M144 50 191 29 277 80 226 103Z" fill="#ca8261"/><path d="M191 29 277 80 265 112 181 65Z" fill="#b56d50"/><path d="M91 110 144 50 191 29 181 73 99 121Z" fill="none" stroke="#f1c7a2" stroke-width="3" stroke-linejoin="round"/><path d="M113 135 162 107 162 151 113 179Z" fill="#62928e" stroke="#fff6e7" stroke-width="5"/><path d="M137 122V165M113 157 162 129" stroke="#fff6e7" stroke-width="3"/><path d="M194 129 215 141 215 207 194 219Z" fill="#a77d5b"/><path d="M222 132 250 148 250 176 222 160Z" fill="#78aaa2" stroke="#fff9ef" stroke-width="4"/><path d="M236 140V168" stroke="#fff9ef" stroke-width="2"/><path d="M181 224 216 205 230 213 195 233Z" fill="#c8bba4"/><path d="M181 230 195 239 230 219 230 213 195 233 181 224Z" fill="#9b9d88"/><circle cx="209" cy="180" r="2" fill="#f8de9e"/><path d="M99 218 181 228 265 181" fill="none" stroke="#b49b7c" stroke-width="3"/></g>'}
+function house(){
+ // Match apartment's isometric axes, footprint, wall palette and window treatment.
+ return '<g>'+
+ '<path d="M80 194 169 144 277 200 182 250Z" fill="#637e4d" opacity=".22"/>'+
+ '<path d="M94 128 177 173 177 229 94 184Z" fill="#c4b6a4"/>'+
+ '<path d="M177 173 263 126 263 182 177 229Z" fill="#e8dcc7"/>'+
+ '<path d="M94 128 135 90 177 173Z" fill="#e0d2bd"/>'+
+ '<path d="M88 126 133 83 220 36 175 79Z" fill="#9cb09a"/>'+
+ '<path d="M133 83 220 36 270 123 183 171Z" fill="#b5c7b6"/>'+
+ '<path d="M139 85 224 39 267 118 182 164Z" fill="#c5d3bf"/>'+
+ '<path d="M151 111 237 64M166 137 252 90" fill="none" stroke="#a1b49e" stroke-width="1.5"/>'+
+ '<path d="M88 126 133 83 183 171 270 123" fill="none" stroke="#f4ead9" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>'+
+ '<path d="M88 126 94 132 177 178 183 171" fill="#a6a699"/>'+
+ '<path d="M125 120 135 108 146 131 125 131Z" fill="#8aa39a" stroke="#f4ead9" stroke-width="2"/>'+
+ '<path d="M105 146 128 159 128 183 105 170Z" fill="#588b89" stroke="#f2f4e8" stroke-width="3"/>'+
+ '<path d="M116.5 152.5V176.5M105 158 128 171" stroke="#d8e8de" stroke-width="1.5"/>'+
+ '<path d="M142 166 165 179 165 222 142 210Z" fill="#55716a" stroke="#f4ead9" stroke-width="2"/>'+
+ '<path d="M147 174 159 181 159 193 147 186Z" fill="#a9bfb0"/>'+
+ '<circle cx="160" cy="205" r="1.8" fill="#ebd59b"/>'+
+ '<path d="M137 210 165 226 177 219 150 204Z" fill="#e4d7c2"/>'+
+ '<path d="M137 210 165 226 177 219V224L165 231 137 215Z" fill="#aaa18f"/>'+
+ '<path d="M189 176 213 163 213 189 189 202Z" fill="#77a7a0" stroke="#faf5e9" stroke-width="3"/>'+
+ '<path d="M201 169.5V195.5M189 189 213 176" stroke="#d8e8de" stroke-width="1.5"/>'+
+ '<path d="M230 153 253 140 253 166 230 179Z" fill="#77a7a0" stroke="#faf5e9" stroke-width="3"/>'+
+ '<path d="M241.5 146.5V172.5M230 166 253 153" stroke="#d8e8de" stroke-width="1.5"/>'+
+ '<path d="M94 184 177 229 263 182" fill="none" stroke="#9b9384" stroke-width="3" stroke-linejoin="round"/>'+
+ '</g>';
+}
 function apartment(){
  let panes="";
  for(let row=0;row<3;row++){const y=92+row*35;for(let col=0;col<2;col++){const x=105+col*31,yy=y+col*17;panes+='<path d="M'+x+' '+yy+'l23 13v23l-23 -13Z" fill="#588b89" stroke="#f2f4e8" stroke-width="2.5"/><path d="M'+(x+11)+' '+(yy+6)+'v23" stroke="#d8e8de" stroke-width="1.5"/>';const xx=189+col*31,yyy=y+34-col*17;panes+='<path d="M'+xx+' '+yyy+'l23 -13v23l-23 13Z" fill="#77a7a0" stroke="#faf5e9" stroke-width="2.5"/><path d="M'+(xx+11)+' '+(yyy-6)+'v23" stroke="#d8e8de" stroke-width="1.5"/>';}}
@@ -14,7 +41,7 @@ export function scene({home="apartment",minutes=60,kids=false,dogs=false}={}){
  return '<svg class="lw-scene '+(active?"is-walking":"")+'" viewBox="0 0 440 300" role="img" aria-label="Ilustración animada de '+(home==="house"?"una casa":"un departamento")+' y un perro" xmlns="'+NS+'"><defs><linearGradient id="'+id+'grass" x2=".7" y2="1"><stop stop-color="#dce5ae"/><stop offset="1" stop-color="#a8bf78"/></linearGradient><linearGradient id="'+id+'side" x2="0" y2="1"><stop stop-color="#c6a77d"/><stop offset="1" stop-color="#ab865e"/></linearGradient></defs><ellipse cx="220" cy="260" rx="168" ry="25" fill="#465941" opacity=".13"/><path d="M48 193Q41 210 63 225L184 279Q219 293 251 280L388 217Q407 207 399 190L399 205Q399 223 378 233L250 292Q221 302 184 290L61 235Q46 226 48 208Z" fill="url(#'+id+'side)"/><path d="M48 193Q40 177 64 163L184 105Q217 91 248 105L383 166Q417 181 394 203L250 270Q219 285 187 271L63 215Q43 205 48 193Z" fill="url(#'+id+'grass)"/><path d="M70 196Q135 240 220 245T369 188" fill="none" stroke="#ebddbb" stroke-width="28" stroke-linecap="round"/><path d="M70 196Q135 240 220 245T369 188" fill="none" stroke="#fff1d0" stroke-width="2" stroke-dasharray="5 8" opacity=".7"/>'+tree(302,125,.88)+tree(343,158,.65)+ (home==="house"?house():apartment())+tree(70,150,.55)+'<g transform="translate(325 203)"><ellipse rx="23" ry="7" fill="#6a8d4d" opacity=".25"/><path d="M-15 -3V-24M1 0V-28M15 -3V-20" stroke="#729352" stroke-width="3"/><circle cx="-15" cy="-26" r="5" fill="#e4ad6e"/><circle cx="1" cy="-30" r="6" fill="#fff0bb"/><circle cx="15" cy="-22" r="5" fill="#d79786"/></g>'+(kids?'<g transform="translate(85 211)"><circle r="11" fill="#e6a160"/><path d="M-8 -7 8 7M-10 2 5 -9" stroke="#fff1d7" stroke-width="2"/></g>':'')+(dogs?'<g transform="translate(300 241) scale(.5)"><ellipse rx="29" ry="12" fill="#587a4b"/><ellipse cy="-4" rx="24" ry="9" fill="#d9dfe0"/></g>':'')+'<g transform="translate(241 182) scale(.83)">'+puppy()+'</g></svg>';
 }
 export function mountWorld({form,profile,hero,preview}){
- let lastPreview="",lastSimulation="";
+ let lastPreview="";
  const sceneKey=p=>[p.home,p.kids,p.dogs,p.minutes>0].join("|");
  function update(){
   const p=profile();const home=p.home==="house"?"Casa":"Departamento";
