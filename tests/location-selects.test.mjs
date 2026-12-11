@@ -23,3 +23,10 @@ for(const id of ['name="state"','name="city"','id="storeState"','id="storeCity"'
 assert.ok(!html.includes('id="breedCare"'));
 const app=readFileSync(new URL("../js/app.mjs",import.meta.url),"utf8");assert.ok(app.includes("appendReasonCare(chosen);"));assert.ok(app.includes("carePlan(chosen,detailCareStage)"));
 console.log("Geografía, selectores dependientes y ubicación de consejos: OK.");
+
+const expectedCounts={"Aguascalientes":11,"Baja California":7,"Baja California Sur":5,"Campeche":13,"Chiapas":124,"Chihuahua":67,"Ciudad de México":16,"Coahuila":38,"Colima":10,"Durango":39,"Estado de México":125,"Guanajuato":46,"Guerrero":85,"Hidalgo":84,"Jalisco":125,"Michoacán":113,"Morelos":36,"Nayarit":20,"Nuevo León":51,"Oaxaca":570,"Puebla":217,"Querétaro":18,"Quintana Roo":11,"San Luis Potosí":59,"Sinaloa":20,"Sonora":72,"Tabasco":17,"Tamaulipas":43,"Tlaxcala":60,"Veracruz":212,"Yucatán":106,"Zacatecas":58};
+for(const [s,count] of Object.entries(expectedCounts))assert.equal(citiesFor("mx",s).length,count,s);
+assert.equal(Object.values(expectedCounts).reduce((a,b)=>a+b,0),2478);
+assert.deepEqual(citiesFor("mx","Baja California"),["Ensenada","Mexicali","Playas de Rosarito","San Felipe","San Quintín","Tecate","Tijuana"]);
+for(const n of ["Ejido Hermosillo","Ciudad Morelos","Vicente Guerrero","Camalú","Valle de Guadalupe"])assert.equal(matchCity("mx","Baja California",n),"");
+for(const n of ["San Juan Mixtepec (Distrito 08)","San Juan Mixtepec (Distrito 26)","San Pedro Mixtepec (Distrito 22)","San Pedro Mixtepec (Distrito 26)"])assert.ok(citiesFor("mx","Oaxaca").includes(n));

@@ -1,7 +1,7 @@
 import {MX_STATES,MX_CITIES,US_STATES,assessListing,adoptionAssessment,assessContact,locationEvidence} from "./listing-filters.mjs?v=12";
 import {listingReferences} from "./listing-references.mjs?v=5";
 import {listingFreshness,titleMatchesDirectory} from "./listing-freshness.mjs?v=2";
-import {populateStates,populateCities} from "./location-selects.mjs?v=1";
+import {populateStates,populateCities} from "./location-selects.mjs?v=2";
 import {facebookSearchLinks} from "./facebook-links.mjs?v=3";
 // Read-only adoption catalog and optional search-index leads. Never claim availability of a web result.
 const $=id=>document.getElementById(id);

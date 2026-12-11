@@ -1,4 +1,4 @@
-import geo_mx from "./geo/mx.mjs?v=1";
+import geo_mx from "./geo/mx.mjs?v=2";
 import geo_us from "./geo/us.mjs?v=1";
 import geo_ca from "./geo/ca.mjs?v=1";
 import geo_ar from "./geo/ar.mjs?v=1";
@@ -38,7 +38,7 @@ import geo_py from "./geo/py.mjs?v=1";
 import geo_do from "./geo/do.mjs?v=1";
 import geo_uy from "./geo/uy.mjs?v=1";
 import geo_ve from "./geo/ve.mjs?v=1";
-import {MX_STATES,US_STATES,MX_CITIES} from "./listing-filters.mjs?v=12";
+import {MX_STATES,US_STATES} from "./listing-filters.mjs?v=12";
 export const GEOGRAPHY={mx:geo_mx,us:geo_us,ca:geo_ca,ar:geo_ar,br:geo_br,cl:geo_cl,co:geo_co,es:geo_es,pe:geo_pe,gb:geo_gb,fr:geo_fr,de:geo_de,au:geo_au,ag:geo_ag,bs:geo_bs,bb:geo_bb,bz:geo_bz,dm:geo_dm,gd:geo_gd,gy:geo_gy,jm:geo_jm,kn:geo_kn,lc:geo_lc,vc:geo_vc,sr:geo_sr,tt:geo_tt,bo:geo_bo,cr:geo_cr,cu:geo_cu,ec:geo_ec,sv:geo_sv,gt:geo_gt,ht:geo_ht,hn:geo_hn,ni:geo_ni,pa:geo_pa,py:geo_py,do:geo_do,uy:geo_uy,ve:geo_ve};
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const aliases={"coahuila de zaragoza":"Coahuila","michoacan de ocampo":"Michoacán","veracruz de ignacio de la llave":"Veracruz","mexico":"Estado de México","distrito federal":"Ciudad de México","cdmx":"Ciudad de México"};
@@ -55,8 +55,7 @@ export function matchRegion(country,value){
 export function citiesFor(country,state){
  const region=matchRegion(country,state);if(!region)return [];
  const data=GEOGRAPHY[country]||{},key=Object.keys(data).find(x=>norm(x)===norm(region));
- const existing=country==="mx"?MX_CITIES.filter(c=>c.state===region).map(c=>c.name):[];
- return sort([...(key?data[key]:[]),...existing]);
+ return sort(key?data[key]:[]);
 }
 export function matchCity(country,state,value){return citiesFor(country,state).find(x=>norm(x)===norm(value))||"";}
 function fill(select,values,placeholder,desired=""){
@@ -68,7 +67,7 @@ export function populateStates(country,state,{optional=false,value=""}={}){
 }
 export function populateCities(country,state,city,{optional=false,value=""}={}){
  const values=citiesFor(country,state);
- fill(city,values,!state?"Primero selecciona un estado":!values.length?"Sin ciudades en el catálogo":optional?"Todas las ciudades del estado":"Selecciona una ciudad o municipio",matchCity(country,state,value));
+ fill(city,values,!state?"Primero selecciona un estado":!values.length?"Sin opciones en el catálogo":country==="mx"?(optional?"Todos los municipios del estado":"Selecciona un municipio o alcaldía"):(optional?"Todas las ciudades del estado":"Selecciona una ciudad"),matchCity(country,state,value));
  city.disabled=!state||!values.length;
 }
 export function mountLocation({country,state,city,optionalCity=false,onChange=()=>{}}){
